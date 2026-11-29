@@ -1,11 +1,18 @@
-import { api, post } from "../api.js";
-import type { Project } from "../../../../packages/scene-core/src/index.js";
+import { post } from "../api.js";
+import {
+  auditSafety,
+  clone,
+  type Plan,
+  type Project,
+} from "../../../../packages/scene-core/src/index.js";
 import type { ThreeView } from "../views/three-view.js";
 import { SafetyTwinOverlay } from "./safety-overlay.js";
 import {
-  SeismicWaveDrillController,
+  RapierSeismicDrillController,
+  runRapierGravityDrop,
   type SeismicDrillStatus,
-} from "./seismic-drill.js";
+} from "../physics/rapier-world.js";
+import { svgIcon } from "../ui/icons.js";
 
 export interface SafetyTwinHostBridge {
   three: ThreeView;
@@ -16,173 +23,335 @@ export interface SafetyTwinHostBridge {
   notifyMessage: (msg: string) => void;
 }
 
+const ISSUE_META: Record<string, { title: string; std: string }> = {
+  WHEELCHAIR_TURNING_BLOCKED: { title: "无障碍轮椅回转受阻", std: "GB 50763-2012" },
+  WHEELCHAIR_CORRIDOR_BLOCKED: { title: "850mm 无障碍廊道受阻", std: "GB 50763 §3.5.3" },
+  SEISMIC_TOPPLE_BED_HAZARD: { title: "高柜震时倾覆砸床高危", std: "GB 50011 §13.2" },
+  SEISMIC_TOPPLE_EXIT_BLOCKED: { title: "高柜倒伏封堵逃生通道", std: "GB 50011 §13.2" },
+  SEISMIC_UNANCHORED_CABINET: { title: "高宽比超限柜体未锚固", std: "GB 50011 §13.2" },
+  SENSOR_BLIND_SPOT: { title: "鸿蒙毫米波雷达看护盲区", std: "鸿蒙 60GHz 规范" },
+  "CIR-02": { title: "室内主通行净宽不足", std: "GB 50096" },
+  DOORWAY_BLOCKED: { title: "逃生门洞开启净空被占用", std: "建筑安全规范" },
+  DOOR_CABINET_CONFLICT: { title: "门扇与高柜开启扇区冲突", std: "建筑安全规范" },
+  OPENABLE_FRONT_BLOCKED: { title: "柜门前向开启净空受阻", std: "人体工学净空" },
+};
+
 const PLUGIN_CSS = `
 #safety-twin-btn {
-  background: linear-gradient(135deg, #0f766e 0%, #0369a1 100%);
-  color: #ffffff;
-  border: 1px solid rgba(56, 189, 248, 0.45);
-  font-weight: 600;
-  border-radius: 8px;
-  padding: 5px 11px;
+  height: 30px !important;
+  padding: 0 11px !important;
+  border-radius: 999px !important;
+  font-size: 11.5px !important;
+  font-weight: 600 !important;
+  background: rgba(15, 118, 110, 0.1) !important;
+  color: #0f766e !important;
+  border: 1px solid rgba(15, 118, 110, 0.28) !important;
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
   cursor: pointer;
-  box-shadow: 0 2px 8px rgba(3, 105, 161, 0.22);
-  transition: transform 0.15s ease, box-shadow 0.15s ease;
+  transition: all 0.16s ease;
 }
 #safety-twin-btn:hover {
-  transform: translateY(-1px);
-  box-shadow: 0 4px 12px rgba(3, 105, 161, 0.34);
+  background: rgba(15, 118, 110, 0.16) !important;
+  border-color: rgba(15, 118, 110, 0.45) !important;
 }
 #safety-twin-btn.active {
-  outline: 2px solid #38bdf8;
+  background: #0f766e !important;
+  color: #ffffff !important;
+  border-color: #0f766e !important;
 }
-.safety-twin-drawer {
-  position: absolute;
-  top: 14px;
-  right: 14px;
-  width: 368px;
-  max-height: calc(100% - 28px);
-  overflow-y: auto;
-  z-index: 45;
-  background: rgba(15, 23, 42, 0.92);
-  backdrop-filter: blur(14px);
-  color: #f8fafc;
-  border: 1px solid rgba(148, 163, 184, 0.28);
-  border-radius: 14px;
-  padding: 14px 15px;
-  box-shadow: 0 18px 42px rgba(2, 6, 23, 0.48);
-  font-size: 12.5px;
-  line-height: 1.45;
-}
-.safety-twin-drawer[hidden] { display: none !important; }
-.st-head {
+.st-studio-root {
   display: flex;
-  justify-content: space-between;
-  align-items: center;
-  margin-bottom: 10px;
-  padding-bottom: 8px;
-  border-bottom: 1px solid rgba(148, 163, 184, 0.2);
+  flex-direction: column;
+  gap: 10px;
+  font-size: 12px;
+  line-height: 1.45;
+  color: #18181b;
 }
-.st-head strong { font-size: 14px; letter-spacing: 0.02em; color: #f1f5f9; }
+.st-studio-hero {
+  background: #ffffff;
+  border: 1px solid rgba(24, 24, 27, 0.08);
+  border-radius: 12px;
+  padding: 10px 11px;
+  box-shadow: 0 2px 8px rgba(15, 23, 42, 0.03);
+}
+.st-studio-hero strong {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 13px;
+  color: #18181b;
+}
+.st-badge-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+  margin-top: 5px;
+}
 .st-badge {
-  font-size: 10.5px;
+  font-size: 10px;
+  font-weight: 600;
   padding: 2px 7px;
   border-radius: 999px;
-  background: rgba(6, 182, 212, 0.2);
-  color: #67e8f9;
-  border: 1px solid rgba(6, 182, 212, 0.4);
+  background: #f0fdfa;
+  color: #0f766e;
+  border: 1px solid #99f6e4;
 }
-.st-close {
-  background: transparent;
-  border: none;
-  color: #94a3b8;
-  font-size: 16px;
-  cursor: pointer;
-  padding: 2px 6px;
+.st-badge.rapier {
+  background: #fff7ed;
+  color: #c2410c;
+  border-color: #fed7aa;
+}
+.st-act-label {
+  font-size: 10.5px;
+  font-weight: 650;
+  color: #71717a;
+  letter-spacing: 0.03em;
 }
 .st-presets {
   display: grid;
-  grid-template-columns: 1fr 1fr;
-  gap: 6px;
-  margin-bottom: 10px;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 5px;
 }
 .st-preset-btn {
-  background: rgba(30, 41, 59, 0.85);
-  color: #e2e8f0;
-  border: 1px solid rgba(148, 163, 184, 0.28);
-  border-radius: 8px;
-  padding: 6px 8px;
-  font-size: 11.5px;
+  background: #ffffff !important;
+  color: #18181b !important;
+  border: 1px solid rgba(24, 24, 27, 0.1) !important;
+  border-radius: 10px !important;
+  padding: 7px 7px !important;
+  height: auto !important;
+  font-size: 11px !important;
   cursor: pointer;
   text-align: left;
-  transition: border-color 0.15s, background 0.15s;
+  display: flex !important;
+  flex-direction: column;
+  align-items: flex-start !important;
+  gap: 2px;
+  box-shadow: 0 1px 2px rgba(15, 23, 42, 0.03);
 }
+.st-preset-btn b { display: block; font-size: 11px; color: #18181b; }
+.st-preset-btn small { display: block; font-size: 9.5px; color: #71717a; line-height: 1.25; white-space: normal; }
 .st-preset-btn:hover {
-  border-color: #38bdf8;
-  background: rgba(30, 58, 138, 0.45);
+  border-color: #0f766e !important;
+  background: #f0fdfa !important;
 }
+.st-preset-btn.active {
+  border-color: #0f766e !important;
+  background: #f0fdfa !important;
+  box-shadow: 0 0 0 1.5px rgba(15, 118, 110, 0.25);
+}
+.st-preset-tag {
+  font-size: 9px;
+  font-weight: 700;
+  color: #0f766e;
+}
+.st-delta-card {
+  padding: 8px 10px;
+  border-radius: 10px;
+  background: #ecfdf5;
+  border: 1px solid #6ee7b7;
+}
+.st-delta-card[hidden] { display: none !important; }
+.st-delta-title {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  font-size: 11px;
+  font-weight: 700;
+  color: #047857;
+  margin-bottom: 4px;
+}
+.st-delta-grid {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  font-size: 11px;
+}
+.st-delta-row {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+}
+.st-delta-row span { color: #065f46; font-size: 10.5px; }
+.st-delta-row strong { color: #064e3b; font-family: ui-monospace, monospace; font-size: 11px; }
 .st-kpis {
   display: grid;
   grid-template-columns: repeat(3, 1fr);
   gap: 6px;
-  margin-bottom: 10px;
 }
 .st-kpi {
-  background: rgba(30, 41, 59, 0.72);
-  border: 1px solid rgba(148, 163, 184, 0.2);
-  border-radius: 9px;
-  padding: 7px 8px;
+  background: #ffffff;
+  border: 1px solid rgba(24, 24, 27, 0.09);
+  border-radius: 10px;
+  padding: 7px 6px;
   text-align: center;
 }
-.st-kpi small { display: block; color: #94a3b8; font-size: 10.5px; margin-bottom: 2px; }
-.st-kpi b { font-size: 13.5px; }
-.st-kpi.ok { border-color: rgba(16, 185, 129, 0.5); }
-.st-kpi.ok b { color: #34d399; }
-.st-kpi.danger { border-color: rgba(239, 68, 68, 0.6); background: rgba(127, 29, 29, 0.28); }
-.st-kpi.danger b { color: #fca5a5; }
+.st-kpi small { display: block; color: #71717a; font-size: 10px; margin-bottom: 2px; }
+.st-kpi b { font-size: 12.5px; color: #18181b; }
+.st-kpi.ok { border-color: #6ee7b7; background: #f0fdf4; }
+.st-kpi.ok b { color: #047857; }
+.st-kpi.danger { border-color: #fca5a5; background: #fef2f2; }
+.st-kpi.danger b { color: #b91c1c; }
 .st-layers {
   display: flex;
-  gap: 10px;
+  gap: 8px;
   flex-wrap: wrap;
-  margin-bottom: 10px;
-  padding: 6px 8px;
-  background: rgba(15, 23, 42, 0.55);
-  border-radius: 8px;
-  color: #cbd5e1;
-  font-size: 11.5px;
+  padding: 6px 9px;
+  background: #ffffff;
+  border: 1px solid rgba(24, 24, 27, 0.08);
+  border-radius: 9px;
+  font-size: 11px;
+  color: #3f3f46;
 }
-.st-layers label { display: inline-flex; align-items: center; gap: 4px; cursor: pointer; }
-.st-actions { display: grid; gap: 7px; margin-bottom: 10px; }
-.st-btn {
-  width: 100%;
+.st-layers label { display: inline-flex; align-items: center; gap: 4px; cursor: pointer; margin: 0; }
+.st-radar-tip {
+  font-size: 10.5px;
+  color: #0f766e;
+  background: #f0fdfa;
+  border: 1px dashed #5eead4;
   border-radius: 8px;
-  padding: 8px 10px;
-  font-size: 12.5px;
+  padding: 5px 8px;
+}
+.st-night-status {
+  font-size: 11px;
+  padding: 6px 9px;
+  border-radius: 9px;
+  background: #fffbeb;
+  border: 1px solid #fcd34d;
+  color: #92400e;
   font-weight: 600;
-  cursor: pointer;
-  border: 1px solid transparent;
-  transition: opacity 0.15s, transform 0.1s;
 }
-.st-btn:active { transform: scale(0.99); }
-.st-btn-scan { background: #0284c7; color: #fff; }
-.st-btn-quake { background: linear-gradient(135deg, #dc2626, #b45309); color: #fff; }
-.st-btn-reset { background: #334155; color: #f8fafc; border-color: #64748b; }
-.st-btn-anchor { background: rgba(37, 99, 235, 0.28); color: #93c5fd; border-color: rgba(96, 165, 250, 0.5); }
-.st-btn-agent { background: linear-gradient(135deg, #059669, #0d9488); color: #fff; }
-.st-btn-mujoco { background: rgba(51, 65, 85, 0.75); color: #e2e8f0; border-color: rgba(148, 163, 184, 0.35); }
-.st-btn-quote { background: linear-gradient(135deg, #0d9488, #0284c7); color: #f8fafc; border-color: rgba(56,189,248,0.45); }
+.st-night-status.blind {
+  background: #fef2f2;
+  border-color: #fca5a5;
+  color: #b91c1c;
+}
+.st-night-status[hidden] { display: none !important; }
+.st-intensity-row {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 4px;
+  padding: 3px;
+  border-radius: 9px;
+  background: #f4f4f0;
+  border: 1px solid rgba(24, 24, 27, 0.08);
+}
+.st-int-btn {
+  border: none !important;
+  border-radius: 7px !important;
+  height: 26px !important;
+  padding: 0 5px !important;
+  font-size: 10.5px !important;
+  font-weight: 600 !important;
+  color: #52525b !important;
+  background: transparent !important;
+  cursor: pointer;
+}
+.st-int-btn.active {
+  background: #ea580c !important;
+  color: #ffffff !important;
+}
+.st-seismo-box {
+  background: #18181b;
+  color: #fafafa;
+  border-radius: 10px;
+  padding: 8px 9px;
+}
+.st-seismo-box[hidden] { display: none !important; }
+.st-seismo-svg {
+  width: 100%;
+  height: 42px;
+  display: block;
+  margin: 4px 0;
+}
+.st-actions { display: flex; flex-direction: column; gap: 6px; }
+.st-btn {
+  border-radius: 9px !important;
+  height: 33px !important;
+  padding: 0 10px !important;
+  font-size: 11.5px !important;
+  font-weight: 600 !important;
+  cursor: pointer;
+  display: inline-flex !important;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+  border: 1px solid rgba(24, 24, 27, 0.1) !important;
+  background: #ffffff !important;
+  color: #18181b !important;
+}
+.st-btn:hover { background: #f4f4f0 !important; }
+.st-btn-scan { background: #18181b !important; color: #ffffff !important; border-color: #18181b !important; }
+.st-btn-scan:hover { background: #27272a !important; }
+.st-btn-gravity { background: #fff7ed !important; color: #c2410c !important; border-color: #fdba74 !important; }
+.st-btn-quake { background: #dc2626 !important; color: #ffffff !important; border-color: #dc2626 !important; }
+.st-btn-quake:hover { background: #b91c1c !important; }
+.st-btn-night { background: #fef3c7 !important; color: #92400e !important; border-color: #fcd34d !important; }
+.st-btn-night.active { background: #d97706 !important; color: #ffffff !important; border-color: #d97706 !important; }
+.st-btn-anchor { background: #eff6ff !important; color: #1d4ed8 !important; border-color: #93c5fd !important; }
+.st-btn-agent { background: #0f766e !important; color: #ffffff !important; border-color: #0f766e !important; }
+.st-btn-agent:hover { background: #115e59 !important; }
+.st-btn-quote { background: #f0fdfa !important; color: #0f766e !important; border-color: #5eead4 !important; }
+.st-quote-row { display: grid; grid-template-columns: 108px 1fr; gap: 6px; align-items: center; }
 .st-budget-select {
-  background: #1e293b; color: #e2e8f0; border: 1px solid rgba(148,163,184,0.35);
-  border-radius: 7px; padding: 6px 8px; font-size: 11px; font-weight: 600;
+  background: #ffffff !important;
+  color: #18181b !important;
+  border: 1px solid rgba(24, 24, 27, 0.14) !important;
+  border-radius: 9px !important;
+  height: 33px !important;
+  padding: 0 7px !important;
+  font-size: 11px !important;
 }
 .st-quote-panel {
-  margin-top: 8px; padding: 9px 10px; border-radius: 9px;
-  background: rgba(15, 23, 42, 0.92); border: 1px solid rgba(56, 189, 248, 0.35);
-  display: flex; flex-direction: column; gap: 7px; font-size: 11px;
+  background: #ffffff;
+  border: 1px solid rgba(15, 118, 110, 0.3);
+  border-radius: 11px;
+  padding: 9px 10px;
 }
-.st-quote-head { display: flex; justify-content: space-between; align-items: center; gap: 6px; flex-wrap: wrap; }
+.st-quote-panel[hidden] { display: none !important; }
+.st-quote-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 6px;
+  margin-bottom: 5px;
+}
 .st-quote-badge {
-  display: inline-flex; align-items: center; gap: 4px; padding: 2px 7px; border-radius: 999px;
-  font-size: 10px; font-weight: 700; background: rgba(14, 165, 233, 0.18); color: #7dd3fc;
-  border: 1px solid rgba(56, 189, 248, 0.35);
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  font-size: 10px;
+  font-weight: 600;
+  padding: 2px 7px;
+  border-radius: 999px;
+  background: #dcfce7;
+  color: #166534;
 }
-.st-quote-badge.local { background: rgba(148, 163, 184, 0.16); color: #cbd5e1; border-color: rgba(148,163,184,0.35); }
-.st-quote-total { font-size: 13px; font-weight: 700; color: #fcd34d; }
-.st-quote-summary { color: #cbd5e1; line-height: 1.4; }
-.st-quote-items { display: flex; flex-direction: column; gap: 5px; max-height: 210px; overflow-y: auto; }
+.st-quote-badge.local {
+  background: #fef3c7;
+  color: #92400e;
+}
+.st-quote-total { font-size: 12.5px; font-weight: 700; color: #0f766e; }
+.st-quote-summary { font-size: 11px; color: #52525b; margin-bottom: 6px; }
+.st-quote-items { display: flex; flex-direction: column; gap: 5px; max-height: 190px; overflow-y: auto; }
 .st-quote-item {
-  padding: 6px 8px; border-radius: 6px; background: rgba(30, 41, 59, 0.8);
-  border: 1px solid rgba(148, 163, 184, 0.18);
+  background: #f8f8f6;
+  border: 1px solid rgba(24, 24, 27, 0.08);
+  border-radius: 8px;
+  padding: 6px 8px;
+  font-size: 11px;
 }
-.st-quote-item-top { display: flex; justify-content: space-between; gap: 6px; font-weight: 600; color: #f8fafc; }
-.st-quote-item-meta { color: #94a3b8; font-size: 10px; margin-top: 2px; }
-.st-quote-item-purpose { color: #cbd5e1; font-size: 10px; margin-top: 3px; line-height: 1.35; }
-.st-quote-actions { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
+.st-quote-item-top { display: flex; justify-content: space-between; gap: 6px; font-weight: 650; color: #18181b; }
+.st-quote-item-meta { font-size: 10px; color: #71717a; margin-top: 2px; }
+.st-quote-item-purpose { font-size: 10px; color: #0f766e; margin-top: 2px; }
+.st-quote-actions { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; margin-top: 7px; }
 .st-progress {
-  height: 6px;
-  background: rgba(51, 65, 85, 0.8);
+  height: 5px;
+  background: rgba(255, 255, 255, 0.16);
   border-radius: 999px;
   overflow: hidden;
-  margin: 6px 0;
+  margin-top: 4px;
 }
 .st-progress > i {
   display: block;
@@ -191,159 +360,342 @@ const PLUGIN_CSS = `
   background: linear-gradient(90deg, #f59e0b, #ef4444);
   transition: width 0.08s linear;
 }
-.st-issues {
-  max-height: 155px;
-  overflow-y: auto;
-  display: grid;
-  gap: 5px;
-  margin-bottom: 8px;
-}
+.st-list { display: flex; flex-direction: column; gap: 5px; max-height: 185px; overflow-y: auto; }
 .st-issue {
-  padding: 6px 8px;
-  border-radius: 7px;
-  font-size: 11.5px;
-  background: rgba(127, 29, 29, 0.35);
+  background: #fef2f2;
   border-left: 3px solid #ef4444;
-  color: #fecaca;
-}
-.st-issue.ok {
-  background: rgba(6, 78, 59, 0.35);
-  border-left-color: #10b981;
-  color: #a7f3d0;
-}
-.st-issue.warn {
-  background: rgba(120, 53, 15, 0.35);
-  border-left-color: #f59e0b;
-  color: #fde68a;
-}
-.st-citations {
+  border-radius: 7px;
+  padding: 6px 8px;
   font-size: 11px;
-  color: #94a3b8;
-  border-top: 1px solid rgba(148, 163, 184, 0.18);
-  padding-top: 7px;
+  color: #7f1d1d;
 }
-.st-citations summary { cursor: pointer; color: #cbd5e1; font-weight: 600; }
-.st-citations ul { margin: 5px 0 0; padding-left: 16px; }
+.st-issue-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 6px;
+  margin-bottom: 2px;
+}
+.st-issue-head b { font-size: 11px; color: #991b1b; }
+.st-issue-std {
+  font-size: 9.5px;
+  padding: 1px 6px;
+  border-radius: 999px;
+  background: rgba(24, 24, 27, 0.07);
+  color: #3f3f46;
+  white-space: nowrap;
+}
+.st-issue-body { font-size: 10.5px; color: #991b1b; line-height: 1.38; }
+.st-issue.warn {
+  background: #fffbeb;
+  border-left-color: #f59e0b;
+}
+.st-issue.warn .st-issue-head b,
+.st-issue.warn .st-issue-body { color: #92400e; }
+.st-issue.ok {
+  background: #f0fdf4;
+  border-left-color: #10b981;
+}
+.st-issue.ok .st-issue-head b,
+.st-issue.ok .st-issue-body { color: #065f46; }
+.st-citations {
+  background: #ffffff;
+  border: 1px solid rgba(24, 24, 27, 0.08);
+  border-radius: 10px;
+  padding: 8px 10px;
+  font-size: 10.5px;
+  color: #52525b;
+}
+.st-citations summary {
+  cursor: pointer;
+  color: #18181b;
+  font-weight: 650;
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+}
+.st-citations ul { margin: 6px 0 0 15px; padding: 0; }
+.st-citations li { margin-bottom: 5px; line-height: 1.4; }
+.st-cloud-strip {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+}
+.st-cloud-chip {
+  font-size: 9.5px;
+  font-weight: 600;
+  padding: 2px 7px;
+  border-radius: 999px;
+  background: #f4f4f0;
+  border: 1px solid rgba(24, 24, 27, 0.09);
+  color: #52525b;
+}
 `;
 
+interface BaselineMetrics {
+  projectId: string;
+  wheelDiam: number | null;
+  toppleCrit: number;
+  radarCovPct: number;
+}
+
 export function initSafetyTwinPlugin(host: SafetyTwinHostBridge) {
-  if (!document.getElementById("actiscape-safety-plugin-css")) {
+  if (!document.querySelector("#safety-twin-plugin-style")) {
     const style = document.createElement("style");
-    style.id = "actiscape-safety-plugin-css";
+    style.id = "safety-twin-plugin-style";
     style.textContent = PLUGIN_CSS;
     document.head.appendChild(style);
   }
 
-  const overlay = new SafetyTwinOverlay(host.three.scene);
-  const drill = new SeismicWaveDrillController(host.three);
+  const overlay = new SafetyTwinOverlay(host.three.scene, () =>
+    host.three.invalidate(),
+  );
+  const drill = new RapierSeismicDrillController(host.three);
   let lastAudit: any = null;
+  let selectedIntensity: 6 | 7 | 8 = 7;
+  let baseline: BaselineMetrics | null = null;
+  let waveHistory: number[] = [];
+  let liveSensorsOverride: any[] | null = null;
 
-  // 1. Add toolbar button in .stage-actions
+  // Place sleek studio button inside top-center stage toolbar
+  const quickCatalogBtn = document.querySelector("#quick-catalog-btn");
   const stageActions = document.querySelector(".stage-actions");
   const toggleBtn = document.createElement("button");
   toggleBtn.id = "safety-twin-btn";
-  toggleBtn.dataset.testid = "safety-twin-btn";
   toggleBtn.type = "button";
-  toggleBtn.textContent = "🛡️ 安全与鸿蒙推演";
-  toggleBtn.title = "适老无障碍、7度地震刚体推演与鸿蒙毫米波雷达看护热力图";
-  if (stageActions) {
+  toggleBtn.innerHTML = `${svgIcon("shield", 13)}<span>物理与鸿蒙</span>`;
+  toggleBtn.title = "打开右侧 Rapier3D 刚体物理仿真、适老合规与鸿蒙 60GHz 雷达数字孪生工作台";
+  if (quickCatalogBtn?.parentElement) {
+    quickCatalogBtn.insertAdjacentElement("afterend", toggleBtn);
+  } else if (stageActions) {
     stageActions.prepend(toggleBtn);
   }
 
-  // 2. Add MuJoCo export entry in .export-actions
-  const exportDetails = document.querySelector(".export-actions");
-  if (exportDetails) {
-    const mjBtn = document.createElement("button");
-    mjBtn.id = "export-mujoco-menu";
-    mjBtn.type = "button";
-    mjBtn.textContent = "导出 MuJoCo 具身仿真 (.xml)";
-    mjBtn.onclick = () => triggerMujocoDownload();
-    exportDetails.appendChild(mjBtn);
-  }
-
-  // 3. Mount floating cockpit drawer inside #viewport
-  const viewport = document.getElementById("viewport") || document.body;
-  const drawer = document.createElement("aside");
-  drawer.className = "safety-twin-drawer";
-  drawer.dataset.testid = "safety-twin-drawer";
-  drawer.hidden = true;
-  drawer.innerHTML = `
-    <div class="st-head">
-      <div>
-        <strong>🛡️ 居家安全与鸿蒙康养数字孪生</strong>
-        <div><span class="st-badge">Huawei Cloud AgentArts · 0.01mm 确定性门禁</span></div>
+  const twinHost =
+    document.querySelector<HTMLElement>("#twin-panel-host") ||
+    document.body;
+  const rootEl = document.createElement("div");
+  rootEl.className = "st-studio-root";
+  rootEl.innerHTML = `
+    <div class="st-studio-hero">
+      <strong>${svgIcon("shield", 14)}物理刚体与鸿蒙康养数字孪生</strong>
+      <div class="st-badge-row">
+        <span class="st-badge rapier">Rapier3D WASM 刚体物理</span>
+        <span class="st-badge">盘古国标 RAG · 鸿蒙 60GHz</span>
       </div>
-      <button type="button" class="st-close" aria-label="关闭安全推演面板">✕</button>
     </div>
 
+    <div class="st-act-label">三幕标准数字孪生样板（点选即刻载入）</div>
     <div class="st-presets">
       <button type="button" class="st-preset-btn" data-preset="elderly-care-hazard">
-        🧓 <b>适老与看护隐患房</b><br><small>轮椅受阻 + 雷达遮挡盲区</small>
+        <span class="st-preset-tag">第一幕 · 痛点</span>
+        <b>适老隐患房</b>
+        <small>轮椅受阻 + 雷达盲区</small>
       </button>
       <button type="button" class="st-preset-btn" data-preset="seismic-bedroom-hazard">
-        ⚡ <b>7度地震震害推演房</b><br><small>高柜砸床/堵门 vs 墙锚对比</small>
+        <span class="st-preset-tag">第二幕 · 压测</span>
+        <b>地震推演房</b>
+        <small>高柜砸床/堵门 vs 墙锚</small>
       </button>
+      <button type="button" class="st-preset-btn" data-preset="elderly-master-suite">
+        <span class="st-preset-tag">第三幕 · 范本</span>
+        <b>鸿蒙康养套间</b>
+        <small>62.7㎡ 4雷达98%</small>
+      </button>
+    </div>
+
+    <div id="st-delta-card" class="st-delta-card" hidden>
+      <div class="st-delta-title">${svgIcon("check", 13)}改造前后量化跃迁</div>
+      <div id="st-delta-grid" class="st-delta-grid"></div>
     </div>
 
     <div class="st-kpis">
       <div class="st-kpi" id="st-kpi-wheel"><small>无障碍轮椅圆</small><b>待检测</b></div>
-      <div class="st-kpi" id="st-kpi-seismic"><small>7度抗震倾覆</small><b>待检测</b></div>
+      <div class="st-kpi" id="st-kpi-seismic"><small>抗震防倾覆</small><b>待检测</b></div>
       <div class="st-kpi" id="st-kpi-radar"><small>鸿蒙毫米波覆盖</small><b>待检测</b></div>
     </div>
 
     <div class="st-layers">
-      <label><input type="checkbox" data-layer="radar" checked> 鸿蒙雷达热力图</label>
-      <label><input type="checkbox" data-layer="wheelchair" checked> 1.5m轮椅圆</label>
-      <label><input type="checkbox" data-layer="seismic" checked> 倾覆扫掠包络</label>
+      <label><input type="checkbox" data-layer="radar" checked> 60GHz 雷达热力场</label>
+      <label><input type="checkbox" data-layer="wheelchair" checked> 1.5m 轮椅圆</label>
+      <label><input type="checkbox" data-layer="seismic" checked> 倾覆与 L 型墙锚</label>
     </div>
+    <div class="st-radar-tip">提示：在 3D 顶棚直接拖动白色「鸿蒙毫米波传感器」，地面盲区热力图将 60FPS 实时重算！</div>
 
     <div class="st-actions">
-      <button type="button" class="st-btn st-btn-scan" id="st-run-audit">🔍 运行全屋安全体检与鸿蒙雷达仿真</button>
-      <div style="display:grid;grid-template-columns:1.4fr 1fr;gap:6px;">
-        <button type="button" class="st-btn st-btn-quake" id="st-run-quake">⚡ 8秒 7度地震波演练</button>
-        <button type="button" class="st-btn st-btn-reset" id="st-reset-quake">↺ 无损复位</button>
+      <button type="button" class="st-btn st-btn-scan" id="st-run-audit">${svgIcon("shield", 13)}运行全屋安全体检与鸿蒙雷达仿真</button>
+      <button type="button" class="st-btn st-btn-gravity" id="st-gravity-drop">${svgIcon("cube", 13)}Rapier3D 物理重力落位（消除悬空/穿模）</button>
+      <button type="button" class="st-btn st-btn-night" id="st-night-linkage">${svgIcon("moon", 13)}<span id="st-night-btn-text">鸿蒙夜间起夜 2700K 柔光联动预览</span></button>
+      <div id="st-night-status" class="st-night-status" hidden></div>
+
+      <div class="st-intensity-row" role="group" aria-label="地震设防烈度">
+        <button type="button" class="st-int-btn" data-intensity="6">6度 · 0.18g</button>
+        <button type="button" class="st-int-btn active" data-intensity="7">7度 · 0.34g</button>
+        <button type="button" class="st-int-btn" data-intensity="8">8度 · 0.48g</button>
       </div>
-      <div id="st-quake-hud" hidden>
-        <div style="display:flex;justify-content:space-between;font-size:11px;color:#fcd34d;">
-          <span id="st-quake-label">地震波加载中…</span>
+      <div style="display:grid;grid-template-columns:1.48fr 1fr;gap:6px;">
+        <button type="button" class="st-btn st-btn-quake" id="st-run-quake">${svgIcon("bolt", 13)}<span id="st-quake-btn-text">8秒 7度刚体地震推演</span></button>
+        <button type="button" class="st-btn" id="st-reset-quake">无损复位</button>
+      </div>
+      <div id="st-quake-hud" class="st-seismo-box" hidden>
+        <div style="display:flex;justify-content:space-between;font-size:10.5px;color:#fcd34d;">
+          <span id="st-quake-label">Rapier3D 刚体推演中…</span>
           <span id="st-quake-time">0.0 / 8.0s</span>
         </div>
+        <svg id="st-seismo-svg" class="st-seismo-svg" viewBox="0 0 280 42" preserveAspectRatio="none">
+          <line x1="0" y1="21" x2="280" y2="21" stroke="rgba(148,163,184,0.28)" stroke-dasharray="3 3" stroke-width="1"/>
+          <polyline id="st-seismo-line" fill="none" stroke="#fb923c" stroke-width="1.8" stroke-linejoin="round" points="0,21 280,21"/>
+        </svg>
         <div class="st-progress"><i id="st-quake-bar"></i></div>
       </div>
-      <button type="button" class="st-btn st-btn-anchor" id="st-anchor-all">🔩 一键全屋高柜加装 L 型防震墙锚</button>
-      <button type="button" class="st-btn st-btn-agent" id="st-ask-agent">🤖 呼叫 AgentArts 防灾适老自动改造</button>
-      <div style="display:grid;grid-template-columns:1fr 1.65fr;gap:6px;">
+
+      <button type="button" class="st-btn st-btn-anchor" id="st-anchor-all">${svgIcon("lock", 13)}一键全屋高柜加装 L 型防震墙锚</button>
+      <button type="button" class="st-btn st-btn-agent" id="st-ask-agent">${svgIcon("cpu", 13)}呼叫 AgentArts 防灾适老自动改造</button>
+
+      <div class="st-quote-row">
         <select id="st-budget-select" class="st-budget-select" title="改造采购预算上限">
           <option value="2000">预算 ≤ ¥2,000</option>
           <option value="5000" selected>预算 ≤ ¥5,000</option>
           <option value="10000">预算 ≤ ¥10,000</option>
         </select>
-        <button type="button" class="st-btn st-btn-quote" id="st-gen-quote">🧾 生成改造采购报价 (A2A)</button>
+        <button type="button" class="st-btn st-btn-quote" id="st-gen-quote">${svgIcon("receipt", 13)}生成华为云改造报价 (A2A)</button>
       </div>
-      <button type="button" class="st-btn st-btn-mujoco" id="st-dl-mujoco">📦 导出 MuJoCo 具身智能仿真 (.xml)</button>
     </div>
 
-    <div class="st-issues" id="st-issue-list">
-      <div class="st-issue ok">点击上方样板间或「运行全屋安全体检」查看三维空间审计报告。</div>
+    <div id="st-issue-list" class="st-list">
+      <div class="st-issue ok">
+        <div class="st-issue-head"><b>Rapier3D 与鸿蒙孪生引擎就绪</b><span class="st-issue-std">0.01mm 门禁</span></div>
+        <div class="st-issue-body">可点选三幕样板间，或对当前空间运行安全体检、重力落位、起夜柔光联动与双向地震推演。</div>
+      </div>
     </div>
+    <div id="st-quote-panel" class="st-quote-panel" hidden></div>
 
-    <div class="st-quote-panel" id="st-quote-panel" hidden></div>
-
-    <details class="st-citations" id="st-citations-box">
-      <summary>📚 命中国家标准与鸿蒙康养规范条款</summary>
-      <ul id="st-citations-list"><li>GB 50763-2012《无障碍设计规范》轮椅回转直径 ≥ 1500mm</li><li>GB 50011-2010《建筑抗震设计规范》§13.2 高柜防倾覆锚固</li><li>华为鸿蒙智家 60GHz 毫米波跌倒看护视距标准 ≥ 85%</li></ul>
+    <details class="st-citations" id="st-citations-box" open>
+      <summary>${svgIcon("file", 12)}盘古知识库命中国家标准与鸿蒙规范条款</summary>
+      <ul id="st-citations-list">
+        <li><b>[KB-ACC-001]</b> GB 50763-2012《无障碍设计规范》：轮椅回转直径 ≥ 1500mm，户内通道净宽 ≥ 850mm</li>
+        <li><b>[KB-SEI-001]</b> GB 50011-2010《建筑抗震设计规范》§13.2：高深比 ≥ 2.2 高柜须入墙机械锚固</li>
+        <li><b>[KB-HMS-001]</b> 华为鸿蒙智家 60GHz 毫米波防跌倒雷达：地面 0.35m 监测面无遮挡覆盖 ≥ 85%</li>
+      </ul>
     </details>
+
+    <div class="st-cloud-strip">
+      <span class="st-cloud-chip">Rapier3D WASM</span>
+      <span class="st-cloud-chip">贵阳专线 MCP</span>
+      <span class="st-cloud-chip">盘古国标知识库 (41条)</span>
+      <span class="st-cloud-chip">A2A 采购子智能体</span>
+    </div>
   `;
-  viewport.appendChild(drawer);
+  twinHost.replaceChildren(rootEl);
+
+  const escHtml = (s: any) =>
+    String(s ?? "")
+      .replace(/&/g, "&amp;")
+      .replace(/</g, "&lt;")
+      .replace(/>/g, "&gt;")
+      .replace(/"/g, "&quot;");
+
+  const isTwinTabVisible = () => !twinHost.hidden && !document.getElementById("workbench")?.classList.contains("right-collapsed");
+
+  const openTwinInspectorTab = () => {
+    const wb = document.getElementById("workbench");
+    wb?.classList.remove("right-collapsed");
+    document.querySelector("#toggle-right-rail")?.classList.remove("active");
+    const twinTabBtn = document.querySelector<HTMLButtonElement>("#context-tab-twin");
+    twinTabBtn?.click();
+    toggleBtn.classList.add("active");
+    setTimeout(() => window.dispatchEvent(new Event("resize")), 60);
+  };
+
+  // Sync toolbar pill active state whenever any context tab is clicked
+  document.querySelectorAll<HTMLButtonElement>(".context-tabs [data-panel]").forEach((b) => {
+    b.addEventListener("click", () => {
+      const activeTwin = b.dataset.panel === "twin";
+      toggleBtn.classList.toggle("active", activeTwin);
+      if (activeTwin && host.getProject()) {
+        host.setViewMode("3d");
+        void runAudit().catch(() => {});
+      } else if (!activeTwin) {
+        drill.reset();
+        overlay.hide();
+        rootEl.querySelector<HTMLElement>("#st-night-status")!.hidden = true;
+        rootEl.querySelector("#st-night-linkage")?.classList.remove("active");
+      }
+    });
+  });
+
+  const updateDeltaCard = (
+    projId: string,
+    wheelDiam: number | null,
+    toppleCrit: number,
+    radarCovPct: number,
+  ) => {
+    const deltaCard = rootEl.querySelector<HTMLElement>("#st-delta-card")!;
+    const deltaGrid = rootEl.querySelector<HTMLElement>("#st-delta-grid")!;
+    if (!baseline || baseline.projectId !== projId) {
+      baseline = { projectId: projId, wheelDiam, toppleCrit, radarCovPct };
+      deltaCard.hidden = true;
+      return;
+    }
+    const rows: string[] = [];
+    if (radarCovPct > baseline.radarCovPct + 1.0) {
+      rows.push(
+        `<div class="st-delta-row"><span>鸿蒙雷达覆盖率</span><strong>${baseline.radarCovPct.toFixed(1)}% → ${radarCovPct.toFixed(1)}%</strong></div>`,
+      );
+    }
+    if (toppleCrit < baseline.toppleCrit) {
+      rows.push(
+        `<div class="st-delta-row"><span>高危地震倾覆</span><strong>${baseline.toppleCrit} 处 → ${toppleCrit} 处</strong></div>`,
+      );
+    }
+    if (
+      wheelDiam !== null &&
+      baseline.wheelDiam !== null &&
+      wheelDiam > baseline.wheelDiam + 80
+    ) {
+      rows.push(
+        `<div class="st-delta-row"><span>无障碍轮椅回转圆</span><strong>Ø${baseline.wheelDiam}mm → Ø${wheelDiam}mm</strong></div>`,
+      );
+    }
+    if (rows.length > 0) {
+      deltaGrid.innerHTML = rows.join("");
+      deltaCard.hidden = false;
+    } else {
+      deltaCard.hidden = true;
+    }
+  };
+
+  const renderCitations = (citations: any[]) => {
+    if (!Array.isArray(citations) || !citations.length) return;
+    const ul = rootEl.querySelector("#st-citations-list")!;
+    ul.innerHTML = "";
+    for (const c of citations) {
+      const li = document.createElement("li");
+      const chunk = c.chunkId ? `[${c.chunkId}] ` : "";
+      const std = c.standard || c.code || "国家建筑与适老规范";
+      const clause = c.clause ? ` (${c.clause})` : "";
+      const detail =
+        c.threshold && c.remedy
+          ? `${c.threshold}；整改建议：${c.remedy}`
+          : c.requirement || c.remedy || c.threshold || c.summary || c.excerpt || c.title || "";
+      li.innerHTML = `<b>${escHtml(chunk + std + clause)}</b>：${escHtml(detail)}`;
+      ul.appendChild(li);
+    }
+  };
 
   const renderAuditResult = (res: any) => {
     lastAudit = res;
     const sa = res.safetyAudit;
+    if (!sa) return;
     overlay.render(sa);
+    host.three.invalidate();
 
-    // Update KPI cards
-    const kpiWheel = drawer.querySelector("#st-kpi-wheel")!;
-    const minWheel = sa.wheelchairCircles?.[0];
+    const kpiWheel = rootEl.querySelector("#st-kpi-wheel")!;
+    const minWheel = (sa.wheelchairCircles || []).reduce(
+      (acc: any, cur: any) =>
+        !acc || cur.maxDiameterMm < acc.maxDiameterMm ? cur : acc,
+      null,
+    );
     if (minWheel) {
       kpiWheel.className = `st-kpi ${minWheel.passed ? "ok" : "danger"}`;
       kpiWheel.querySelector("b")!.textContent = `Ø${minWheel.maxDiameterMm}mm`;
@@ -352,9 +704,12 @@ export function initSafetyTwinPlugin(host: SafetyTwinHostBridge) {
       kpiWheel.querySelector("b")!.textContent = "达标";
     }
 
-    const kpiSeismic = drawer.querySelector("#st-kpi-seismic")!;
+    const kpiSeismic = rootEl.querySelector("#st-kpi-seismic")!;
     const unanchoredCrit = (sa.toppleZones || []).filter(
-      (z: any) => !z.anchored && z.hazardCodes.length > 0,
+      (z: any) =>
+        !z.anchored &&
+        (z.hazardCodes.includes("SEISMIC_TOPPLE_BED_HAZARD") ||
+          z.hazardCodes.includes("SEISMIC_TOPPLE_EXIT_BLOCKED")),
     );
     const anchoredCount = (sa.toppleZones || []).filter((z: any) => z.anchored).length;
     if (unanchoredCrit.length > 0) {
@@ -363,51 +718,119 @@ export function initSafetyTwinPlugin(host: SafetyTwinHostBridge) {
     } else {
       kpiSeismic.className = "st-kpi ok";
       kpiSeismic.querySelector("b")!.textContent =
-        anchoredCount > 0 ? `${anchoredCount}柜已锚固` : "安全";
+        anchoredCount > 0 ? `${anchoredCount}柜已锚固` : "全屋稳固";
     }
 
-    const kpiRadar = drawer.querySelector("#st-kpi-radar")!;
-    const covPct = ((sa.radar?.coverageRatio ?? 1) * 100).toFixed(1);
+    const kpiRadar = rootEl.querySelector("#st-kpi-radar")!;
+    const covNum = Number(((sa.radar?.coverageRatio ?? 1) * 100).toFixed(1));
     const radarOk = (sa.radar?.coverageRatio ?? 1) >= 0.85;
     kpiRadar.className = `st-kpi ${radarOk ? "ok" : "danger"}`;
-    kpiRadar.querySelector("b")!.textContent = `${covPct}%`;
+    kpiRadar.querySelector("b")!.textContent = `${covNum.toFixed(1)}%`;
 
-    // Render issue list
-    const listEl = drawer.querySelector("#st-issue-list")!;
+    updateDeltaCard(
+      res.projectId || host.getProject()?.id || "",
+      minWheel ? minWheel.maxDiameterMm : null,
+      unanchoredCrit.length,
+      covNum,
+    );
+
+    const listEl = rootEl.querySelector("#st-issue-list")!;
     listEl.innerHTML = "";
     const issues: any[] = res.combinedIssues || sa.issues || [];
     if (!issues.length) {
       const okDiv = document.createElement("div");
       okDiv.className = "st-issue ok";
-      okDiv.textContent =
-        "✅ 零安全与几何冲突！轮椅 1500mm 畅通、高柜防震稳固、鸿蒙毫米波看护覆盖达标。";
+      okDiv.innerHTML = `
+        <div class="st-issue-head"><b>全屋安全与康养体检通过</b><span class="st-issue-std">0 项阻断</span></div>
+        <div class="st-issue-body">轮椅 Ø1500mm 畅通、高柜抗震锚固稳固、鸿蒙毫米波看护覆盖率达标。</div>
+      `;
       listEl.appendChild(okDiv);
     } else {
       for (const issue of issues) {
+        const meta = ISSUE_META[issue.code] || {
+          title: issue.code || "安全检查项",
+          std: "确定性门禁",
+        };
         const item = document.createElement("div");
         item.className = `st-issue ${issue.level === "warning" ? "warn" : ""}`;
-        item.textContent = `[${issue.code}] ${issue.message}`;
+        item.innerHTML = `
+          <div class="st-issue-head">
+            <b>${escHtml(meta.title)}</b>
+            <span class="st-issue-std">${escHtml(meta.std)}</span>
+          </div>
+          <div class="st-issue-body">${escHtml(issue.message)}</div>
+        `;
         listEl.appendChild(item);
       }
     }
 
-    // Render standard citations
     if (sa.standardCitations?.length) {
-      const ul = drawer.querySelector("#st-citations-list")!;
-      ul.innerHTML = "";
-      for (const c of sa.standardCitations) {
-        const li = document.createElement("li");
-        li.textContent = `${c.standard}（${c.clause}）：${c.requirement}`;
-        ul.appendChild(li);
-      }
-      (drawer.querySelector("#st-citations-box") as HTMLDetailsElement).open = true;
+      renderCitations(sa.standardCitations);
+    }
+  };
+
+  // Interactive 60FPS 3D HarmonyOS Ceiling Radar Sensor Dragging!
+  host.three.onRadarSensorMove = (sensorId, xMm, yMm, commit) => {
+    const proj = host.getProject();
+    if (!proj || !isTwinTabVisible()) return;
+    const baseSensors =
+      liveSensorsOverride ||
+      lastAudit?.safetyAudit?.radar?.sensors ||
+      proj.plan.source?.safetyProfile?.radarSensors ||
+      [];
+    const updatedSensors = baseSensors.map((s: any) =>
+      s.id === sensorId ? { ...s, x: xMm, y: yMm, aimDeg: undefined } : { ...s },
+    );
+    liveSensorsOverride = updatedSensors;
+    const tempPlan: Plan = clone(proj.plan);
+    tempPlan.source = {
+      ...(tempPlan.source || { kind: "safety-profile" }),
+      kind: tempPlan.source?.kind || "safety-profile",
+      safetyProfile: {
+        ...(tempPlan.source?.safetyProfile || {}),
+        enabled: true,
+        elderlyWheelchair: true,
+        seismicIntensity: selectedIntensity,
+        radarCheck: true,
+        radarSensors: updatedSensors,
+      },
+    } as any;
+    const liveSa = auditSafety(tempPlan, {
+      enabled: true,
+      elderlyWheelchair: true,
+      seismicIntensity: selectedIntensity,
+      radarCheck: true,
+      radarSensors: updatedSensors,
+    });
+    renderAuditResult({
+      projectId: proj.id,
+      safetyAudit: liveSa,
+      combinedIssues: liveSa.issues,
+    });
+    if (commit) {
+      liveSensorsOverride = null;
+      void post(`/projects/${proj.id}/safety-profile`, {
+        enabled: true,
+        elderlyWheelchair: true,
+        seismicIntensity: selectedIntensity,
+        radarCheck: true,
+        radarSensors: updatedSensors,
+        baseRevision: proj.revision,
+      })
+        .then((savedRes: any) => host.openProject(savedRes.project))
+        .then(() =>
+          host.notifyMessage(
+            `已移动鸿蒙毫米波雷达至 (${xMm}, ${yMm}) mm，最新地面覆盖率 ${(liveSa.radar.coverageRatio * 100).toFixed(1)}%`,
+          ),
+        )
+        .catch(() => {});
     }
   };
 
   const runAudit = async () => {
     const proj = host.getProject();
     if (!proj) {
-      host.notifyMessage("请先打开一个空间或点击上方隐患样板间");
+      host.notifyMessage("请先打开一个空间或点选上方三幕样板间");
       return;
     }
     drill.reset();
@@ -415,131 +838,231 @@ export function initSafetyTwinPlugin(host: SafetyTwinHostBridge) {
     const res = await post(`/projects/${proj.id}/safety-audit`, {
       enabled: true,
       elderlyWheelchair: true,
-      seismicIntensity: 7,
+      seismicIntensity: selectedIntensity,
       radarCheck: true,
     });
     renderAuditResult(res);
     host.notifyMessage(
-      `安全体检完成：发现 ${res.blockingCount} 项阻断性安全/几何隐患，鸿蒙雷达覆盖率 ${(res.safetyAudit.radar.coverageRatio * 100).toFixed(1)}%`,
+      `安全体检完成：${res.blockingCount} 项阻断隐患，鸿蒙 60GHz 雷达覆盖率 ${(res.safetyAudit.radar.coverageRatio * 100).toFixed(1)}%`,
     );
   };
 
-  const triggerMujocoDownload = () => {
-    const proj = host.getProject();
-    if (!proj) {
-      host.notifyMessage("请先打开一个项目再导出 MuJoCo 场景");
-      return;
-    }
-    const a = document.createElement("a");
-    a.href = `/api/projects/${proj.id}/export-mujoco`;
-    a.download = `actiscape-${proj.id.slice(0, 8)}-mujoco.xml`;
-    document.body.appendChild(a);
-    a.click();
-    a.remove();
-    host.notifyMessage("已导出标准 MuJoCo MJCF (.xml) 具身智能物理仿真场景");
-  };
-
   toggleBtn.onclick = () => {
-    const nextOpen = drawer.hidden;
-    drawer.hidden = !nextOpen;
-    toggleBtn.classList.toggle("active", nextOpen);
-    if (nextOpen && host.getProject()) {
-      void runAudit().catch((e) => host.notifyMessage(e.message || String(e)));
-    } else if (!nextOpen) {
+    if (isTwinTabVisible()) {
+      document.getElementById("workbench")?.classList.add("right-collapsed");
+      document.querySelector("#toggle-right-rail")?.classList.add("active");
+      toggleBtn.classList.remove("active");
       drill.reset();
       overlay.hide();
+      setTimeout(() => window.dispatchEvent(new Event("resize")), 60);
+    } else {
+      openTwinInspectorTab();
     }
   };
 
-  drawer.querySelector(".st-close")!.addEventListener("click", () => {
-    drawer.hidden = true;
-    toggleBtn.classList.remove("active");
-    drill.reset();
-    overlay.hide();
-  });
-
-  drawer.querySelectorAll<HTMLInputElement>("[data-layer]").forEach((cb) => {
-    cb.onchange = () => {
-      overlay.setLayerVisibility({
-        [cb.dataset.layer!]: cb.checked,
-      });
+  rootEl.querySelectorAll<HTMLButtonElement>(".st-int-btn").forEach((btn) => {
+    btn.onclick = () => {
+      const val = Number(btn.dataset.intensity) as 6 | 7 | 8;
+      selectedIntensity = val;
+      rootEl.querySelectorAll(".st-int-btn").forEach((b) =>
+        b.classList.toggle("active", b === btn),
+      );
+      const lbl = rootEl.querySelector("#st-quake-btn-text");
+      if (lbl) lbl.textContent = `8秒 ${val}度刚体地震推演`;
     };
   });
 
-  drawer.querySelectorAll<HTMLButtonElement>("[data-preset]").forEach((btn) => {
+  rootEl
+    .querySelectorAll<HTMLInputElement>("input[data-layer]")
+    .forEach((chk) => {
+      chk.onchange = () => {
+        const key = chk.dataset.layer as "radar" | "wheelchair" | "seismic";
+        overlay.setLayerVisibility({ [key]: chk.checked });
+        host.three.invalidate();
+      };
+    });
+
+  rootEl.querySelectorAll<HTMLButtonElement>("[data-preset]").forEach((btn) => {
     btn.onclick = async () => {
+      const preset = btn.dataset.preset!;
+      rootEl.querySelectorAll(".st-preset-btn").forEach((b) =>
+        b.classList.toggle("active", b === btn),
+      );
       try {
         drill.reset();
-        const presetName = btn.dataset.preset!;
-        const planDoc = await api(`/examples/${presetName}`);
-        const created = await post("/projects", { document: planDoc });
-        await host.openProject(created);
+        overlay.stopNightRiseSimulation();
+        baseline = null;
+        quotePanel.hidden = true;
+        rootEl.querySelector<HTMLElement>("#st-quake-hud")!.hidden = true;
+        rootEl.querySelector<HTMLElement>("#st-night-status")!.hidden = true;
+        rootEl.querySelector("#st-night-linkage")?.classList.remove("active");
+        host.notifyMessage("正在载入数字孪生标准场景…");
+        const blank = await post<Project>("/projects", {});
+        const tplRes = await post<{ project: Project }>(
+          `/projects/${blank.id}/apply-template`,
+          { templateId: preset },
+        );
+        await host.openProject(tplRes.project);
         host.setViewMode("3d");
         await runAudit();
       } catch (e: any) {
-        host.notifyMessage(e?.message || "加载隐患样板间失败");
+        host.notifyMessage(e?.message || "加载安全推演样板间失败");
       }
     };
   });
 
-  drawer.querySelector("#st-run-audit")!.addEventListener("click", () => {
+  rootEl.querySelector("#st-run-audit")!.addEventListener("click", () => {
     void runAudit().catch((e) => host.notifyMessage(e.message || String(e)));
   });
 
+  // Rapier3D Interactive Gravity Drop ("物理重力落位")
+  const gravBtn = rootEl.querySelector<HTMLButtonElement>("#st-gravity-drop")!;
+  gravBtn.addEventListener("click", async () => {
+    const proj = host.getProject();
+    if (!proj) return;
+    drill.reset();
+    host.setViewMode("3d");
+    const origHtml = gravBtn.innerHTML;
+    gravBtn.disabled = true;
+    gravBtn.textContent = "Rapier3D 重力碰撞结算中…";
+    try {
+      const { commands, movedCount } = await runRapierGravityDrop(proj.plan, host.three);
+      if (commands.length > 0) {
+        const res = await post<{ project: Project }>(`/projects/${proj.id}/commands`, {
+          operationId: `gravity-drop-${Date.now()}`,
+          baseRevision: proj.revision,
+          summary: `Rapier3D 物理重力落位（结算 ${movedCount} 件物品）`,
+          commands,
+        });
+        await host.openProject(res.project);
+        host.notifyMessage(`Rapier3D 重力落位完成：${movedCount} 件物品已自然贴合台面/地面并消除穿模`);
+      } else {
+        host.notifyMessage("Rapier3D 重力校验完成：全屋家具已稳固贴合支撑面，零悬空穿模");
+      }
+    } catch (e: any) {
+      host.notifyMessage(e?.message || "物理重力落位执行失败");
+    } finally {
+      gravBtn.disabled = false;
+      gravBtn.innerHTML = origHtml;
+    }
+  });
+
+  // HarmonyOS Night-Rise 2700K Soft-Light Linkage Simulation
+  const nightBtn = rootEl.querySelector<HTMLButtonElement>("#st-night-linkage")!;
+  const nightStatus = rootEl.querySelector<HTMLElement>("#st-night-status")!;
+  nightBtn.addEventListener("click", async () => {
+    const proj = host.getProject();
+    if (!proj) return;
+    if (overlay.isNightRiseActive()) {
+      overlay.stopNightRiseSimulation();
+      nightBtn.classList.remove("active");
+      nightStatus.hidden = true;
+      host.three.setLightingMood("day");
+      document.querySelector("#toggle-mood")?.classList.remove("active");
+      host.notifyMessage("已结束鸿蒙夜间起夜联动预览，恢复晴朗日光");
+      return;
+    }
+    drill.reset();
+    host.setViewMode("3d");
+    if (!lastAudit || lastAudit.projectId !== proj.id) {
+      await runAudit();
+    }
+    host.three.setLightingMood("evening");
+    document.querySelector("#toggle-mood")?.classList.add("active");
+    nightBtn.classList.add("active");
+    overlay.startNightRiseSimulation(
+      proj.plan,
+      lastAudit?.safetyAudit,
+      (st) => {
+        nightStatus.hidden = !st.active;
+        nightStatus.className = `st-night-status ${st.inBlindSpot ? "blind" : ""}`;
+        nightStatus.textContent = st.text;
+      },
+    );
+    host.notifyMessage("已启动鸿蒙 60GHz 雷达 × 2700K 20% 防眩床下起夜柔光实时联动预览");
+  });
+
   const renderDrillStatus = (st: SeismicDrillStatus) => {
-    const hud = drawer.querySelector<HTMLElement>("#st-quake-hud")!;
+    const hud = rootEl.querySelector<HTMLElement>("#st-quake-hud")!;
     hud.hidden = false;
-    drawer.querySelector("#st-quake-label")!.textContent = st.running
-      ? `⚡ ${st.intensity}度罕遇地震波 (PGA ${st.pgaG}g) 推演中…`
-      : `🛑 震后损毁定格（点“无损复位”1ms 恢复）`;
-    drawer.querySelector("#st-quake-time")!.textContent =
+    rootEl.querySelector("#st-quake-label")!.textContent = st.running
+      ? `Rapier3D ${st.intensity}度双向波 · PGA ${st.pgaG}g`
+      : `震后刚体碰撞定格（点“无损复位”恢复）`;
+    rootEl.querySelector("#st-quake-time")!.textContent =
       `${st.elapsedSec.toFixed(1)} / ${st.durationSec.toFixed(1)}s`;
-    drawer.querySelector<HTMLElement>("#st-quake-bar")!.style.width =
+    rootEl.querySelector<HTMLElement>("#st-quake-bar")!.style.width =
       `${Math.min(100, (st.elapsedSec / st.durationSec) * 100)}%`;
 
+    waveHistory.push(st.waveAccelG || 0);
+    if (waveHistory.length > 90) waveHistory.shift();
+    const poly = rootEl.querySelector<SVGPolylineElement>("#st-seismo-line");
+    if (poly && waveHistory.length > 1) {
+      const pts = waveHistory
+        .map((val, idx) => {
+          const x = ((idx / 89) * 280).toFixed(1);
+          const y = Math.max(3, Math.min(39, 21 - val * 32)).toFixed(1);
+          return `${x},${y}`;
+        })
+        .join(" ");
+      poly.setAttribute("points", pts);
+    }
+
     if (st.events.length > 0) {
-      const listEl = drawer.querySelector("#st-issue-list")!;
+      const listEl = rootEl.querySelector("#st-issue-list")!;
       listEl.innerHTML = "";
       for (const ev of [...st.events].reverse()) {
         const div = document.createElement("div");
-        div.className = `st-issue ${
-          ev.kind === "anchored_safe"
-            ? "ok"
-            : ev.kind === "rocking"
-              ? "warn"
-              : ""
-        }`;
-        div.textContent = ev.message;
+        const isOk = ev.kind === "anchored_safe";
+        const isWarn = ev.kind === "rocking";
+        div.className = `st-issue ${isOk ? "ok" : isWarn ? "warn" : ""}`;
+        const tag = isOk
+          ? "墙锚关节锁定"
+          : isWarn
+            ? "刚体摇摆失稳"
+            : ev.kind === "toppled_bed"
+              ? "刚体碰撞 · 砸床"
+              : ev.kind === "toppled_exit"
+                ? "刚体碰撞 · 堵门"
+                : "柜体倾覆";
+        div.innerHTML = `
+          <div class="st-issue-head"><b>${escHtml(tag)}</b><span class="st-issue-std">t=${ev.timeSec.toFixed(1)}s</span></div>
+          <div class="st-issue-body">${escHtml(ev.message)}</div>
+        `;
         listEl.appendChild(div);
       }
     }
   };
 
-  drawer.querySelector("#st-run-quake")!.addEventListener("click", async () => {
+  rootEl.querySelector("#st-run-quake")!.addEventListener("click", async () => {
     const proj = host.getProject();
     if (!proj) {
-      host.notifyMessage("请先打开空间再启动地震波演练");
+      host.notifyMessage("请先打开空间再启动 Rapier3D 地震刚体推演");
       return;
     }
+    overlay.stopNightRiseSimulation();
+    nightBtn.classList.remove("active");
+    nightStatus.hidden = true;
     host.setViewMode("3d");
+    waveHistory = [];
     if (!lastAudit || lastAudit.projectId !== proj.id) {
       await runAudit();
     }
-    drill.start(proj.plan, {
-      intensity: 7,
+    await drill.start(proj.plan, {
+      intensity: selectedIntensity,
       toppleZones: lastAudit?.safetyAudit?.toppleZones || [],
       onUpdate: renderDrillStatus,
     });
   });
 
-  drawer.querySelector("#st-reset-quake")!.addEventListener("click", () => {
+  rootEl.querySelector("#st-reset-quake")!.addEventListener("click", () => {
     drill.reset();
-    drawer.querySelector<HTMLElement>("#st-quake-hud")!.hidden = true;
+    waveHistory = [];
+    rootEl.querySelector<HTMLElement>("#st-quake-hud")!.hidden = true;
     if (lastAudit) renderAuditResult(lastAudit);
-    host.notifyMessage("已无损复位全部家具三维位姿（未改动项目正式数据）");
+    host.notifyMessage("已无损复位全部三维刚体位姿（未改动项目正式数据）");
   });
 
-  drawer.querySelector("#st-anchor-all")!.addEventListener("click", async () => {
+  rootEl.querySelector("#st-anchor-all")!.addEventListener("click", async () => {
     const proj = host.getProject();
     if (!proj) return;
     try {
@@ -552,23 +1075,22 @@ export function initSafetyTwinPlugin(host: SafetyTwinHostBridge) {
       host.setViewMode("3d");
       await runAudit();
       host.notifyMessage(
-        `已为 ${res.anchoredCount} 件高大柜体加装 L 型防震墙锚！现在可再次点击「8秒 7度地震波演练」验证稳固效果。`,
+        `已为 ${res.anchoredCount} 件高大柜体加装 L 型防震墙锚（Rapier FixedJoint 已就绪）！`,
       );
     } catch (e: any) {
       host.notifyMessage(e?.message || "加装防震墙锚失败");
     }
   });
 
-  drawer.querySelector("#st-ask-agent")!.addEventListener("click", async () => {
+  rootEl.querySelector("#st-ask-agent")!.addEventListener("click", async () => {
     const proj = host.getProject();
     if (!proj) return;
     try {
       drill.reset();
-      // Ensure safety-profile is persisted on the project so Candidate/CheckScene enforces it
       const profRes = await post(`/projects/${proj.id}/safety-profile`, {
         enabled: true,
         elderlyWheelchair: true,
-        seismicIntensity: 7,
+        seismicIntensity: selectedIntensity,
         radarCheck: true,
         baseRevision: proj.revision,
       });
@@ -579,7 +1101,7 @@ export function initSafetyTwinPlugin(host: SafetyTwinHostBridge) {
       await host.openProject(repairRes.project || profRes.project);
       await runAudit();
       if (repairRes.applied) {
-        host.notifyMessage(`🛡️ 防灾适老自动改造完成：${repairRes.summary}`);
+        host.notifyMessage(`防灾适老自动改造完成：${repairRes.summary}`);
       } else {
         host.notifyMessage(repairRes.summary || "当前空间已通过防灾适老与鸿蒙雷达体检");
       }
@@ -588,43 +1110,42 @@ export function initSafetyTwinPlugin(host: SafetyTwinHostBridge) {
     }
   });
 
-  const quotePanel = drawer.querySelector<HTMLDivElement>("#st-quote-panel")!;
-  const quoteBtn = drawer.querySelector<HTMLButtonElement>("#st-gen-quote")!;
-  const budgetSelect = drawer.querySelector<HTMLSelectElement>("#st-budget-select")!;
+  const quotePanel = rootEl.querySelector<HTMLDivElement>("#st-quote-panel")!;
+  const quoteBtn = rootEl.querySelector<HTMLButtonElement>("#st-gen-quote")!;
+  const budgetSelect = rootEl.querySelector<HTMLSelectElement>("#st-budget-select")!;
   let lastQuoteResult: any = null;
 
-  const escHtml = (s: unknown) =>
-    String(s ?? "")
-      .replace(/&/g, "&amp;")
-      .replace(/</g, "&lt;")
-      .replace(/>/g, "&gt;")
-      .replace(/"/g, "&quot;");
+  const extractQuoteItems = (q: any): any[] => {
+    if (Array.isArray(q?.lineItems)) return q.lineItems;
+    if (Array.isArray(q?.items)) return q.items;
+    return [];
+  };
 
-  const buildQuoteMarkdown = (q: any) => {
-    const items = Array.isArray(q?.lineItems) ? q.lineItems : [];
+  const buildQuoteMarkdown = (q: any): string => {
+    const items = extractQuoteItems(q);
     const lines = [
-      `# 演境 · 居家防灾与适老改造 BOM 采购清单`,
-      `- 报价来源：${q?.provider === "agentarts-a2a-subagent" ? "华为云 AgentArts A2A 采购子智能体" : "本地参考价目表"}`,
+      `# 演境 · 居家防灾与鸿蒙适老改造 BOM 采购清单`,
+      `- 报价来源：${q?.provider === "agentarts-a2a-subagent" ? "华为云 AgentArts A2A 采购子智能体 (actiscape-procurement-advisor)" : "本地国标参考价目表"}`,
       `- 预估总价：¥${q?.totalEstimatedCny ?? 0} 元（${q?.withinBudget ? "预算内" : "超出预算"}）`,
       `- 摘要：${q?.summary || ""}`,
       "",
-      "| SKU | 产品名称 | 品牌/生态 | 渠道 | 单价(¥) | 数量 | 小计(¥) | 改造用途 |",
+      "| SKU | 产品名称 | 品牌/生态 | 渠道 | 单价(元) | 数量 | 小计(元) | 安全与康养用途 |",
       "| :--- | :--- | :--- | :--- | ---: | ---: | ---: | :--- |",
-      ...items.map(
-        (it: any) =>
-          `| ${it.skuId || "-"} | ${it.productName || "-"} | ${it.brandOrEcosystem || "-"} | ${it.channel || "-"} | ${it.unitPriceCny ?? 0} | ${it.quantity ?? 1} | ${it.subtotalCny ?? 0} | ${it.safetyPurpose || ""} |`,
-      ),
     ];
+    for (const it of items) {
+      lines.push(
+        `| ${it.skuId || ""} | ${it.productName || it.category || ""} | ${it.brandOrEcosystem || ""} | ${it.channel || ""} | ${it.unitPriceCny ?? 0} | ${it.quantity ?? 1} | ${it.subtotalCny ?? 0} | ${it.safetyPurpose || ""} |`,
+      );
+    }
     return lines.join("\n");
   };
 
   const downloadQuoteCsv = (q: any) => {
-    const items = Array.isArray(q?.lineItems) ? q.lineItems : [];
-    const csvEsc = (v: unknown) => `"${String(v ?? "").replace(/"/g, '""')}"`;
+    const items = extractQuoteItems(q);
     const header = ["SKU编号", "产品名称", "品牌/生态", "采购渠道", "单价(元)", "数量", "小计(元)", "对应安全用途"];
     const rows = items.map((it: any) => [
       it.skuId || "",
-      it.productName || "",
+      it.productName || it.category || "",
       it.brandOrEcosystem || "",
       it.channel || "",
       it.unitPriceCny ?? 0,
@@ -633,30 +1154,33 @@ export function initSafetyTwinPlugin(host: SafetyTwinHostBridge) {
       it.safetyPurpose || "",
     ]);
     rows.push(["合计", q?.summary || "", "", "", "", items.length, q?.totalEstimatedCny ?? 0, q?.withinBudget ? "预算内" : "超预算"]);
-    const csv = "\uFEFF" + [header, ...rows].map((r) => r.map(csvEsc).join(",")).join("\r\n");
-    const blob = new Blob([csv], { type: "text/csv;charset=utf-8;" });
+    const csv = "\uFEFF" + [header, ...rows].map((r) => r.map((v: any) => `"${String(v).replace(/"/g, '""')}"`).join(",")).join("\n");
+    const blob = new Blob([csv], { type: "text/csv;charset=utf-8" });
     const url = URL.createObjectURL(blob);
     const a = document.createElement("a");
     a.href = url;
-    a.download = `actiscape-safety-bom-${Date.now()}.csv`;
+    a.download = `actiscape-safety-bom-${(host.getProject()?.id || "scene").slice(0, 8)}.csv`;
+    document.body.appendChild(a);
     a.click();
+    a.remove();
     setTimeout(() => URL.revokeObjectURL(url), 1000);
   };
 
   const renderQuotePanel = (res: any) => {
     lastQuoteResult = res;
     const q = res?.quote;
-    if (!q) {
-      quotePanel.hidden = true;
-      return;
-    }
+    if (!q) return;
     const isCloud = q.provider === "agentarts-a2a-subagent";
-    const items = Array.isArray(q.lineItems) ? q.lineItems : [];
-    const secs = res.elapsedMs ? `${(res.elapsedMs / 1000).toFixed(1)}s` : "";
+    const items = extractQuoteItems(q);
+    const secs = res?.elapsedMs
+      ? `${(res.elapsedMs / 1000).toFixed(1)}s`
+      : q.elapsedMs
+        ? `${(q.elapsedMs / 1000).toFixed(1)}s`
+        : "";
     quotePanel.innerHTML = `
       <div class="st-quote-head">
-        <span class="st-quote-badge ${isCloud ? "" : "local"}">${isCloud ? "☁️ 华为云 AgentArts A2A 实时报价" : "📦 本地参考价目表兜底"}${secs ? ` · ${secs}` : ""}</span>
-        <span class="st-quote-total">¥${escHtml(q.totalEstimatedCny ?? 0)} ${q.withinBudget ? "✅ 预算内" : "⚠️ 超预算"}</span>
+        <span class="st-quote-badge ${isCloud ? "" : "local"}">${svgIcon("cpu", 11)}${isCloud ? "华为云 AgentArts A2A 实时报价" : "本地参考价目表"}${secs ? ` · ${secs}` : ""}</span>
+        <span class="st-quote-total">¥${escHtml(q.totalEstimatedCny ?? 0)} · ${q.withinBudget ? "预算内" : "超预算"}</span>
       </div>
       <div class="st-quote-summary">${escHtml(q.summary || `共 ${items.length} 项改造设备与加固五金`)}</div>
       <div class="st-quote-items">
@@ -668,19 +1192,19 @@ export function initSafetyTwinPlugin(host: SafetyTwinHostBridge) {
           <div class="st-quote-item">
             <div class="st-quote-item-top">
               <span>${escHtml(it.productName || it.category)}</span>
-              <span style="color:#fcd34d;white-space:nowrap;">¥${escHtml(it.subtotalCny ?? (it.unitPriceCny || 0) * (it.quantity || 1))}</span>
+              <span style="color:#0f766e;white-space:nowrap;">¥${escHtml(it.subtotalCny ?? (it.unitPriceCny || 0) * (it.quantity || 1))}</span>
             </div>
             <div class="st-quote-item-meta">${escHtml(it.skuId || "")} · ${escHtml(it.brandOrEcosystem || "")} · ${escHtml(it.channel || "")} · ¥${escHtml(it.unitPriceCny ?? 0)} × ${escHtml(it.quantity ?? 1)}</div>
             ${it.safetyPurpose ? `<div class="st-quote-item-purpose">${escHtml(it.safetyPurpose)}</div>` : ""}
           </div>`,
                 )
                 .join("")
-            : '<div class="st-quote-item">当前房间暂无高危硬件改造采购需求。</div>'
+            : '<div class="st-quote-item">当前房间暂无待补充硬件采购项。</div>'
         }
       </div>
       <div class="st-quote-actions">
-        <button type="button" class="st-btn st-btn-reset" id="st-quote-copy">📋 复制清单</button>
-        <button type="button" class="st-btn st-btn-mujoco" id="st-quote-csv">⬇️ 导出 BOM (.csv)</button>
+        <button type="button" class="st-btn" id="st-quote-copy">${svgIcon("file", 12)}复制清单</button>
+        <button type="button" class="st-btn" id="st-quote-csv">${svgIcon("receipt", 12)}导出 BOM (.csv)</button>
       </div>
     `;
     quotePanel.hidden = false;
@@ -688,7 +1212,7 @@ export function initSafetyTwinPlugin(host: SafetyTwinHostBridge) {
       const md = buildQuoteMarkdown(q);
       try {
         await navigator.clipboard.writeText(md);
-        host.notifyMessage("📋 已复制改造 BOM 采购清单（Markdown 格式）");
+        host.notifyMessage("已复制改造 BOM 采购清单（Markdown 格式）");
       } catch {
         const ta = document.createElement("textarea");
         ta.value = md;
@@ -696,33 +1220,25 @@ export function initSafetyTwinPlugin(host: SafetyTwinHostBridge) {
         ta.select();
         document.execCommand("copy");
         ta.remove();
-        host.notifyMessage("📋 已复制改造 BOM 采购清单");
+        host.notifyMessage("已复制改造 BOM 采购清单");
       }
     });
     quotePanel.querySelector("#st-quote-csv")?.addEventListener("click", () => {
       downloadQuoteCsv(q);
-      host.notifyMessage("⬇️ 已导出改造 BOM 采购报价单 (.csv)");
+      host.notifyMessage("已导出改造 BOM 采购报价单 (.csv)");
     });
     if (Array.isArray(res.citations) && res.citations.length) {
-      const ul = drawer.querySelector("#st-citations-list")!;
-      ul.innerHTML = "";
-      for (const c of res.citations) {
-        const li = document.createElement("li");
-        const code = c.standard || c.code || "";
-        const clause = c.clause ? ` ${c.clause}` : "";
-        li.textContent = `${code}${clause}：${c.summary || c.excerpt || c.title || ""}`;
-        ul.appendChild(li);
-      }
-      (drawer.querySelector("#st-citations-box") as HTMLDetailsElement).open = true;
+      renderCitations(res.citations);
+      (rootEl.querySelector("#st-citations-box") as HTMLDetailsElement).open = true;
     }
   };
 
   quoteBtn.addEventListener("click", async () => {
     const proj = host.getProject();
     if (!proj) return;
-    const prevLabel = quoteBtn.textContent;
+    const prevHtml = quoteBtn.innerHTML;
     quoteBtn.disabled = true;
-    quoteBtn.textContent = "⏳ 呼叫华为云采购子智能体…";
+    quoteBtn.textContent = "呼叫华为云采购子智能体…";
     try {
       const budgetLimitCny = Number(budgetSelect.value) || 5000;
       const res = await post<any>(`/projects/${proj.id}/procurement-quote`, {
@@ -730,31 +1246,34 @@ export function initSafetyTwinPlugin(host: SafetyTwinHostBridge) {
       });
       renderQuotePanel(res);
       const isCloud = res?.quote?.provider === "agentarts-a2a-subagent";
+      const itemLen = extractQuoteItems(res?.quote).length;
       host.notifyMessage(
-        `🧾 ${isCloud ? "华为云 A2A 采购子智能体" : "参考价目表"}已生成改造报价：预估 ¥${res?.quote?.totalEstimatedCny ?? 0} 元`,
+        `${isCloud ? "华为云 AgentArts 采购子智能体" : "参考价目表"}已生成 ${itemLen} 项真实 SKU 报价：¥${res?.quote?.totalEstimatedCny ?? 0} 元`,
       );
     } catch (e: any) {
       host.notifyMessage(e?.message || "生成改造采购报价失败");
     } finally {
       quoteBtn.disabled = false;
-      quoteBtn.textContent = prevLabel;
+      quoteBtn.innerHTML = prevHtml;
     }
-  });
-
-  drawer.querySelector("#st-dl-mujoco")!.addEventListener("click", () => {
-    triggerMujocoDownload();
   });
 
   return {
     overlay,
     drill,
     runAudit,
+    openTwinInspectorTab,
     onProjectChanged: () => {
       drill.reset();
+      overlay.stopNightRiseSimulation();
+      liveSensorsOverride = null;
+      waveHistory = [];
+      nightBtn.classList.remove("active");
+      nightStatus.hidden = true;
       if (lastQuoteResult && lastQuoteResult.projectId !== host.getProject()?.id) {
         quotePanel.hidden = true;
       }
-      if (!drawer.hidden && host.getProject()) {
+      if (isTwinTabVisible() && host.getProject()) {
         void runAudit().catch(() => {});
       } else {
         overlay.hide();

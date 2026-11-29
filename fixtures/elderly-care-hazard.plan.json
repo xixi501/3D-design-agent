@@ -120,7 +120,10 @@
       "y": 1350,
       "rot": 90,
       "placement": "floor",
-      "z": 0
+      "z": 0,
+      "opt": {
+        "heroId": "modern-bed-02"
+      }
     },
     {
       "id": "radar_blocker_wardrobe",
@@ -185,6 +188,60 @@
       "rot": 90,
       "placement": "floor",
       "z": 0
+    },
+    {
+      "id": "elderly_curtain_01",
+      "key": "curtain",
+      "type": "curtain",
+      "name": "北窗柔光亚麻窗帘",
+      "x": 3600,
+      "y": 170,
+      "z": 0,
+      "w": 1850,
+      "d": 140,
+      "h": 2550,
+      "rot": 0,
+      "color": "#ebe4d8",
+      "opt": {
+        "on": true
+      }
+    },
+    {
+      "id": "elderly_lamp_01",
+      "key": "deskLamp",
+      "type": "deskLamp",
+      "name": "床头护眼台灯",
+      "x": 4700,
+      "y": 2600,
+      "z": 550,
+      "w": 220,
+      "d": 200,
+      "h": 360,
+      "rot": 90,
+      "color": "#f1e7d4",
+      "placement": "surface",
+      "parentObjectId": "elderly_nightstand_01",
+      "opt": {
+        "on": true,
+        "heroId": "desk-lamp-01"
+      }
+    },
+    {
+      "id": "elderly_art_01",
+      "key": "wallArt",
+      "type": "wallArt",
+      "name": "床头温馨挂画",
+      "x": 5060,
+      "y": 1350,
+      "z": 1380,
+      "w": 900,
+      "d": 45,
+      "h": 650,
+      "rot": 90,
+      "color": "#dfd4c3",
+      "opt": {
+        "heroId": "wall-art-01"
+      }
     }
   ],
   "structs": [],
@@ -196,7 +253,8 @@
       "x": 2600,
       "y": 2100,
       "floor": "oak",
-      "wall": "latexWarm"
+      "wall": "latexWarm",
+      "mat": "softOak"
     }
   ],
   "measures": [],

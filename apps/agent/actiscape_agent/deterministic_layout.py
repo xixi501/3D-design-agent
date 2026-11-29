@@ -174,28 +174,60 @@ def deterministic_proposal(task: dict, layout: dict, scope: dict) -> dict | None
 ASSET_KEYWORDS = {
     "三人沙发": "sofa",
     "单人沙发": "armchair",
+    "扶手餐椅": "armDiningChair",
     "餐椅": "chair",
     "办公椅": "officeChair",
     "电视柜": "tvCabinet",
     "落地灯": "floorLamp",
+    "台灯": "deskLamp",
+    "吊灯": "chandelier",
     "茶几": "coffeeTable",
+    "边几": "sideTable",
+    "圆餐桌": "roundTable",
     "餐桌": "diningTable",
+    "茶台": "teaTable",
     "一字橱柜": "counter",
     "双人床": "bed18",
+    "儿童床": "kidsBed",
     "床": "bed18",
     "床头柜": "nightstand",
+    "推拉门衣柜": "cabSlide",
     "衣柜": "wardrobe",
     "书桌": "desk",
-    "书柜": "cabTall",
-    "书架": "cabTall",
+    "矮书架": "bookshelfLow",
+    "书柜": "bookshelf",
+    "书架": "bookshelf",
     "橱柜": "counter",
+    "吊柜": "cabWall",
+    "油烟机": "hood",
+    "中岛台": "kitchenIsland",
+    "吧椅": "barStool",
+    "咖啡机": "coffeeMachine",
+    "微波炉": "microwave",
+    "对开门冰箱": "fridgeDouble",
     "冰箱": "fridge",
     "马桶": "toilet",
+    "双盆浴室柜": "doubleVanity",
     "浴室柜": "vanity",
+    "镜柜": "mirrorCabinet",
+    "电热毛巾架": "towelWarmer",
     "淋浴房": "shower",
-    "鞋柜": "cabShoe",
+    "门口地垫": "doormat",
+    "圆地毯": "roundRug",
+    "地毯": "rug",
+    "落地窗帘": "curtain",
+    "纱帘": "sheer",
+    "装饰画": "wallArt3",
+    "墙面造型板": "wallPanel",
+    "书摆": "bookSet",
+    "花瓶": "tableVase",
+    "定制餐边柜": "cabSideboard",
+    "餐边柜": "sideboard",
+    "展示柜": "displayCabinet",
+    "鞋柜": "shoeCabinet",
     "换鞋凳": "entryBench",
     "玄关桌": "consoleTable",
+    "大型绿植": "bigPlant",
     "绿植": "plant",
 }
 
@@ -206,7 +238,7 @@ def deterministic_assets(intent: dict, catalogue: dict, user_text: str = "") -> 
     for index, addition in enumerate(intent.get("additions") or []):
         query = str(addition.get("query") or "")
         if ("双人床" in query or "床" in query) and all(
-            word not in query for word in ("床头柜", "书桌")
+            word not in query for word in ("床头柜", "书桌", "婴儿床", "宠物床", "儿童床", "宝宝床")
         ):
             if "1.5" in query or "1.5" in user_text:
                 key = "bed15"
@@ -225,6 +257,10 @@ def deterministic_assets(intent: dict, catalogue: dict, user_text: str = "") -> 
             ),
             None,
         )
+        if key is None or key not in catalogue:
+            from .catalog_search import resolve_best_catalog_key
+
+            key = resolve_best_catalog_key(query, catalogue, min_confidence="low")
         if key is None or key not in catalogue:
             matches = [
                 item

@@ -12,6 +12,7 @@ from typing import ClassVar, Literal
 
 from pydantic import Field
 
+from .multiroom_generator import is_multiroom_regeneration_request
 from .schemas import StrictModel
 
 PolicyRoute = Literal[
@@ -203,6 +204,13 @@ class PolicyController:
         action = self._action(text, task, project)
         if action is not None:
             return action
+
+        if is_multiroom_regeneration_request(text):
+            return PolicyDecision(
+                route="generate_rectangular",
+                mode="generate_rectangular",
+                reason="文字明确描述了多房间全屋户型方案，进入全屋多房规划与重新合成（支持一键撤销）",
+            )
 
         if self._looks_like_generation(text):
             return PolicyDecision(

@@ -42,6 +42,12 @@ def test_scene_registry_is_versioned_data_and_catalogue_keys_are_real():
         "multipurpose",
         "teaching_lab",
         "seminar_classroom",
+        "nursery",
+        "balcony",
+        "utility",
+        "gaming_room",
+        "home_gym",
+        "office_workstation",
     }
     catalogue = json.loads((ROOT / "fixtures/catalog.json").read_text())
     unknown = {
@@ -146,8 +152,15 @@ def test_reserved_room_is_not_presented_as_generation_support():
     kids_text = "设计一间儿童房，宽4米，深3.6米，南墙门居中，有窗"
     kids_res = resolve_request(_requested("kids_room", "儿童房", kids_text), kids_text)
     assert kids_res["unsupported"] is False
-    text = "设计一间婴儿房，宽3米，深2.4米，南墙门居中，有窗"
-    result = resolve_request(_requested("nursery", "婴儿房", text), text)
+    nursery_text = "设计一间婴儿房，宽3米，深2.4米，南墙门居中，有窗"
+    nursery_res = resolve_request(_requested("nursery", "婴儿房", nursery_text), nursery_text)
+    assert nursery_res["unsupported"] is False
+    gaming_text = "设计一间电竞房，宽4米，深3.6米，南墙门居中，有窗"
+    gaming_res = resolve_request(_requested("gaming_room", "电竞房", gaming_text), gaming_text)
+    assert gaming_res["unsupported"] is False
+    assert gaming_res["furniture"][0]["query"] == "电竞桌"
+    other_text = "设计一间其他房间，宽3米，深2.4米，南墙门居中，有窗"
+    result = resolve_request(_requested("other", "其他房间", other_text), other_text)
     assert result["unsupported"] is True
     assert "reserved" in result["question"]
 

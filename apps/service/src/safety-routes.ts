@@ -446,7 +446,10 @@ export function safetyRoutes(
               : null,
           wheelchairPassed: safety.wheelchairCircles?.[0]?.passed ?? true,
           unanchoredHighRiskCount: (safety.toppleZones || []).filter(
-            (h: any) => !h.wallAnchored && (h.strikesBed || h.blocksExit),
+            (h: any) =>
+              !h.anchored &&
+              (h.hazardCodes?.includes("SEISMIC_TOPPLE_BED_HAZARD") ||
+                h.hazardCodes?.includes("SEISMIC_TOPPLE_EXIT_BLOCKED")),
           ).length,
         },
         elapsedMs: Date.now() - started,

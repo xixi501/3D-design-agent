@@ -1,4 +1,5 @@
 import { Hc, q0, yu, i7, ii, ja, F5, cs, tf, $r } from "./inherited/catalog.js";
+import { catalogExtensions, catalogExtensionGroups } from "./catalog-extensions.js";
 import { Cu, Qc, Ns, L4, Ci, Zg, Ts, KU } from "./inherited/footprints.js";
 import { Gb, xd } from "./inherited/house-spec.js";
 import { Wc, D4, nM, F0, Ls } from "./inherited/topology.js";
@@ -48,6 +49,15 @@ export {
 };
 export const detectRooms = (plan: Plan, geometry = Wc(plan)): any =>
   D4(plan, geometry);
+for (const [extKey, extItem] of Object.entries(catalogExtensions)) {
+  if (!Object.hasOwn(q0, extKey)) (q0 as Record<string, any>)[extKey] = extItem;
+}
+let insertAt = Math.min(2, yu.length);
+for (const extGroup of catalogExtensionGroups) {
+  if (!yu.some((g: any) => g.group === extGroup.group)) {
+    yu.splice(insertAt++, 0, extGroup);
+  }
+}
 export const catalog: Record<string, any> = q0;
 export const catalogGroups: any[] = yu;
 export function newId(): string {

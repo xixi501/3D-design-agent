@@ -38,6 +38,11 @@ CategoryCode = Literal[
     "lamp",
     "art",
     "other",
+    "gamingSetup",
+    "gymEquipment",
+    "petCare",
+    "nurseryCare",
+    "laundryUtility",
 ]
 
 FunctionalArea = Literal[

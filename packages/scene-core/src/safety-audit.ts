@@ -77,6 +77,7 @@ export interface RadarHeatmapCell {
 export interface SafetyIssue {
   code:
     | "WHEELCHAIR_TURNING_BLOCKED"
+    | "WHEELCHAIR_CORRIDOR_BLOCKED"
     | "SEISMIC_TOPPLE_BED_HAZARD"
     | "SEISMIC_TOPPLE_EXIT_BLOCKED"
     | "SEISMIC_UNANCHORED_CABINET"
@@ -552,6 +553,133 @@ export function auditSafety(
         passed,
         blockerIds,
       });
+
+      // 850mm Accessible Corridor BFS from room doorway into wheelchair turning circle / bed zone
+      const corridorHalf = Math.max(360, Math.round(profile.accessibleCorridorMm / 2) - 35);
+      const rects = region.rects || [];
+      const inRegion = (qx: number, qy: number) =>
+        rects.some(
+          (b: any) => qx >= b.x && qx <= b.x + b.w && qy >= b.y && qy <= b.y + b.h,
+        );
+      const doorSeeds: Array<{ x: number; y: number }> = [];
+      for (const w of geo.active) {
+        for (const op of w.ops || []) {
+          if (!DOOR_TYPES.has(op.o?.type) || (op.o?.sill ?? 0) > 30) continue;
+          const mid = (op.s0 + op.s1) / 2;
+          for (const side of [-1, 1]) {
+            const sx = w.a.x + w.u.x * mid + w.n.x * side * ((w.ht || 90) + corridorHalf + 40);
+            const sy = w.a.y + w.u.y * mid + w.n.y * side * ((w.ht || 90) + corridorHalf + 40);
+            if (inRegion(sx, sy)) doorSeeds.push({ x: sx, y: sy });
+          }
+        }
+      }
+      if (doorSeeds.length > 0 && passed) {
+        const gStep = 140;
+        const minRx = Math.min(...rects.map((b: any) => b.x));
+        const maxRx = Math.max(...rects.map((b: any) => b.x + b.w));
+        const minRy = Math.min(...rects.map((b: any) => b.y));
+        const maxRy = Math.max(...rects.map((b: any) => b.y + b.h));
+        const cols = Math.max(1, Math.floor((maxRx - minRx) / gStep) + 1);
+        const rows = Math.max(1, Math.floor((maxRy - minRy) / gStep) + 1);
+        if (cols * rows <= 6400) {
+          const passable = new Uint8Array(cols * rows);
+          for (let r = 0; r < rows; r++) {
+            for (let c = 0; c < cols; c++) {
+              const gx = minRx + c * gStep;
+              const gy = minRy + r * gStep;
+              if (!inRegion(gx, gy)) continue;
+              const hitWall = geo.active.some(
+                (w) =>
+                  pointToSegmentDist2D(gx, gy, w.a.x, w.a.y, w.b.x, w.b.y) -
+                    (w.ht || 90) <
+                  corridorHalf - 40,
+              );
+              const hitObs = floorObstacles.some(
+                (obs) => pointToObbSignedDistance2D(gx, gy, obs) < corridorHalf,
+              );
+              if (!hitWall && !hitObs) passable[r * cols + c] = 1;
+            }
+          }
+          const toCell = (wx: number, wy: number) => {
+            const cc = Math.max(0, Math.min(cols - 1, Math.round((wx - minRx) / gStep)));
+            const rr = Math.max(0, Math.min(rows - 1, Math.round((wy - minRy) / gStep)));
+            return rr * cols + cc;
+          };
+          const goalIdx = toCell(bestX, bestY);
+          const visited = new Uint8Array(cols * rows);
+          const queue: number[] = [];
+          for (const ds of doorSeeds) {
+            const baseIdx = toCell(ds.x, ds.y);
+            const bc = baseIdx % cols;
+            const br = Math.floor(baseIdx / cols);
+            for (let dr = -2; dr <= 2; dr++) {
+              for (let dc = -2; dc <= 2; dc++) {
+                const nr = br + dr;
+                const nc = bc + dc;
+                if (nr >= 0 && nr < rows && nc >= 0 && nc < cols) {
+                  const ni = nr * cols + nc;
+                  if (passable[ni] && !visited[ni]) {
+                    visited[ni] = 1;
+                    queue.push(ni);
+                  }
+                }
+              }
+            }
+          }
+          let reached = false;
+          for (let qi = 0; qi < queue.length; qi++) {
+            const cur = queue[qi];
+            const distCells =
+              Math.abs((cur % cols) - (goalIdx % cols)) +
+              Math.abs(Math.floor(cur / cols) - Math.floor(goalIdx / cols));
+            if (distCells <= 3) {
+              reached = true;
+              break;
+            }
+            const cc = cur % cols;
+            const rr = Math.floor(cur / cols);
+            for (const [dc, dr] of [
+              [1, 0],
+              [-1, 0],
+              [0, 1],
+              [0, -1],
+            ]) {
+              const nc = cc + dc;
+              const nr = rr + dr;
+              if (nc >= 0 && nc < cols && nr >= 0 && nr < rows) {
+                const ni = nr * cols + nc;
+                if (passable[ni] && !visited[ni]) {
+                  visited[ni] = 1;
+                  queue.push(ni);
+                }
+              }
+            }
+          }
+          if (!reached && passable[goalIdx]) {
+            const pinchIds = floorObstacles
+              .map((obs) => ({
+                id: obs.id,
+                d: pointToSegmentDist2D(obs.cx, obs.cy, doorSeeds[0].x, doorSeeds[0].y, bestX, bestY),
+              }))
+              .sort((a, b) => a.d - b.d)
+              .slice(0, 2)
+              .map((x) => x.id);
+            issues.push({
+              code: "WHEELCHAIR_CORRIDOR_BLOCKED",
+              objectIds: pinchIds,
+              roomId: label?.id,
+              message: `${roomName}房门至室内回转区缺少连续 ≥ ${profile.accessibleCorridorMm}mm 无障碍通行廊道（局部瓶颈狭窄）`,
+              level: "warning",
+              blocking: false,
+              metric: profile.accessibleCorridorMm,
+              category: "furniture",
+              fixableByFurniture: true,
+              owner: "furniture",
+              standardRef: "GB 50763-2012 §3.5.3",
+            });
+          }
+        }
+      }
     }
   }
 

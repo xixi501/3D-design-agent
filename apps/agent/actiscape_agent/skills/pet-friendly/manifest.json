@@ -4,13 +4,21 @@
   "name": "宠物家庭布置",
   "version": "0.2.0",
   "kind": "modifier",
-  "status": "conformant",
-  "activation": "reserved",
+  "status": "verified",
+  "activation": "active",
   "summary": "养猫养狗的起居空间：先划宠物活动区与清洁点，猫爬架靠窗但不进窗帘带，猫砂盆/狗窝避开餐厨与主动线，耐抓耐污材料 + 门挡 + 线槽。",
   "appliesTo": {
-    "modes": ["generate_rectangular", "edit"],
-    "roomKinds": ["any"],
-    "areaM2": [12, 35],
+    "modes": [
+      "generate_rectangular",
+      "edit"
+    ],
+    "roomKinds": [
+      "any"
+    ],
+    "areaM2": [
+      4.0,
+      200.0
+    ],
     "projectState": "any",
     "requiredInputs": [
       "含墙体与门窗的场景或户型图",
@@ -23,7 +31,12 @@
     "需要全屋新风/除味/排水改造",
     "无宠物的普通客餐厅（转 living-dining-small）"
   ],
-  "capabilities": ["scene.read", "candidate.review"],
+  "capabilities": [
+    "scene.read",
+    "catalog.search",
+    "candidate.review",
+    "asset.job"
+  ],
   "judgements": [
     "J-CIR-01",
     "J-CIR-02",
@@ -43,6 +56,27 @@
   "validation": {
     "structure": true,
     "dryRun": true,
-    "realCore": false
+    "realCore": true
+  },
+  "stageHints": {
+    "asset": [
+      "第 1 步",
+      "第 2 步",
+      "第 3 步",
+      "第 4 步"
+    ],
+    "layout": [
+      "第 2 步",
+      "第 3 步",
+      "第 5 步",
+      "第 6 步"
+    ],
+    "check": [
+      "怎么验证"
+    ],
+    "repair": [
+      "第 5 步",
+      "第 7 步"
+    ]
   }
 }

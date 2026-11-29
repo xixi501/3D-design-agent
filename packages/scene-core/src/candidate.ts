@@ -8,6 +8,7 @@ import {
   newId,
   pointInPolygon,
   isSurfaceHost,
+  rotatedAabb,
 } from "./index.js";
 import { Zg } from "./inherited/footprints.js";
 import {
@@ -66,6 +67,7 @@ export type CandidateEdit =
         x: number;
         y: number;
         z?: number;
+        rot?: number;
         placement: "floor" | "surface";
         parentObjectId?: string;
       };
@@ -393,17 +395,33 @@ export function materializeEdits(
         (item) => item.assetId === edit.assetId,
       );
       if (!asset) fail("照片资产没有获得任务授权");
-      keys(edit.values, ["x", "y", "z", "placement", "parentObjectId"]);
+      keys(edit.values, ["x", "y", "z", "rot", "placement", "parentObjectId"]);
       if (!Number.isFinite(edit.values.x) || !Number.isFinite(edit.values.y))
         fail("照片资产需要 x/y 坐标");
       if (!["floor", "surface"].includes(edit.values.placement))
         fail("照片资产放置类型无效");
-      const host =
+      let host =
         edit.values.placement === "surface"
           ? working.plan.furniture.find(
               (item) => item.id === edit.values.parentObjectId,
             )
           : undefined;
+      if (
+        edit.values.placement === "surface" &&
+        !host &&
+        !edit.values.parentObjectId
+      ) {
+        host = working.plan.furniture.find((item) => {
+          if (!isSurfaceHost(item)) return false;
+          const b = rotatedAabb(item);
+          return (
+            edit.values.x >= b.x0 &&
+            edit.values.x <= b.x1 &&
+            edit.values.y >= b.y0 &&
+            edit.values.y <= b.y1
+          );
+        });
+      }
       if (edit.values.placement === "surface" && !host)
         fail("台面放置需要真实宿主");
       if (host && !isSurfaceHost(host)) fail("宿主不是可承载的台面家具");
@@ -419,7 +437,7 @@ export function materializeEdits(
           x: edit.values.x,
           y: edit.values.y,
           z: host ? (host.z || 0) + host.h : edit.values.z || 0,
-          rot: 0,
+          rot: Number.isFinite(edit.values.rot) ? Number(edit.values.rot) : 0,
           w: asset!.w,
           d: asset!.d,
           h: asset!.h,

@@ -40,7 +40,7 @@ test("HTTP transactions, duplicate requests, concurrency, branches and durable r
     server.app.inject({ method, url, payload });
   try {
     const metadata = (await req("GET", "/api/catalog")).json();
-    assert.equal(Object.keys(metadata.items).length, 266);
+    assert.equal(Object.keys(metadata.items).length, 298);
     assert.equal(metadata.freeMaterials.glass.op, 0.3);
     assert.ok(metadata.styleTypes.includes("armchair"));
     assert.ok(!metadata.styleTypes.includes("free"));

@@ -6,11 +6,11 @@ compatibility: 需要 catalog.search / scene.read / candidate.propose + candidat
   / candidate.preflight / candidate.review；工具未落地时按"依赖什么"一节的降级路径执行（文字坐标 + 人工量尺 + 手机测光）。
 metadata:
   version: 0.2.0
-  status: conformant
+  status: verified
   level: structure
   owner: member3
   kind: layout
-  activation: reserved
+  activation: active
   judgement_refs: J-ASSET-02,J-CIR-05,J-CIR-06,J-CUR-01,J-DOOR-02,J-LIGHT-01,J-LIGHT-03,J-LIGHT-05,J-OVER-01,J-STY-03,J-VER-01,J-VER-02
 ---
 

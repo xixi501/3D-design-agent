@@ -32,6 +32,7 @@ const sceneBase = (process.env.ACTISCAPE_SCENE_URL || "http://127.0.0.1:3131").r
   "",
 );
 const token = process.env.ACTISCAPE_TOOL_TOKEN || "";
+const runtimeBearerToken = process.env.AGENTARTS_BEARER_TOKEN || token;
 const modelKey = process.env.MODEL_API_KEY || process.env.DEEPSEEK_API_KEY || "";
 const withProbe =
   process.argv.includes("--with-probe") || Boolean(modelKey);
@@ -102,11 +103,16 @@ function unwrap(value) {
 }
 
 async function invoke(payload) {
+  const invokeHeaders = {
+    "content-type": "application/json",
+    ...(runtimeBearerToken ? { authorization: `Bearer ${runtimeBearerToken}` } : {}),
+    ...(token ? { "x-actiscape-token": token } : {}),
+  };
   const response = await request(
     invokeUrl,
     {
       method: "POST",
-      headers: headers(),
+      headers: invokeHeaders,
       body: JSON.stringify(payload),
     },
     180_000,

@@ -8,11 +8,11 @@ compatibility: 需要 catalog.search / scene.read / candidate.propose + candidat
   + 人工量尺 + 手机拍照）。
 metadata:
   version: 0.2.0
-  status: conformant
+  status: verified
   level: structure
   owner: member3
   kind: layout
-  activation: reserved
+  activation: active
   judgement_refs: J-CIR-01,J-CIR-02,J-CUR-01,J-DOOR-01,J-DOOR-02,J-LIGHT-02,J-OVER-01,J-STA-02,J-STA-03,J-VER-01,J-VER-02,J-WALL-01
 ---
 

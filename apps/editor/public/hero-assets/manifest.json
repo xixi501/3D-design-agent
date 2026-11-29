@@ -1,45 +1,7 @@
 {
-  "version": 1,
+  "version": 2,
   "sourceLicense": "https://polyhaven.com/license",
   "assets": [
-    {
-      "id": "sofa-01",
-      "source": "https://polyhaven.com/a/Sofa_01",
-      "license": "CC0",
-      "file": "/hero-assets/sofa-01.glb",
-      "bytes": 303456,
-      "catalogKeys": [
-        "sofa",
-        "fourSofa",
-        "officeSofa"
-      ],
-      "faces": 4101
-    },
-    {
-      "id": "sofa-02",
-      "source": "https://polyhaven.com/a/sofa_02",
-      "license": "CC0",
-      "file": "/hero-assets/sofa-02.glb",
-      "bytes": 249588,
-      "catalogKeys": [
-        "modularSofa",
-        "theaterSofa"
-      ],
-      "faces": 2728
-    },
-    {
-      "id": "armchair-01",
-      "source": "https://polyhaven.com/a/ArmChair_01",
-      "license": "CC0",
-      "file": "/hero-assets/armchair-01.glb",
-      "bytes": 594852,
-      "catalogKeys": [
-        "armchair",
-        "readingChair",
-        "singleSofa"
-      ],
-      "faces": 5626
-    },
     {
       "id": "armchair-02",
       "source": "https://polyhaven.com/a/modern_arm_chair_01",
@@ -47,45 +9,36 @@
       "file": "/hero-assets/armchair-02.glb",
       "bytes": 504700,
       "catalogKeys": [
+        "armchair",
+        "readingChair",
+        "singleSofa",
         "rockingChair"
       ],
-      "faces": 8916
-    },
-    {
-      "id": "chair-01",
-      "source": "https://polyhaven.com/a/dining_chair_02",
-      "license": "CC0",
-      "file": "/hero-assets/chair-01.glb",
-      "bytes": 337656,
-      "catalogKeys": [
-        "chair",
-        "armDiningChair",
-        "trainingChair"
+      "faces": 8916,
+      "styles": [
+        "nordic",
+        "japanese",
+        "cream"
       ],
-      "faces": 15000
-    },
-    {
-      "id": "chair-02",
-      "source": "https://polyhaven.com/a/WoodenChair_01",
-      "license": "CC0",
-      "file": "/hero-assets/chair-02.glb",
-      "bytes": 512088,
-      "catalogKeys": [
-        "officeChair"
+      "preserveNativeColors": true,
+      "preferredDefault": false,
+      "maxAspectDrift": 0.75,
+      "nativeSizeMm": [
+        642,
+        772,
+        800
       ],
-      "faces": 15000
-    },
-    {
-      "id": "coffee-table-01",
-      "source": "https://polyhaven.com/a/CoffeeTable_01",
-      "license": "CC0",
-      "file": "/hero-assets/coffee-table-01.glb",
-      "bytes": 496500,
-      "catalogKeys": [
-        "coffeeTable",
-        "teaTable"
+      "footprintAspect": 0.832,
+      "aestheticScore": 8.7,
+      "materialFamily": "light_oak",
+      "tone": "medium",
+      "dominantHex": "#2B2B2B",
+      "styleTags": [
+        "modern",
+        "nordic",
+        "japanese"
       ],
-      "faces": 10404
+      "visualSummary": "浅橡木框架搭配哑光黑皮革坐垫与靠背，线条简洁利落，比例均衡，呈现现代北欧与日式侘寂融合气质。"
     },
     {
       "id": "coffee-table-02",
@@ -94,24 +47,37 @@
       "file": "/hero-assets/coffee-table-02.glb",
       "bytes": 275564,
       "catalogKeys": [
-        "consoleTable"
+        "coffeeTable",
+        "teaTable"
       ],
-      "faces": 4504
-    },
-    {
-      "id": "dining-table-01",
-      "source": "https://polyhaven.com/a/dining_table",
-      "license": "CC0",
-      "file": "/hero-assets/dining-table-01.glb",
-      "bytes": 581904,
-      "catalogKeys": [
-        "diningTable",
-        "diningTable4",
-        "diningTable6",
-        "longTable",
-        "conferenceTable"
+      "faces": 4504,
+      "styles": [
+        "modern",
+        "luxury",
+        "cream",
+        "nordic",
+        "japanese"
       ],
-      "faces": 1048
+      "yawOffsetDeg": 90,
+      "preferredDefault": false,
+      "preserveNativeColors": true,
+      "maxAspectDrift": 0.75,
+      "nativeSizeMm": [
+        1233,
+        615,
+        400
+      ],
+      "footprintAspect": 2.003,
+      "aestheticScore": 8.7,
+      "materialFamily": "light_oak",
+      "tone": "light",
+      "dominantHex": "#D3D3D3",
+      "styleTags": [
+        "modern",
+        "nordic",
+        "japanese"
+      ],
+      "visualSummary": "浅橡木框架搭配灰水泥台面，V形拼接细节，极简低矮长方形茶几，材质对比柔和自然。"
     },
     {
       "id": "dining-table-02",
@@ -120,23 +86,39 @@
       "file": "/hero-assets/dining-table-02.glb",
       "bytes": 354232,
       "catalogKeys": [
+        "diningTable",
+        "diningTable4",
+        "diningTable6",
+        "longTable",
+        "conferenceTable",
         "trainingTable"
       ],
-      "faces": 952
-    },
-    {
-      "id": "desk-01",
-      "source": "https://polyhaven.com/a/metal_office_desk",
-      "license": "CC0",
-      "file": "/hero-assets/desk-01.glb",
-      "bytes": 285508,
-      "catalogKeys": [
-        "desk",
-        "officeDesk",
-        "kidsDesk",
-        "standingDesk"
+      "faces": 952,
+      "styles": [
+        "nordic",
+        "japanese",
+        "modern",
+        "cream"
       ],
-      "faces": 6898
+      "preferredDefault": false,
+      "preserveNativeColors": true,
+      "maxAspectDrift": 0.75,
+      "nativeSizeMm": [
+        2459,
+        898,
+        750
+      ],
+      "footprintAspect": 2.739,
+      "aestheticScore": 7.8,
+      "materialFamily": "light_oak",
+      "tone": "light",
+      "dominantHex": "#D4B87C",
+      "styleTags": [
+        "nordic",
+        "japanese",
+        "modern"
+      ],
+      "visualSummary": "浅橡木色长条桌，自然木纹清晰，结构简约低矮，四腿带横撑，呈现温润质朴的北欧日式风格。"
     },
     {
       "id": "side-table-01",
@@ -147,38 +129,25 @@
       "catalogKeys": [
         "sideTable"
       ],
-      "faces": 2756
-    },
-    {
-      "id": "bed-01",
-      "source": "https://polyhaven.com/a/old_bed_frame",
-      "license": "CC0",
-      "file": "/hero-assets/bed-01.glb",
-      "bytes": 650620,
-      "catalogKeys": [],
-      "faces": 14558,
-      "excludeStyles": [
-        "chinese",
-        "cream"
-      ]
-    },
-    {
-      "id": "bed-02",
-      "source": "https://polyhaven.com/a/vintage_day_bed",
-      "license": "CC0",
-      "file": "/hero-assets/bed-02.glb",
-      "bytes": 670952,
-      "catalogKeys": [
-        "bed",
-        "bed12",
-        "bed15",
-        "bed18",
-        "bed20",
-        "kingBed",
-        "kidsBed",
-        "dayBed"
+      "faces": 2756,
+      "nativeSizeMm": [
+        549,
+        449,
+        550
       ],
-      "faces": 2715
+      "footprintAspect": 1.222,
+      "aestheticScore": 8.3,
+      "materialFamily": "light_oak",
+      "tone": "light",
+      "dominantHex": "#E8D5B2",
+      "styleTags": [
+        "modern",
+        "nordic",
+        "japanese"
+      ],
+      "visualSummary": "浅橡木三层层架边几，直角榫卯结构，纹理清晰自然，简约利落无饰面",
+      "preferredDefault": false,
+      "maxAspectDrift": 0.75
     },
     {
       "id": "cabinet-01",
@@ -186,20 +155,39 @@
       "license": "CC0",
       "file": "/hero-assets/cabinet-01.glb",
       "bytes": 510704,
-      "catalogKeys": [],
-      "faces": 15000
-    },
-    {
-      "id": "shelf-01",
-      "source": "https://polyhaven.com/a/Shelf_01",
-      "license": "CC0",
-      "file": "/hero-assets/shelf-01.glb",
-      "bytes": 497696,
       "catalogKeys": [
-        "bookshelf",
-        "bookshelfLow"
+        "cabinet",
+        "sideboard",
+        "shoeCabinet",
+        "hallCabinet",
+        "consoleTable",
+        "tvCabinet"
       ],
-      "faces": 182
+      "faces": 15000,
+      "styles": [
+        "luxury",
+        "chinese",
+        "modern"
+      ],
+      "preferredDefault": false,
+      "preserveNativeColors": true,
+      "maxAspectDrift": 0.75,
+      "nativeSizeMm": [
+        7893,
+        1682,
+        2200
+      ],
+      "footprintAspect": 4.692,
+      "aestheticScore": 8.7,
+      "materialFamily": "walnut",
+      "tone": "dark",
+      "dominantHex": "#4A3528",
+      "styleTags": [
+        "modern",
+        "japanese",
+        "luxury"
+      ],
+      "visualSummary": "深胡桃木长柜，竖向黄铜条纹饰面，纤细金属支脚，简约利落的现代日式设计"
     },
     {
       "id": "plant-01",
@@ -211,7 +199,37 @@
         "plant",
         "bigPlant"
       ],
-      "faces": 14835
+      "faces": 14835,
+      "materialRoles": {
+        "fixed": [
+          "Leaf",
+          "Leaves",
+          "Foliage",
+          "Plant",
+          "Stem",
+          "Soil",
+          "Dirt"
+        ]
+      },
+      "preserveNativeColors": true,
+      "nativeSizeMm": [
+        960,
+        1036,
+        1400
+      ],
+      "footprintAspect": 0.926,
+      "aestheticScore": 8.7,
+      "materialFamily": "ceramic",
+      "tone": "light",
+      "dominantHex": "#D2B48C",
+      "styleTags": [
+        "modern",
+        "nordic",
+        "japanese"
+      ],
+      "visualSummary": "陶土色高脚花盆配绿叶植物，哑光质感与自然 foliage 协调，简约温润",
+      "preferredDefault": false,
+      "maxAspectDrift": 0.75
     },
     {
       "id": "plant-02",
@@ -222,7 +240,36 @@
       "catalogKeys": [
         "smallPlant"
       ],
-      "faces": 14968
+      "faces": 14968,
+      "materialRoles": {
+        "fixed": [
+          "Leaf",
+          "Leaves",
+          "Foliage",
+          "Plant",
+          "Stem",
+          "Soil",
+          "Dirt"
+        ]
+      },
+      "preserveNativeColors": true,
+      "nativeSizeMm": [
+        555,
+        509,
+        500
+      ],
+      "footprintAspect": 1.09,
+      "aestheticScore": 8.7,
+      "materialFamily": "ceramic",
+      "tone": "light",
+      "dominantHex": "#D2B48C",
+      "styleTags": [
+        "modern",
+        "nordic",
+        "japanese"
+      ],
+      "visualSummary": "浅陶土色圆润陶盆植栽，叶脉清晰的绿白相间观叶植物，质感温润自然，比例协调简约。",
+      "maxAspectDrift": 0.75
     },
     {
       "id": "desk-lamp-01",
@@ -238,14 +285,30 @@
         "kind": "lamp",
         "emissiveMaterials": [],
         "lightOffsetNormalized": [
-          0,
+          0.0,
           0.72,
-          0.12
+          0.15
         ],
-        "color": "#ffe4b5",
-        "intensity": 1.4,
-        "distance": 4
-      }
+        "color": "#ffca86",
+        "intensity": 1.45,
+        "distance": 3.0
+      },
+      "nativeSizeMm": [
+        102,
+        309,
+        450
+      ],
+      "footprintAspect": 0.329,
+      "aestheticScore": 8.7,
+      "materialFamily": "matte_lacquer",
+      "tone": "medium",
+      "dominantHex": "#FF7F2A",
+      "styleTags": [
+        "modern",
+        "nordic"
+      ],
+      "visualSummary": "橙色哑光烤漆金属台灯，双关节可调臂结构，锥形灯罩与纤细支架比例协调，现代简约风格鲜明。",
+      "maxAspectDrift": 0.75
     },
     {
       "id": "ceiling-lamp-01",
@@ -253,8 +316,2020 @@
       "license": "CC0",
       "file": "/hero-assets/ceiling-lamp-01.glb",
       "bytes": 216968,
-      "catalogKeys": [],
-      "faces": 5602
+      "catalogKeys": [
+        "ceilingLight",
+        "pendant"
+      ],
+      "faces": 5602,
+      "interactive": {
+        "kind": "lamp",
+        "emissiveMaterials": [],
+        "lightOffsetNormalized": [
+          0,
+          0.35,
+          0
+        ],
+        "color": "#ffefd6",
+        "intensity": 1.3,
+        "distance": 5.5
+      },
+      "nativeSizeMm": [
+        363,
+        363,
+        800
+      ],
+      "footprintAspect": 1,
+      "aestheticScore": 8.7,
+      "materialFamily": "ceramic",
+      "tone": "light",
+      "dominantHex": "#F5F5F5",
+      "styleTags": [
+        "modern",
+        "nordic",
+        "luxury"
+      ],
+      "visualSummary": "哑光白陶瓷球形灯罩配拉丝金属顶盖与细线吊杆，极简通透，质感温润高级。",
+      "maxAspectDrift": 0.75
+    },
+    {
+      "id": "coffee-table-03",
+      "source": "https://polyhaven.com/a/modern_coffee_table_02",
+      "license": "CC0",
+      "file": "/hero-assets/coffee-table-03.glb",
+      "bytes": 595992,
+      "catalogKeys": [
+        "coffeeTable",
+        "teaTable"
+      ],
+      "faces": 13645,
+      "styles": [
+        "modern",
+        "luxury"
+      ],
+      "preferredDefault": false,
+      "preserveNativeColors": true,
+      "maxAspectDrift": 0.75,
+      "nativeSizeMm": [
+        1299,
+        1300,
+        400
+      ],
+      "footprintAspect": 1,
+      "aestheticScore": 8.7,
+      "materialFamily": "walnut",
+      "tone": "medium",
+      "dominantHex": "#8B4513",
+      "styleTags": [
+        "modern",
+        "japanese",
+        "luxury"
+      ],
+      "visualSummary": "深胡桃木色螺旋镂空几何台面，嵌于哑光黑基座，线条利落兼具东方禅意与现代雕塑感。"
+    },
+    {
+      "id": "coffee-table-round-01",
+      "source": "https://polyhaven.com/a/coffee_table_round_01",
+      "license": "CC0",
+      "file": "/hero-assets/coffee-table-round-01.glb",
+      "bytes": 263768,
+      "catalogKeys": [
+        "roundCoffee",
+        "coffeeTable",
+        "sideTable"
+      ],
+      "faces": 4044,
+      "styles": [
+        "modern",
+        "luxury",
+        "nordic",
+        "cream",
+        "japanese"
+      ],
+      "preferredDefault": true,
+      "preserveNativeColors": true,
+      "maxAspectDrift": 0.75,
+      "nativeSizeMm": [
+        1007,
+        1007,
+        380
+      ],
+      "footprintAspect": 1,
+      "aestheticScore": 8.7,
+      "materialFamily": "dark_metal",
+      "tone": "dark",
+      "dominantHex": "#333333",
+      "styleTags": [
+        "modern",
+        "nordic"
+      ],
+      "visualSummary": "白色哑光圆台面搭配深灰金属X型交叉底座，简约利落，现代北欧风小边几。"
+    },
+    {
+      "id": "chandelier-01",
+      "source": "https://polyhaven.com/a/Chandelier_01",
+      "license": "CC0",
+      "file": "/hero-assets/chandelier-01.glb",
+      "bytes": 394128,
+      "catalogKeys": [
+        "chandelier"
+      ],
+      "faces": 13040,
+      "interactive": {
+        "kind": "lamp",
+        "emissiveMaterials": [],
+        "lightOffsetNormalized": [
+          0,
+          0.35,
+          0
+        ],
+        "color": "#ffebd0",
+        "intensity": 1.6,
+        "distance": 6.5
+      },
+      "preferredDefault": false,
+      "preserveNativeColors": true,
+      "nativeSizeMm": [
+        1496,
+        1635,
+        1600
+      ],
+      "footprintAspect": 0.915,
+      "aestheticScore": 8.7,
+      "materialFamily": "brass",
+      "tone": "light",
+      "dominantHex": "#F5E6D3",
+      "styleTags": [
+        "modern",
+        "luxury",
+        "cream"
+      ],
+      "visualSummary": "黄铜骨架配米白锥形灯罩，六臂对称结构，垂坠水晶饰件，轻奢现代吊灯",
+      "excludeStyles": [
+        "modern",
+        "japanese",
+        "nordic",
+        "cream"
+      ],
+      "maxAspectDrift": 0.75
+    },
+    {
+      "id": "wall-art-01",
+      "source": "actiscape://hunyuan3d-v2/wall-art-01",
+      "license": "ActiScape-Generated",
+      "file": "/hero-assets/wall-art-01.glb",
+      "bytes": 142412,
+      "catalogKeys": [
+        "wallArt",
+        "wallArt2",
+        "wallArt3",
+        "painting"
+      ],
+      "faces": 12690,
+      "materialRoles": {
+        "fixed": [
+          "Picture",
+          "Canvas",
+          "Art",
+          "Photo",
+          "Glass"
+        ]
+      },
+      "yawOffsetDeg": 0,
+      "preserveNativeColors": true,
+      "nativeSizeMm": [
+        496,
+        103,
+        650
+      ],
+      "footprintAspect": 4.832,
+      "aestheticScore": 8.7,
+      "materialFamily": "light_oak",
+      "tone": "light",
+      "dominantHex": "#F5E9DC",
+      "styleTags": [
+        "modern",
+        "nordic",
+        "cream"
+      ],
+      "visualSummary": "浅橡木框嵌米白浮雕面板，饰暖棕弧形拱门与抽象曲线，肌理细腻，整体温润简约。",
+      "styles": [
+        "modern",
+        "luxury",
+        "nordic",
+        "japanese",
+        "cream"
+      ],
+      "preferredDefault": true,
+      "maxAspectDrift": 0.85
+    },
+    {
+      "id": "wall-art-02",
+      "source": "actiscape://hunyuan3d-v2/wall-art-02",
+      "license": "ActiScape-Generated",
+      "file": "/hero-assets/wall-art-02.glb",
+      "bytes": 117320,
+      "catalogKeys": [
+        "wallArt",
+        "wallArt2",
+        "wallArt3",
+        "painting"
+      ],
+      "faces": 12690,
+      "materialRoles": {
+        "fixed": [
+          "Picture",
+          "Canvas",
+          "Art",
+          "Photo",
+          "Glass"
+        ]
+      },
+      "yawOffsetDeg": 0,
+      "preserveNativeColors": true,
+      "nativeSizeMm": [
+        471,
+        74,
+        650
+      ],
+      "footprintAspect": 6.377,
+      "aestheticScore": 8.7,
+      "materialFamily": "light_oak",
+      "tone": "light",
+      "dominantHex": "#E8E3D5",
+      "styleTags": [
+        "modern",
+        "nordic",
+        "cream"
+      ],
+      "visualSummary": "浅橡木细框内嵌米白与浅灰抽象拱形浮雕，哑光质感简约雅致",
+      "styles": [
+        "modern",
+        "luxury",
+        "nordic",
+        "japanese",
+        "cream",
+        "aging_care"
+      ],
+      "preferredDefault": true,
+      "maxAspectDrift": 0.95
+    },
+    {
+      "id": "vase-01",
+      "source": "https://polyhaven.com/a/ceramic_vase_01",
+      "license": "CC0",
+      "file": "/hero-assets/vase-01.glb",
+      "bytes": 118744,
+      "catalogKeys": [
+        "floorVase",
+        "tableVase",
+        "vase"
+      ],
+      "faces": 10296,
+      "preserveNativeColors": true,
+      "nativeSizeMm": [
+        458,
+        458,
+        900
+      ],
+      "footprintAspect": 1,
+      "aestheticScore": 9.2,
+      "materialFamily": "ceramic",
+      "tone": "light",
+      "dominantHex": "#FFFFFF",
+      "styleTags": [
+        "modern",
+        "nordic",
+        "japanese",
+        "cream"
+      ],
+      "visualSummary": "纯白哑光陶瓷花瓶，球腹细颈配微张口沿，比例优雅简约，质感温润细腻。",
+      "maxAspectDrift": 0.75
+    },
+    {
+      "id": "armchair-03",
+      "source": "https://polyhaven.com/a/mid_century_lounge_chair",
+      "license": "CC0",
+      "file": "/hero-assets/armchair-03.glb",
+      "bytes": 404104,
+      "catalogKeys": [
+        "armchair",
+        "readingChair",
+        "singleSofa"
+      ],
+      "faces": 6148,
+      "styles": [
+        "modern",
+        "luxury",
+        "cream",
+        "nordic",
+        "japanese"
+      ],
+      "preferredDefault": true,
+      "preserveNativeColors": true,
+      "maxAspectDrift": 0.75,
+      "nativeSizeMm": [
+        690,
+        815,
+        800
+      ],
+      "footprintAspect": 0.847,
+      "aestheticScore": 8.7,
+      "materialFamily": "cognac_leather",
+      "tone": "medium",
+      "dominantHex": "#A67B5B",
+      "styleTags": [
+        "modern",
+        "luxury",
+        "nordic"
+      ],
+      "visualSummary": "浅橡木色弧形扶手搭配做旧焦糖色皮革坐垫与靠背，银灰星形金属底座，现代轻奢休闲椅"
+    },
+    {
+      "id": "chinese-sofa-01",
+      "source": "https://polyhaven.com/a/chinese_sofa",
+      "license": "CC0",
+      "file": "/hero-assets/chinese-sofa-01.glb",
+      "bytes": 229936,
+      "catalogKeys": [
+        "sofa",
+        "fourSofa"
+      ],
+      "faces": 704,
+      "styles": [
+        "chinese"
+      ],
+      "preferredDefault": false,
+      "preserveNativeColors": true,
+      "nativeSizeMm": [
+        2179,
+        924,
+        820
+      ],
+      "footprintAspect": 2.359,
+      "aestheticScore": 7.8,
+      "materialFamily": "chinese_rosewood",
+      "tone": "dark",
+      "dominantHex": "#5D3A28",
+      "styleTags": [
+        "chinese"
+      ],
+      "visualSummary": "深色红木框架配米白织物坐垫，低矮长方体结构，线条简练，具明式家具神韵与日式侘寂感。",
+      "maxAspectDrift": 0.75
+    },
+    {
+      "id": "chinese-armchair-01",
+      "source": "https://polyhaven.com/a/chinese_armchair",
+      "license": "CC0",
+      "file": "/hero-assets/chinese-armchair-01.glb",
+      "bytes": 277672,
+      "catalogKeys": [
+        "armchair",
+        "readingChair",
+        "chair",
+        "armDiningChair"
+      ],
+      "faces": 2675,
+      "styles": [
+        "chinese"
+      ],
+      "preferredDefault": false,
+      "preserveNativeColors": true,
+      "nativeSizeMm": [
+        428,
+        397,
+        800
+      ],
+      "footprintAspect": 1.076,
+      "aestheticScore": 8.7,
+      "materialFamily": "chinese_rosewood",
+      "tone": "dark",
+      "dominantHex": "#5D3A28",
+      "styleTags": [
+        "chinese"
+      ],
+      "visualSummary": "深色黄花梨木明式圈椅，S形搭脑流畅，榫卯结构清晰，温润包浆质感突出",
+      "maxAspectDrift": 0.75
+    },
+    {
+      "id": "chinese-table-01",
+      "source": "https://polyhaven.com/a/chinese_tea_table",
+      "license": "CC0",
+      "file": "/hero-assets/chinese-table-01.glb",
+      "bytes": 218264,
+      "catalogKeys": [
+        "coffeeTable",
+        "teaTable",
+        "diningTable",
+        "diningTable4",
+        "diningTable6"
+      ],
+      "faces": 2508,
+      "styles": [
+        "chinese"
+      ],
+      "preferredDefault": false,
+      "preserveNativeColors": true,
+      "nativeSizeMm": [
+        675,
+        670,
+        400
+      ],
+      "footprintAspect": 1.007,
+      "aestheticScore": 8.7,
+      "materialFamily": "chinese_rosewood",
+      "tone": "medium",
+      "dominantHex": "#8B4513",
+      "styleTags": [
+        "chinese"
+      ],
+      "visualSummary": "方形矮桌，中式榫卯结构腿足，深棕红木纹贴图细腻，边沿包边工艺考究，古朴稳重。",
+      "maxAspectDrift": 0.75
+    },
+    {
+      "id": "chinese-cabinet-01",
+      "source": "https://polyhaven.com/a/chinese_cabinet",
+      "license": "CC0",
+      "file": "/hero-assets/chinese-cabinet-01.glb",
+      "bytes": 429524,
+      "catalogKeys": [
+        "cabinet",
+        "sideboard",
+        "consoleTable",
+        "hallCabinet",
+        "bookshelf"
+      ],
+      "faces": 13156,
+      "styles": [
+        "chinese"
+      ],
+      "preferredDefault": false,
+      "preserveNativeColors": true,
+      "nativeSizeMm": [
+        967,
+        389,
+        2200
+      ],
+      "footprintAspect": 2.489,
+      "aestheticScore": 8.3,
+      "materialFamily": "chinese_rosewood",
+      "tone": "dark",
+      "dominantHex": "#5D3A28",
+      "styleTags": [
+        "chinese"
+      ],
+      "visualSummary": "深色红木柜体，镂空雕花隔板与圆钮柜门，传统中式结构配简约比例，温润包浆质感。",
+      "maxAspectDrift": 0.75
+    },
+    {
+      "id": "wheelchair-01",
+      "source": "https://polyhaven.com/a/wheelchair_01",
+      "license": "CC0",
+      "file": "/hero-assets/wheelchair-01.glb",
+      "bytes": 459824,
+      "catalogKeys": [
+        "wheelchair"
+      ],
+      "faces": 13160,
+      "nativeSizeMm": [
+        598,
+        792,
+        800
+      ],
+      "footprintAspect": 0.755,
+      "aestheticScore": 7.0,
+      "materialFamily": "dark_metal",
+      "tone": "medium",
+      "dominantHex": "#20B2AA",
+      "styleTags": [
+        "modern"
+      ],
+      "visualSummary": "金属框架配青绿色织物座背，扶手与脚踏为深灰金属，整体简约实用但软装协调性一般。",
+      "maxAspectDrift": 0.75
+    },
+    {
+      "id": "modern-bed-01",
+      "source": "actiscape://hunyuan3d-v2/modern-bed-01",
+      "license": "ActiScape-Generated",
+      "file": "/hero-assets/modern-bed-01.glb",
+      "bytes": 437424,
+      "catalogKeys": [
+        "bed",
+        "bed12",
+        "bed15",
+        "bed18",
+        "bed20",
+        "kingBed",
+        "kidsBed"
+      ],
+      "faces": 14000,
+      "styles": [
+        "modern",
+        "luxury",
+        "cream"
+      ],
+      "preferredDefault": true,
+      "preserveNativeColors": true,
+      "maxAspectDrift": 0.75,
+      "nativeSizeMm": [
+        1647,
+        1751,
+        950
+      ],
+      "footprintAspect": 0.94,
+      "aestheticScore": 8.7,
+      "materialFamily": "boucle_cream",
+      "tone": "light",
+      "dominantHex": "#F8F5F0",
+      "styleTags": [
+        "modern",
+        "luxury",
+        "nordic",
+        "cream"
+      ],
+      "visualSummary": "米白绒面软包床头配浅橡木床架，纯白褶皱床品与蓬松靠枕营造轻奢奶油风静谧感。"
+    },
+    {
+      "id": "modern-chair-01",
+      "source": "actiscape://hunyuan3d-v2/modern-chair-01",
+      "license": "ActiScape-Generated",
+      "file": "/hero-assets/modern-chair-01.glb",
+      "bytes": 444668,
+      "catalogKeys": [
+        "chair",
+        "armDiningChair",
+        "trainingChair",
+        "officeChair"
+      ],
+      "faces": 14000,
+      "styles": [
+        "modern",
+        "luxury",
+        "cream",
+        "nordic",
+        "japanese"
+      ],
+      "preferredDefault": true,
+      "preserveNativeColors": true,
+      "maxAspectDrift": 0.75,
+      "nativeSizeMm": [
+        645,
+        642,
+        880
+      ],
+      "footprintAspect": 1.004,
+      "aestheticScore": 8.7,
+      "materialFamily": "boucle_cream",
+      "tone": "light",
+      "dominantHex": "#F5E9D3",
+      "styleTags": [
+        "modern",
+        "nordic",
+        "cream"
+      ],
+      "visualSummary": "米白绒面软包弧形扶手椅，配浅橡木色锥形腿与黑色脚尖，线条柔润简约。"
+    },
+    {
+      "id": "modern-dining-table-01",
+      "source": "actiscape://hunyuan3d-v2/modern-dining-table-01",
+      "license": "ActiScape-Generated",
+      "file": "/hero-assets/modern-dining-table-01.glb",
+      "bytes": 355360,
+      "catalogKeys": [
+        "diningTable",
+        "diningTable4",
+        "diningTable6",
+        "longTable",
+        "conferenceTable"
+      ],
+      "faces": 14000,
+      "styles": [
+        "modern",
+        "luxury",
+        "cream"
+      ],
+      "preferredDefault": true,
+      "preserveNativeColors": true,
+      "maxAspectDrift": 0.75,
+      "nativeSizeMm": [
+        2004,
+        1078,
+        750
+      ],
+      "footprintAspect": 1.859,
+      "aestheticScore": 8.3,
+      "materialFamily": "light_oak",
+      "tone": "light",
+      "dominantHex": "#E8C99A",
+      "styleTags": [
+        "modern",
+        "nordic",
+        "japanese"
+      ],
+      "visualSummary": "浅橡木色长方形餐桌，圆角台面配块状矮腿，哑光质感简约利落，低重心设计显稳重静谧。"
+    },
+    {
+      "id": "modern-sofa-01",
+      "source": "actiscape://hunyuan3d-v2/modern-sofa-01",
+      "license": "ActiScape-Generated",
+      "file": "/hero-assets/modern-sofa-01.glb",
+      "bytes": 425436,
+      "catalogKeys": [
+        "sofa",
+        "fourSofa",
+        "modularSofa",
+        "officeSofa",
+        "loveseat"
+      ],
+      "faces": 14000,
+      "styles": [
+        "modern",
+        "luxury",
+        "cream",
+        "nordic",
+        "japanese"
+      ],
+      "preferredDefault": true,
+      "preserveNativeColors": true,
+      "maxAspectDrift": 0.75,
+      "nativeSizeMm": [
+        2580,
+        1042,
+        820
+      ],
+      "footprintAspect": 2.476,
+      "aestheticScore": 8.7,
+      "materialFamily": "boucle_cream",
+      "tone": "light",
+      "dominantHex": "#F5F1EB",
+      "styleTags": [
+        "modern",
+        "nordic",
+        "cream"
+      ],
+      "visualSummary": "米白绒感布艺模块沙发，低靠背直线条设计，配浅黄抱枕，整体轻盈柔和具北欧现代感"
+    },
+    {
+      "id": "modern-tv-cabinet-01",
+      "source": "actiscape://hunyuan3d-v2/modern-tv-cabinet-01",
+      "license": "ActiScape-Generated",
+      "file": "/hero-assets/modern-tv-cabinet-01.glb",
+      "bytes": 91504,
+      "catalogKeys": [
+        "tvCabinet",
+        "consoleTable",
+        "sideboard"
+      ],
+      "faces": 13160,
+      "styles": [
+        "modern",
+        "luxury",
+        "cream",
+        "nordic",
+        "japanese",
+        "chinese"
+      ],
+      "preferredDefault": true,
+      "preserveNativeColors": true,
+      "maxAspectDrift": 0.75,
+      "nativeSizeMm": [
+        1145,
+        341,
+        450
+      ],
+      "footprintAspect": 3.354,
+      "aestheticScore": 7.8,
+      "materialFamily": "light_oak",
+      "tone": "light",
+      "dominantHex": "#D2B48C",
+      "styleTags": [
+        "modern",
+        "nordic"
+      ],
+      "visualSummary": "浅橡木色长方体电视柜，极简无拉手设计，细腿支撑，表面哑光温润质感。"
+    },
+    {
+      "id": "modern-coffee-table-04",
+      "source": "actiscape://hunyuan3d-v2/modern-coffee-table-04",
+      "license": "ActiScape-Generated",
+      "file": "/hero-assets/modern-coffee-table-04.glb",
+      "bytes": 117840,
+      "catalogKeys": [
+        "coffeeTable",
+        "teaTable"
+      ],
+      "faces": 13160,
+      "styles": [
+        "nordic",
+        "japanese",
+        "cream",
+        "modern"
+      ],
+      "preferredDefault": true,
+      "preserveNativeColors": true,
+      "maxAspectDrift": 0.75,
+      "nativeSizeMm": [
+        981,
+        499,
+        400
+      ],
+      "footprintAspect": 1.965,
+      "aestheticScore": 8.7,
+      "materialFamily": "light_oak",
+      "tone": "light",
+      "dominantHex": "#F5E9D3",
+      "styleTags": [
+        "modern",
+        "nordic",
+        "japanese",
+        "cream"
+      ],
+      "visualSummary": "浅橡木框架配米白哑光台面，双层镂空格栅底架，线条简洁温润，呈现北欧日式融合的轻盈感。"
+    },
+    {
+      "id": "modern-desk-01",
+      "source": "actiscape://hunyuan3d-v2/modern-desk-01",
+      "license": "ActiScape-Generated",
+      "file": "/hero-assets/modern-desk-01.glb",
+      "bytes": 104832,
+      "catalogKeys": [
+        "desk",
+        "officeDesk",
+        "kidsDesk",
+        "standingDesk",
+        "studyDesk"
+      ],
+      "faces": 13160,
+      "styles": [
+        "modern",
+        "luxury",
+        "nordic",
+        "japanese",
+        "cream"
+      ],
+      "preferredDefault": true,
+      "preserveNativeColors": true,
+      "maxAspectDrift": 0.75,
+      "nativeSizeMm": [
+        1171,
+        600,
+        750
+      ],
+      "footprintAspect": 1.95,
+      "aestheticScore": 8.7,
+      "materialFamily": "light_oak",
+      "tone": "light",
+      "dominantHex": "#F5E6C8",
+      "styleTags": [
+        "modern",
+        "nordic",
+        "cream"
+      ],
+      "visualSummary": "浅橡木色桌面与抽屉边框，米白哑光饰面拼接，四腿微锥形设计，简约温润的北欧现代书桌"
+    },
+    {
+      "id": "modern-nightstand-01",
+      "source": "actiscape://hunyuan3d-v2/modern-nightstand-01",
+      "license": "ActiScape-Generated",
+      "file": "/hero-assets/modern-nightstand-01.glb",
+      "bytes": 125276,
+      "catalogKeys": [
+        "nightstand",
+        "bedsideTable"
+      ],
+      "faces": 13160,
+      "styles": [
+        "modern",
+        "luxury",
+        "nordic",
+        "japanese",
+        "cream"
+      ],
+      "preferredDefault": true,
+      "preserveNativeColors": true,
+      "maxAspectDrift": 0.75,
+      "nativeSizeMm": [
+        558,
+        434,
+        500
+      ],
+      "footprintAspect": 1.285,
+      "aestheticScore": 8.7,
+      "materialFamily": "light_oak",
+      "tone": "light",
+      "dominantHex": "#E8D5B5",
+      "styleTags": [
+        "modern",
+        "nordic",
+        "cream"
+      ],
+      "visualSummary": "浅橡木色柜体配纯白抽屉面板，细腿支撑，简约现代双抽屉床头柜，材质温润协调。"
+    },
+    {
+      "id": "modern-bookshelf-01",
+      "source": "actiscape://hunyuan3d-v2/modern-bookshelf-01",
+      "license": "ActiScape-Generated",
+      "file": "/hero-assets/modern-bookshelf-01.glb",
+      "bytes": 98176,
+      "catalogKeys": [
+        "bookshelf",
+        "bookcase",
+        "shelf",
+        "displayCabinet"
+      ],
+      "faces": 13160,
+      "styles": [
+        "modern",
+        "luxury",
+        "nordic",
+        "japanese",
+        "cream"
+      ],
+      "preferredDefault": true,
+      "preserveNativeColors": true,
+      "maxAspectDrift": 0.75,
+      "nativeSizeMm": [
+        1021,
+        457,
+        2000
+      ],
+      "footprintAspect": 2.236,
+      "aestheticScore": 8.3,
+      "materialFamily": "light_oak",
+      "tone": "light",
+      "dominantHex": "#E8D5B5",
+      "styleTags": [
+        "modern",
+        "nordic",
+        "cream"
+      ],
+      "visualSummary": "浅橡木色现代书柜，上部开放式层架配下部双门储物柜，哑光木纹与米白柜门形成柔和对比。"
+    },
+    {
+      "id": "modern-bed-02",
+      "source": "actiscape://hunyuan3d-v2/modern-bed-02",
+      "license": "ActiScape-Generated",
+      "file": "/hero-assets/modern-bed-02.glb",
+      "bytes": 152644,
+      "catalogKeys": [
+        "bed",
+        "bed12",
+        "bed15",
+        "bed18",
+        "bed20",
+        "kingBed",
+        "kidsBed"
+      ],
+      "faces": 13160,
+      "styles": [
+        "nordic",
+        "japanese",
+        "cream"
+      ],
+      "preferredDefault": false,
+      "preserveNativeColors": true,
+      "maxAspectDrift": 0.75,
+      "nativeSizeMm": [
+        1328,
+        1584,
+        950
+      ],
+      "footprintAspect": 0.839,
+      "aestheticScore": 8.7,
+      "materialFamily": "light_oak",
+      "tone": "light",
+      "dominantHex": "#F5F0E6",
+      "styleTags": [
+        "modern",
+        "nordic",
+        "japanese",
+        "cream"
+      ],
+      "visualSummary": "浅橡木竖条板床架配米白亚麻床品，线条简洁温润，呈现北欧日式融合的素雅现代感。"
+    },
+    {
+      "id": "modern-chandelier-01",
+      "source": "actiscape://hunyuan3d-v2/modern-chandelier-01",
+      "license": "ActiScape-Generated",
+      "file": "/hero-assets/modern-chandelier-01.glb",
+      "bytes": 138092,
+      "catalogKeys": [
+        "chandelier",
+        "pendant"
+      ],
+      "faces": 13160,
+      "styles": [
+        "modern",
+        "luxury",
+        "nordic",
+        "japanese",
+        "cream"
+      ],
+      "preferredDefault": true,
+      "preserveNativeColors": true,
+      "maxAspectDrift": 0.9,
+      "interactive": {
+        "kind": "lamp",
+        "emissiveMaterials": [],
+        "lightOffsetNormalized": [
+          0,
+          0.22,
+          0
+        ],
+        "color": "#ffe1ae",
+        "intensity": 1.65,
+        "distance": 6.5
+      },
+      "aestheticScore": 8.7,
+      "materialFamily": "matte_lacquer",
+      "tone": "light",
+      "dominantHex": "#F5F5F5",
+      "styleTags": [
+        "modern",
+        "nordic",
+        "cream"
+      ],
+      "visualSummary": "双层环形底座配悬浮矩形灯体，哑光白漆材质，极简线条与轻盈结构相融。",
+      "nativeSizeMm": [
+        2465,
+        1505,
+        1600
+      ],
+      "footprintAspect": 1.638
+    },
+    {
+      "id": "modern-plant-01",
+      "source": "actiscape://hunyuan3d-v2/modern-plant-01",
+      "license": "ActiScape-Generated",
+      "file": "/hero-assets/modern-plant-01.glb",
+      "bytes": 172676,
+      "catalogKeys": [
+        "plant",
+        "bigPlant"
+      ],
+      "faces": 13160,
+      "styles": [
+        "modern",
+        "luxury",
+        "nordic",
+        "japanese",
+        "cream"
+      ],
+      "preferredDefault": true,
+      "preserveNativeColors": true,
+      "maxAspectDrift": 0.75,
+      "aestheticScore": 8.7,
+      "materialFamily": "ceramic",
+      "tone": "light",
+      "dominantHex": "#90EE90",
+      "styleTags": [
+        "modern",
+        "nordic",
+        "japanese"
+      ],
+      "visualSummary": "白瓷圆筒花盆配浅绿多肉状叶片植株，叶形舒展饱满，整体清新简约，材质哑光协调",
+      "nativeSizeMm": [
+        789,
+        680,
+        1400
+      ],
+      "footprintAspect": 1.16
+    },
+    {
+      "id": "modern-side-table-01",
+      "source": "actiscape://hunyuan3d-v2/modern-side-table-01",
+      "license": "ActiScape-Generated",
+      "file": "/hero-assets/modern-side-table-01.glb",
+      "bytes": 117316,
+      "catalogKeys": [
+        "sideTable",
+        "nestTables"
+      ],
+      "faces": 13160,
+      "styles": [
+        "modern",
+        "luxury",
+        "nordic",
+        "japanese",
+        "cream"
+      ],
+      "preferredDefault": true,
+      "preserveNativeColors": true,
+      "maxAspectDrift": 0.75,
+      "aestheticScore": 8.7,
+      "materialFamily": "light_oak",
+      "tone": "light",
+      "dominantHex": "#F5E9D3",
+      "styleTags": [
+        "modern",
+        "nordic",
+        "cream"
+      ],
+      "visualSummary": "米白圆台面配浅橡木竖向凹槽柱体，简约现代，触感温润，比例匀称优雅。",
+      "nativeSizeMm": [
+        589,
+        589,
+        550
+      ],
+      "footprintAspect": 1
+    },
+    {
+      "id": "modern-bookset-01",
+      "source": "actiscape://hunyuan3d-v2/modern-bookset-01",
+      "license": "ActiScape-Generated",
+      "file": "/hero-assets/modern-bookset-01.glb",
+      "bytes": 130868,
+      "catalogKeys": [
+        "bookSet"
+      ],
+      "faces": 13160,
+      "styles": [
+        "modern",
+        "luxury",
+        "nordic",
+        "japanese",
+        "cream",
+        "chinese"
+      ],
+      "preferredDefault": true,
+      "preserveNativeColors": true,
+      "maxAspectDrift": 0.75,
+      "aestheticScore": 8.7,
+      "materialFamily": "boucle_cream",
+      "tone": "light",
+      "dominantHex": "#F5F3F0",
+      "styleTags": [
+        "modern",
+        "nordic",
+        "cream"
+      ],
+      "visualSummary": "米白粗纺布艺书堆叠于浅木托盘，顶部银灰书册配奶油色扭结装饰，整体轻盈雅致。",
+      "nativeSizeMm": [
+        486,
+        420,
+        260
+      ],
+      "footprintAspect": 1.158
+    },
+    {
+      "id": "modern-vanity-01",
+      "source": "actiscape://hunyuan3d-v2/modern-vanity-01",
+      "license": "ActiScape-Generated",
+      "file": "/hero-assets/modern-vanity-01.glb",
+      "bytes": 116048,
+      "catalogKeys": [
+        "vanity",
+        "doubleVanity"
+      ],
+      "faces": 13160,
+      "styles": [
+        "modern",
+        "luxury",
+        "nordic",
+        "japanese",
+        "cream"
+      ],
+      "preferredDefault": true,
+      "preserveNativeColors": true,
+      "maxAspectDrift": 0.75,
+      "aestheticScore": 8.7,
+      "materialFamily": "light_oak",
+      "tone": "light",
+      "dominantHex": "#F5E6C8",
+      "styleTags": [
+        "modern",
+        "nordic",
+        "cream"
+      ],
+      "visualSummary": "浅橡木色双抽屉浴室柜，哑光台面配深灰金属龙头，线条简洁温润",
+      "nativeSizeMm": [
+        982,
+        491,
+        850
+      ],
+      "footprintAspect": 2
+    },
+    {
+      "id": "modern-coffee-machine-01",
+      "source": "actiscape://hunyuan3d-v2/modern-coffee-machine-01",
+      "license": "ActiScape-Generated",
+      "file": "/hero-assets/modern-coffee-machine-01.glb",
+      "bytes": 141492,
+      "catalogKeys": [
+        "coffeeMachine"
+      ],
+      "faces": 13160,
+      "styles": [
+        "modern",
+        "luxury",
+        "nordic",
+        "japanese",
+        "cream",
+        "chinese"
+      ],
+      "preferredDefault": true,
+      "preserveNativeColors": true,
+      "maxAspectDrift": 0.75,
+      "aestheticScore": 8.7,
+      "materialFamily": "dark_metal",
+      "tone": "medium",
+      "dominantHex": "#333333",
+      "styleTags": [
+        "modern",
+        "luxury"
+      ],
+      "visualSummary": "银灰金属机身配黑色哑光侧板，木质手柄点缀，双杯位设计简洁利落，现代工业风咖啡机。",
+      "nativeSizeMm": [
+        601,
+        470,
+        550
+      ],
+      "footprintAspect": 1.279
+    },
+    {
+      "id": "gaming-dual-monitor-01",
+      "source": "actiscape://hunyuan3d-v2/gaming-dual-monitor-01",
+      "license": "ActiScape-Generated",
+      "file": "/hero-assets/gaming-dual-monitor-01.glb",
+      "bytes": 130104,
+      "catalogKeys": [
+        "dualMonitorSetup",
+        "desktopMonitor",
+        "ultrawideMonitor"
+      ],
+      "faces": 12690,
+      "styles": [
+        "modern",
+        "luxury",
+        "nordic",
+        "japanese",
+        "cream",
+        "chinese"
+      ],
+      "preferredDefault": true,
+      "preserveNativeColors": true,
+      "maxAspectDrift": 0.75,
+      "aestheticScore": 8.7,
+      "materialFamily": "dark_metal",
+      "tone": "dark",
+      "dominantHex": "#2A2A2E",
+      "styleTags": [
+        "modern",
+        "luxury"
+      ],
+      "visualSummary": "双曲面超宽屏显示器配深灰金属支架与键盘托盘，整体哑光黑质感统一，线条极简利落。",
+      "nativeSizeMm": [
+        1000,
+        521,
+        520
+      ],
+      "footprintAspect": 1.92,
+      "interactive": {
+        "kind": "screen",
+        "emissiveMaterials": [
+          "__halo_only__"
+        ],
+        "lightOffsetNormalized": [
+          0.0,
+          0.58,
+          0.42
+        ],
+        "color": "#7bc4ff",
+        "intensity": 0.95,
+        "distance": 2.6
+      }
+    },
+    {
+      "id": "gaming-chair-01",
+      "source": "actiscape://hunyuan3d-v2/gaming-chair-01",
+      "license": "ActiScape-Generated",
+      "file": "/hero-assets/gaming-chair-01.glb",
+      "bytes": 146700,
+      "catalogKeys": [
+        "gamingChair"
+      ],
+      "faces": 12690,
+      "styles": [
+        "modern",
+        "luxury",
+        "nordic",
+        "japanese",
+        "cream",
+        "chinese"
+      ],
+      "preferredDefault": true,
+      "preserveNativeColors": true,
+      "maxAspectDrift": 0.75,
+      "aestheticScore": 7.8,
+      "materialFamily": "warm_gray_fabric",
+      "tone": "light",
+      "dominantHex": "#E0E0E0",
+      "styleTags": [
+        "modern",
+        "nordic"
+      ],
+      "visualSummary": "浅灰织物电竞椅，高靠背带颈枕，黑色扶手与五辐脚架，简约现代线条感强。",
+      "nativeSizeMm": [
+        733,
+        737,
+        1300
+      ],
+      "footprintAspect": 0.995
+    },
+    {
+      "id": "gaming-pc-tower-01",
+      "source": "actiscape://hunyuan3d-v2/gaming-pc-tower-01",
+      "license": "ActiScape-Generated",
+      "file": "/hero-assets/gaming-pc-tower-01.glb",
+      "bytes": 161032,
+      "catalogKeys": [
+        "pcTower"
+      ],
+      "faces": 12690,
+      "styles": [
+        "modern",
+        "luxury",
+        "nordic",
+        "japanese",
+        "cream",
+        "chinese"
+      ],
+      "preferredDefault": true,
+      "preserveNativeColors": true,
+      "maxAspectDrift": 0.75,
+      "aestheticScore": 7.8,
+      "materialFamily": "dark_metal",
+      "tone": "dark",
+      "dominantHex": "#333333",
+      "styleTags": [
+        "modern",
+        "luxury"
+      ],
+      "visualSummary": "深灰哑光金属机箱配透明侧板，内部线缆规整，呈现科技感与简约工业美学。",
+      "nativeSizeMm": [
+        439,
+        239,
+        480
+      ],
+      "footprintAspect": 1.836,
+      "yawOffsetDeg": 90
+    },
+    {
+      "id": "gaming-desk-01",
+      "source": "actiscape://hunyuan3d-v2/gaming-desk-01",
+      "license": "ActiScape-Generated",
+      "file": "/hero-assets/gaming-desk-01.glb",
+      "bytes": 97512,
+      "catalogKeys": [
+        "gamingDesk"
+      ],
+      "faces": 12690,
+      "styles": [
+        "modern",
+        "luxury",
+        "nordic",
+        "japanese",
+        "cream",
+        "chinese"
+      ],
+      "preferredDefault": true,
+      "preserveNativeColors": true,
+      "maxAspectDrift": 0.75,
+      "aestheticScore": 7.8,
+      "materialFamily": "light_oak",
+      "tone": "light",
+      "dominantHex": "#C0C0C0",
+      "styleTags": [
+        "modern",
+        "nordic"
+      ],
+      "visualSummary": "浅橡木边框搭配哑光灰桌面，T型金属支架结构简洁，整体轻盈现代",
+      "nativeSizeMm": [
+        1502,
+        753,
+        750
+      ],
+      "footprintAspect": 1.996
+    },
+    {
+      "id": "ergonomic-chair-01",
+      "source": "actiscape://hunyuan3d-v2/ergonomic-chair-01",
+      "license": "ActiScape-Generated",
+      "file": "/hero-assets/ergonomic-chair-01.glb",
+      "bytes": 162312,
+      "catalogKeys": [
+        "ergonomicChair",
+        "officeChair"
+      ],
+      "faces": 12690,
+      "styles": [
+        "modern",
+        "luxury",
+        "nordic",
+        "japanese",
+        "cream",
+        "chinese"
+      ],
+      "preferredDefault": true,
+      "preserveNativeColors": true,
+      "maxAspectDrift": 0.75,
+      "aestheticScore": 8.7,
+      "materialFamily": "warm_gray_fabric",
+      "tone": "medium",
+      "dominantHex": "#A0A0A0",
+      "styleTags": [
+        "modern",
+        "nordic"
+      ],
+      "visualSummary": "灰网布人体工学椅，银灰金属五爪底座配黑色滚轮，头枕与靠背一体式镂空设计，简约科技感强。",
+      "nativeSizeMm": [
+        683,
+        657,
+        1180
+      ],
+      "footprintAspect": 1.039
+    },
+    {
+      "id": "laptop-01",
+      "source": "actiscape://hunyuan3d-v2/laptop-01",
+      "license": "ActiScape-Generated",
+      "file": "/hero-assets/laptop-01.glb",
+      "bytes": 95600,
+      "catalogKeys": [
+        "laptop"
+      ],
+      "faces": 12690,
+      "styles": [
+        "modern",
+        "luxury",
+        "nordic",
+        "japanese",
+        "cream",
+        "chinese"
+      ],
+      "preferredDefault": true,
+      "preserveNativeColors": true,
+      "maxAspectDrift": 0.75,
+      "aestheticScore": 7.5,
+      "materialFamily": "matte_lacquer",
+      "tone": "medium",
+      "dominantHex": "#8A8A82",
+      "styleTags": [
+        "modern",
+        "nordic"
+      ],
+      "visualSummary": "哑光灰绿金属质感笔记本，双视角展示简洁线条与均匀磨砂表面，现代北欧风极简设计。",
+      "nativeSizeMm": [
+        333,
+        297,
+        240
+      ],
+      "footprintAspect": 1.121,
+      "interactive": {
+        "kind": "screen",
+        "emissiveMaterials": [
+          "__halo_only__"
+        ],
+        "lightOffsetNormalized": [
+          0.0,
+          0.55,
+          0.25
+        ],
+        "color": "#9cd2ff",
+        "intensity": 0.55,
+        "distance": 1.8
+      }
+    },
+    {
+      "id": "studio-speaker-01",
+      "source": "actiscape://hunyuan3d-v2/studio-speaker-01",
+      "license": "ActiScape-Generated",
+      "file": "/hero-assets/studio-speaker-01.glb",
+      "bytes": 124352,
+      "catalogKeys": [
+        "studioSpeaker",
+        "speaker"
+      ],
+      "faces": 12690,
+      "styles": [
+        "modern",
+        "luxury",
+        "nordic",
+        "japanese",
+        "cream",
+        "chinese"
+      ],
+      "preferredDefault": true,
+      "preserveNativeColors": true,
+      "maxAspectDrift": 0.75,
+      "aestheticScore": 8.7,
+      "materialFamily": "cognac_leather",
+      "tone": "medium",
+      "dominantHex": "#C47A4A",
+      "styleTags": [
+        "modern",
+        "luxury",
+        "nordic"
+      ],
+      "visualSummary": "米白边框搭配焦糖色皮革箱体，哑光质感与金属单元形成精致对比，现代简约中透出轻奢格调。",
+      "nativeSizeMm": [
+        206,
+        226,
+        310
+      ],
+      "footprintAspect": 0.911
+    },
+    {
+      "id": "collectible-cabinet-01",
+      "source": "actiscape://hunyuan3d-v2/collectible-cabinet-01",
+      "license": "ActiScape-Generated",
+      "file": "/hero-assets/collectible-cabinet-01.glb",
+      "bytes": 137556,
+      "catalogKeys": [
+        "collectibleCabinet",
+        "displayCabinet"
+      ],
+      "faces": 12690,
+      "styles": [
+        "modern",
+        "luxury",
+        "nordic",
+        "japanese",
+        "cream",
+        "chinese"
+      ],
+      "preferredDefault": true,
+      "preserveNativeColors": true,
+      "maxAspectDrift": 0.75,
+      "aestheticScore": 8.7,
+      "materialFamily": "dark_metal",
+      "tone": "dark",
+      "dominantHex": "#333333",
+      "styleTags": [
+        "modern",
+        "luxury"
+      ],
+      "visualSummary": "深灰哑光金属框架玻璃展柜，四层透明搁板陈列陶瓷藏品，简约利落具现代轻奢感。",
+      "nativeSizeMm": [
+        665,
+        466,
+        1900
+      ],
+      "footprintAspect": 1.426
+    },
+    {
+      "id": "bar-stool-01",
+      "source": "actiscape://hunyuan3d-v2/bar-stool-01",
+      "license": "ActiScape-Generated",
+      "file": "/hero-assets/bar-stool-01.glb",
+      "bytes": 124420,
+      "catalogKeys": [
+        "barStool"
+      ],
+      "faces": 12690,
+      "styles": [
+        "modern",
+        "luxury",
+        "nordic",
+        "japanese",
+        "cream",
+        "chinese"
+      ],
+      "preferredDefault": true,
+      "preserveNativeColors": true,
+      "maxAspectDrift": 0.75,
+      "aestheticScore": 8.5,
+      "materialFamily": "boucle_cream",
+      "tone": "light",
+      "dominantHex": "#F5E9D9",
+      "styleTags": [
+        "modern",
+        "nordic",
+        "cream"
+      ],
+      "visualSummary": "米白绒面软包座面与靠背，搭配哑光黑金属框架，线条简洁利落，现代轻奢感十足。",
+      "nativeSizeMm": [
+        379,
+        391,
+        750
+      ],
+      "footprintAspect": 0.969
+    },
+    {
+      "id": "dumbbell-rack-01",
+      "source": "actiscape://hunyuan3d-v2/dumbbell-rack-01",
+      "license": "ActiScape-Generated",
+      "file": "/hero-assets/dumbbell-rack-01.glb",
+      "bytes": 156156,
+      "catalogKeys": [
+        "dumbbellRack",
+        "kettlebellRack"
+      ],
+      "faces": 12690,
+      "styles": [
+        "modern",
+        "luxury",
+        "nordic",
+        "japanese",
+        "cream",
+        "chinese"
+      ],
+      "preferredDefault": true,
+      "preserveNativeColors": true,
+      "maxAspectDrift": 0.75,
+      "aestheticScore": 7.8,
+      "materialFamily": "warm_gray_fabric",
+      "tone": "medium",
+      "dominantHex": "#A0A0A0",
+      "styleTags": [
+        "modern",
+        "nordic"
+      ],
+      "visualSummary": "双层A字形哑铃架，灰调织物纹理支架配六角哑铃，简约工业风与居家感平衡",
+      "nativeSizeMm": [
+        908,
+        737,
+        820
+      ],
+      "footprintAspect": 1.231
+    },
+    {
+      "id": "exercise-bike-01",
+      "source": "actiscape://hunyuan3d-v2/exercise-bike-01",
+      "license": "ActiScape-Generated",
+      "file": "/hero-assets/exercise-bike-01.glb",
+      "bytes": 155216,
+      "catalogKeys": [
+        "bike"
+      ],
+      "faces": 12690,
+      "styles": [
+        "modern",
+        "luxury",
+        "nordic",
+        "japanese",
+        "cream",
+        "chinese"
+      ],
+      "preferredDefault": true,
+      "preserveNativeColors": true,
+      "maxAspectDrift": 0.75,
+      "aestheticScore": 7.8,
+      "materialFamily": "dark_metal",
+      "tone": "medium",
+      "dominantHex": "#8A8A8A",
+      "styleTags": [
+        "modern",
+        "nordic"
+      ],
+      "visualSummary": "哑光灰金属框架搭配简约曲面飞轮与人体工学座垫，整体线条干净利落，具现代健身器械质感。",
+      "nativeSizeMm": [
+        1180,
+        551,
+        1200
+      ],
+      "footprintAspect": 2.143,
+      "yawOffsetDeg": 90
+    },
+    {
+      "id": "cat-tree-01",
+      "source": "actiscape://hunyuan3d-v2/cat-tree-01",
+      "license": "ActiScape-Generated",
+      "file": "/hero-assets/cat-tree-01.glb",
+      "bytes": 128636,
+      "catalogKeys": [
+        "catTree"
+      ],
+      "faces": 12690,
+      "styles": [
+        "modern",
+        "luxury",
+        "nordic",
+        "japanese",
+        "cream",
+        "chinese"
+      ],
+      "preferredDefault": true,
+      "preserveNativeColors": true,
+      "maxAspectDrift": 0.75,
+      "aestheticScore": 8.7,
+      "materialFamily": "light_oak",
+      "tone": "light",
+      "dominantHex": "#F5E9D9",
+      "styleTags": [
+        "modern",
+        "nordic",
+        "cream"
+      ],
+      "visualSummary": "浅橡木结构搭配米白布艺窝与圆孔猫屋，三层平台设计简洁温润，整体轻盈协调。",
+      "nativeSizeMm": [
+        741,
+        613,
+        1600
+      ],
+      "footprintAspect": 1.209
+    },
+    {
+      "id": "baby-crib-01",
+      "source": "actiscape://hunyuan3d-v2/baby-crib-01",
+      "license": "ActiScape-Generated",
+      "file": "/hero-assets/baby-crib-01.glb",
+      "bytes": 144208,
+      "catalogKeys": [
+        "crib"
+      ],
+      "faces": 12690,
+      "styles": [
+        "modern",
+        "luxury",
+        "nordic",
+        "japanese",
+        "cream",
+        "chinese"
+      ],
+      "preferredDefault": true,
+      "preserveNativeColors": true,
+      "maxAspectDrift": 0.75,
+      "aestheticScore": 8.7,
+      "materialFamily": "light_oak",
+      "tone": "light",
+      "dominantHex": "#E8D9C5",
+      "styleTags": [
+        "modern",
+        "nordic",
+        "japanese",
+        "cream"
+      ],
+      "visualSummary": "浅橡木色婴儿床，圆角矩形框架配细密竖条围栏，四脚微倾锥形腿，温润哑光质感",
+      "nativeSizeMm": [
+        1362,
+        732,
+        950
+      ],
+      "footprintAspect": 1.86
+    },
+    {
+      "id": "washer-dryer-01",
+      "source": "actiscape://hunyuan3d-v2/washer-dryer-01",
+      "license": "ActiScape-Generated",
+      "file": "/hero-assets/washer-dryer-01.glb",
+      "bytes": 123568,
+      "catalogKeys": [
+        "washerDryerStack",
+        "washer"
+      ],
+      "faces": 12690,
+      "styles": [
+        "modern",
+        "luxury",
+        "nordic",
+        "japanese",
+        "cream",
+        "chinese"
+      ],
+      "preferredDefault": true,
+      "preserveNativeColors": true,
+      "maxAspectDrift": 0.75,
+      "aestheticScore": 7.8,
+      "materialFamily": "matte_lacquer",
+      "tone": "medium",
+      "dominantHex": "#D3D3D3",
+      "styleTags": [
+        "modern",
+        "nordic"
+      ],
+      "visualSummary": "双层叠式洗衣机，哑光灰白烤漆箱体配黑色顶盖与深灰扬声器式面板，简约几何造型",
+      "nativeSizeMm": [
+        662,
+        686,
+        1720
+      ],
+      "footprintAspect": 0.964
+    },
+    {
+      "id": "full-mirror-01",
+      "source": "actiscape://hunyuan3d-v2/full-mirror-01",
+      "license": "ActiScape-Generated",
+      "file": "/hero-assets/full-mirror-01.glb",
+      "bytes": 154716,
+      "catalogKeys": [
+        "mirror"
+      ],
+      "faces": 12690,
+      "styles": [
+        "modern",
+        "luxury",
+        "nordic",
+        "japanese",
+        "cream",
+        "chinese"
+      ],
+      "preferredDefault": true,
+      "preserveNativeColors": true,
+      "maxAspectDrift": 0.75,
+      "aestheticScore": 8.7,
+      "materialFamily": "light_oak",
+      "tone": "light",
+      "dominantHex": "#E8D9C5",
+      "styleTags": [
+        "modern",
+        "nordic",
+        "cream"
+      ],
+      "visualSummary": "浅橡木色拱形落地镜，A字支架结构简洁，镜框纤薄温润，整体轻盈通透具北欧奶油风质感",
+      "nativeSizeMm": [
+        596,
+        547,
+        1650
+      ],
+      "footprintAspect": 1.09
+    },
+    {
+      "id": "modern-wardrobe-01",
+      "source": "actiscape://hunyuan3d-v2/modern-wardrobe-01",
+      "license": "ActiScape-Generated",
+      "file": "/hero-assets/modern-wardrobe-01.glb",
+      "bytes": 95736,
+      "catalogKeys": [
+        "wardrobe",
+        "wardrobe2",
+        "wardrobe3",
+        "cabWardrobe",
+        "cabTall"
+      ],
+      "faces": 12690,
+      "styles": [
+        "modern",
+        "luxury",
+        "nordic",
+        "japanese",
+        "cream",
+        "aging_care"
+      ],
+      "preferredDefault": true,
+      "preserveNativeColors": true,
+      "maxAspectDrift": 0.85,
+      "nativeSizeMm": [
+        1854,
+        862,
+        2400
+      ],
+      "footprintAspect": 2.151,
+      "aestheticScore": 8.3,
+      "materialFamily": "light_oak",
+      "tone": "light",
+      "dominantHex": "#F5E9D8",
+      "styleTags": [
+        "modern",
+        "nordic",
+        "cream"
+      ],
+      "visualSummary": "浅橡木侧板搭配米白哑光柜门，细长深色拉手，极简双门高柜，比例匀称清新"
+    },
+    {
+      "id": "air-purifier-01",
+      "source": "actiscape://hunyuan3d-v2/air-purifier-01",
+      "license": "ActiScape-Generated",
+      "file": "/hero-assets/air-purifier-01.glb",
+      "bytes": 206292,
+      "catalogKeys": [
+        "airPurifier",
+        "purifier",
+        "waterDispenser"
+      ],
+      "faces": 12690,
+      "styles": [
+        "modern",
+        "luxury",
+        "nordic",
+        "japanese",
+        "cream",
+        "chinese",
+        "aging_care"
+      ],
+      "preferredDefault": true,
+      "preserveNativeColors": true,
+      "maxAspectDrift": 0.75,
+      "nativeSizeMm": [
+        419,
+        416,
+        700
+      ],
+      "footprintAspect": 1.006,
+      "aestheticScore": 8.7,
+      "materialFamily": "matte_lacquer",
+      "tone": "medium",
+      "dominantHex": "#F5F5F5",
+      "styleTags": [
+        "modern",
+        "nordic",
+        "cream"
+      ],
+      "visualSummary": "双色圆柱形净化器，上部哑光白漆，下部暖棕哑光漆，顶部环形格栅细节精致，整体简约温润。"
+    },
+    {
+      "id": "weight-bench-01",
+      "source": "actiscape://hunyuan3d-v2/weight-bench-01",
+      "license": "ActiScape-Generated",
+      "file": "/hero-assets/weight-bench-01.glb",
+      "bytes": 102680,
+      "catalogKeys": [
+        "weightBench"
+      ],
+      "faces": 12690,
+      "styles": [
+        "modern",
+        "luxury",
+        "nordic",
+        "japanese",
+        "cream",
+        "chinese"
+      ],
+      "preferredDefault": true,
+      "preserveNativeColors": true,
+      "maxAspectDrift": 0.85,
+      "nativeSizeMm": [
+        711,
+        337,
+        460
+      ],
+      "footprintAspect": 2.112,
+      "aestheticScore": 7.0,
+      "materialFamily": "warm_gray_fabric",
+      "tone": "medium",
+      "dominantHex": "#8A8D93",
+      "styleTags": [
+        "modern",
+        "nordic"
+      ],
+      "visualSummary": "灰调哑光金属框架配中灰织物坐垫靠背，结构简洁，比例均衡，适合现代居家健身角落"
+    },
+    {
+      "id": "beanbag-chair-01",
+      "source": "actiscape://hunyuan3d-v2/beanbag-chair-01",
+      "license": "ActiScape-Generated",
+      "file": "/hero-assets/beanbag-chair-01.glb",
+      "bytes": 131484,
+      "catalogKeys": [
+        "beanbag",
+        "lounge"
+      ],
+      "faces": 12690,
+      "styles": [
+        "modern",
+        "luxury",
+        "nordic",
+        "japanese",
+        "cream"
+      ],
+      "preferredDefault": true,
+      "preserveNativeColors": true,
+      "maxAspectDrift": 0.75,
+      "nativeSizeMm": [
+        805,
+        923,
+        700
+      ],
+      "footprintAspect": 0.872,
+      "aestheticScore": 8.7,
+      "materialFamily": "boucle_cream",
+      "tone": "light",
+      "dominantHex": "#F5EDE0",
+      "styleTags": [
+        "modern",
+        "luxury",
+        "nordic",
+        "cream"
+      ],
+      "visualSummary": "米白色簇绒软包豆袋椅，饱满弧形轮廓配均匀纽扣压纹，触感蓬松柔韧，呈现轻奢现代休闲气质。"
+    },
+    {
+      "id": "wall-clock-01",
+      "source": "actiscape://hunyuan3d-v2/wall-clock-01",
+      "license": "ActiScape-Generated",
+      "file": "/hero-assets/wall-clock-01.glb",
+      "bytes": 107312,
+      "catalogKeys": [
+        "wallClock"
+      ],
+      "faces": 12690,
+      "styles": [
+        "modern",
+        "luxury",
+        "nordic",
+        "japanese",
+        "cream",
+        "chinese",
+        "aging_care"
+      ],
+      "preferredDefault": true,
+      "preserveNativeColors": true,
+      "maxAspectDrift": 0.95,
+      "nativeSizeMm": [
+        400,
+        118,
+        400
+      ],
+      "footprintAspect": 3.397,
+      "aestheticScore": 8.7,
+      "materialFamily": "warm_stone",
+      "tone": "light",
+      "dominantHex": "#D9B894",
+      "styleTags": [
+        "modern",
+        "nordic",
+        "japanese",
+        "cream"
+      ],
+      "visualSummary": "浅米色哑光石材质圆筒形挂钟，极简刻度与纤细指针，温润质朴兼具现代感。",
+      "yawOffsetDeg": 0
+    },
+    {
+      "id": "ambient-desk-lamp-01",
+      "source": "actiscape://hunyuan3d-v2/ambient-desk-lamp-01",
+      "license": "ActiScape-Generated",
+      "file": "/hero-assets/ambient-desk-lamp-01.glb",
+      "bytes": 99124,
+      "catalogKeys": [
+        "deskLamp"
+      ],
+      "faces": 12690,
+      "styles": [
+        "modern",
+        "luxury",
+        "nordic",
+        "japanese",
+        "cream"
+      ],
+      "preferredDefault": true,
+      "preserveNativeColors": true,
+      "maxAspectDrift": 0.85,
+      "interactive": {
+        "kind": "lamp",
+        "emissiveMaterials": [
+          "__halo_only__"
+        ],
+        "lightOffsetNormalized": [
+          0.15,
+          0.72,
+          0.0
+        ],
+        "color": "#ffcb8a",
+        "intensity": 1.65,
+        "distance": 3.4
+      },
+      "nativeSizeMm": [
+        455,
+        182,
+        450
+      ],
+      "footprintAspect": 2.502,
+      "aestheticScore": 8.7,
+      "materialFamily": "dark_metal",
+      "tone": "medium",
+      "dominantHex": "#666666",
+      "styleTags": [
+        "modern",
+        "nordic"
+      ],
+      "visualSummary": "哑光深灰金属台灯，双关节可调臂配黄铜色转轴，圆盘底座简洁稳重。"
+    },
+    {
+      "id": "acoustic-panel-01",
+      "source": "actiscape://hunyuan3d-v2/acoustic-panel-01",
+      "license": "ActiScape-Generated",
+      "file": "/hero-assets/acoustic-panel-01.glb",
+      "bytes": 145568,
+      "catalogKeys": [
+        "acousticPanel"
+      ],
+      "faces": 12690,
+      "styles": [
+        "modern",
+        "luxury",
+        "nordic",
+        "japanese",
+        "cream",
+        "chinese"
+      ],
+      "preferredDefault": true,
+      "preserveNativeColors": true,
+      "maxAspectDrift": 0.95,
+      "nativeSizeMm": [
+        721,
+        135,
+        1200
+      ],
+      "footprintAspect": 5.354,
+      "aestheticScore": 8.3,
+      "materialFamily": "light_oak",
+      "tone": "light",
+      "dominantHex": "#D8D1C7",
+      "styleTags": [
+        "modern",
+        "nordic",
+        "japanese"
+      ],
+      "visualSummary": "浅橡木色竖条纹吸音板，纹理自然细腻，边缘微弧，简约中性色调适配现代静谧空间。"
     }
   ],
   "compression": {

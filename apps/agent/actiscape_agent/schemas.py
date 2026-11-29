@@ -95,9 +95,32 @@ class AssetChoice(StrictModel):
     reason: str
 
 
+class AssetSupplement(StrictModel):
+    key: str = Field(min_length=1, max_length=64)
+    count: int = Field(default=1, ge=1, le=4)
+    layer: Literal["L1_major", "L2_core_device", "L3_decor"] = "L2_core_device"
+    preferredHostKey: str | None = Field(default=None, max_length=64)
+    reason: str = Field(min_length=1, max_length=200)
+
+
+class ForgeAssetRequest(StrictModel):
+    conceptName: str = Field(min_length=1, max_length=80)
+    englishVisualPrompt: str = Field(min_length=4, max_length=300)
+    category: str = Field(default="decor", max_length=40)
+    targetWidthMm: int = Field(default=420, ge=60, le=3200)
+    targetDepthMm: int = Field(default=360, ge=60, le=3200)
+    targetHeightMm: int = Field(default=380, ge=50, le=2600)
+    placement: Literal["floor", "surface"] = "surface"
+    preferredHostKey: str | None = Field(default=None, max_length=64)
+    fallbackCatalogKey: str = Field(default="tableVase", max_length=64)
+    sourceQuote: str = Field(default="", max_length=120)
+
+
 class AssetSelection(StrictModel):
     choices: list[AssetChoice]
     candidate_keys: list[str] = Field(default_factory=list, max_length=25)
+    supplements: list[AssetSupplement] = Field(default_factory=list, max_length=6)
+    forgeRequests: list[ForgeAssetRequest] = Field(default_factory=list, max_length=2)
 
 
 class Patch(StrictModel):
@@ -109,6 +132,8 @@ class Patch(StrictModel):
     d: FiniteFloat | None = Field(default=None, ge=1, le=50000)
     h: FiniteFloat | None = Field(default=None, ge=1, le=50000)
     color: str | None = Field(default=None, pattern=r"^#[0-9a-fA-F]{6}$")
+    parentObjectId: str | None = Field(default=None, min_length=1, max_length=200)
+    placement: Literal["floor", "surface", "wall", "ceiling"] | None = None
 
 
 class CreateEdit(StrictModel):
@@ -128,7 +153,24 @@ class DeleteEdit(StrictModel):
     id: str
 
 
-Edit = Annotated[CreateEdit | UpdateEdit | DeleteEdit, Field(discriminator="type")]
+class PlaceAssetPatch(StrictModel):
+    x: FiniteFloat
+    y: FiniteFloat
+    z: FiniteFloat | None = None
+    rot: FiniteFloat | None = None
+    placement: Literal["floor", "surface"] = "floor"
+    parentObjectId: str | None = Field(default=None, min_length=1, max_length=200)
+
+
+class PlaceAssetEdit(StrictModel):
+    type: Literal["placeAsset"]
+    assetId: str = Field(min_length=1, max_length=200)
+    values: PlaceAssetPatch
+
+
+Edit = Annotated[
+    CreateEdit | UpdateEdit | DeleteEdit | PlaceAssetEdit, Field(discriminator="type")
+]
 
 
 class ActivityGroupProposal(StrictModel):

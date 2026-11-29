@@ -460,6 +460,19 @@ export function renderInspector(
           ],
           "对齐",
         ) +
+        select(
+          "accent",
+          object.accent || "",
+          {
+            "": "随房间墙面材质",
+            walnutSlats: "胡桃木格栅背景墙",
+            sinteredStone: "暖灰岩板背景墙",
+            microcement: "侘寂微水泥艺术漆",
+            sagePanel: "鼠尾草绿法式护墙",
+            obsidianStone: "曜石黑奢石背景墙",
+          },
+          "独立背景墙材质",
+        ) +
         text("color", object.color || "#f1ede3", "墙面颜色", "color") +
         '<button data-action="split-wall">中点打断</button>';
     }

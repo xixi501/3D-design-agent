@@ -4,13 +4,21 @@
   "name": "出租房轻改造",
   "version": "0.2.0",
   "kind": "modifier",
-  "status": "conformant",
-  "activation": "reserved",
+  "status": "verified",
+  "activation": "active",
   "summary": "3.2×4.6m 出租单间：不拆改、可逆、可复原；0/500/2000 元三档预算，先摆位再换软装，灯光分层 + 60/30/10 配色 + 一个视觉焦点，退租能全部搬走。",
   "appliesTo": {
-    "modes": ["generate_rectangular", "edit"],
-    "roomKinds": ["bedroom", "living_room"],
-    "areaM2": [8, 25],
+    "modes": [
+      "generate_rectangular",
+      "edit"
+    ],
+    "roomKinds": [
+      "any"
+    ],
+    "areaM2": [
+      6.0,
+      80.0
+    ],
     "projectState": "any",
     "requiredInputs": [
       "含墙体与门窗的场景或户型图",
@@ -23,7 +31,11 @@
     "需要改水电点位/加装设备",
     "预算充足且只关心布局（转对应空间技能）"
   ],
-  "capabilities": ["scene.read", "candidate.review"],
+  "capabilities": [
+    "scene.read",
+    "catalog.search",
+    "candidate.review"
+  ],
   "judgements": [
     "J-COL-01",
     "J-CUR-01",
@@ -46,6 +58,25 @@
   "validation": {
     "structure": true,
     "dryRun": true,
-    "realCore": false
+    "realCore": true
+  },
+  "stageHints": {
+    "asset": [
+      "第 2 步",
+      "第 3 步",
+      "第 4 步"
+    ],
+    "layout": [
+      "第 1 步",
+      "第 3 步",
+      "第 5 步"
+    ],
+    "check": [
+      "怎么验证"
+    ],
+    "repair": [
+      "第 6 步",
+      "第 7 步"
+    ]
   }
 }

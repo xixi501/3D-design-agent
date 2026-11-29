@@ -39,6 +39,7 @@ import {
   sha256,
   type CandidateKind,
 } from "./candidate-evaluator.js";
+import { selectHeroIdForFurniture } from "./hero-selector.js";
 
 export { sha256 };
 
@@ -432,11 +433,45 @@ export class CandidateStore {
         const edits = reconstructed
             ? []
             : materializeEdits(source, scope, request.edits!),
-          contentCommands = reconstructed?.commands || [
+          rawCommands = reconstructed?.commands || [
             ...(compiled?.commands || []),
             ...edits,
-          ],
-          contentState = applyCommands(before, contentCommands);
+          ];
+        const baseFloorMat = source.plan.rooms?.[0]?.mat || "oak";
+        const inferredStyle =
+          String(
+            (request.brief as any)?.style ||
+              source.plan.furniture.find((f) => f.opt?.style)?.opt?.style ||
+              "modern",
+          );
+        const contentCommands = reconstructed
+          ? rawCommands
+          : rawCommands.map((cmd: any) => {
+              const furn = cmd.object || cmd.item;
+              if (
+                cmd.type === "add" &&
+                cmd.collection === "furniture" &&
+                furn &&
+                !furn.opt?.heroId
+              ) {
+                const heroId = selectHeroIdForFurniture(
+                  furn,
+                  String(furn.opt?.style || inferredStyle),
+                  baseFloorMat,
+                );
+                if (heroId) {
+                  const patched = {
+                    ...furn,
+                    opt: { ...(furn.opt || {}), heroId },
+                  };
+                  return cmd.object
+                    ? { ...cmd, object: patched }
+                    : { ...cmd, item: patched };
+                }
+              }
+              return cmd;
+            });
+        const contentState = applyCommands(before, contentCommands);
         let commands = contentCommands;
         let state = contentState;
         if (request.activityGroups?.length) {

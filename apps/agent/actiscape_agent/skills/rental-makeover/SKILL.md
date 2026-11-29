@@ -2,15 +2,15 @@
 name: rental-makeover
 description: 出租房轻改造：在 3.2×4.6m 量级的单间里，用不拆改、可逆、可复原的手法提升观感——0 元/500 元/2000 元三档预算分别做什么、先摆位再换软装、灯光分层与拍照友好、退租时能全部搬走。当用户是租客、预算有限、房东不让动硬装、或要求"好看又能复原"时使用；不适用于自有房全屋装修、需要改水电或定制柜的任务。
 license: MIT
-compatibility: 需要 catalog.search / scene.read / candidate.propose + candidate.preflight
-  / candidate.preflight / candidate.review；工具未落地时按"依赖什么"的降级路径执行（文字清单 + 人工量尺）。
+compatibility: 需要 catalog.search / scene.read / 主设计候选
+  / candidate.review；工具未落地时按"依赖什么"的降级路径执行（文字清单 + 人工量尺）。
 metadata:
   version: 0.2.0
-  status: conformant
+  status: verified
   level: structure
   owner: member3
   kind: modifier
-  activation: reserved
+  activation: active
   judgement_refs: J-COL-01,J-CUR-01,J-LIGHT-01,J-STA-03,J-STY-01,J-STY-03,J-VER-01,J-VER-02,J-WIN-01
 ---
 
@@ -83,8 +83,8 @@ metadata:
 
 **第 7 步 · 提交与检查**
 
-1. 先提交摆位（搬动/新增），`candidate.propose + candidate.preflight` 带 `base_version`；
-2. `candidate.preflight / candidate.review` 看通道、窗帘带、高柜挡窗、重叠；
+1. 先提交摆位（搬动/新增），`主设计候选` 带 `base_version`；
+2. `candidate.review` 看通道、窗帘带、高柜挡窗、重叠；
 3. 再提交软装与灯具；最多 3 轮修复 [J-VER-02]；
 4. 只改本次涉及的对象，房东的家具不删只移 [J-VER-01]。
 
@@ -94,18 +94,18 @@ metadata:
 | ----------------------------------------- | ---------------------------------------- | ------- |
 | `catalog.search`                          | 取可移动家具/灯具/地毯/帘的 key 与尺寸   | 可 mock |
 | `scene.read`                              | 读墙、洞口、房间、已有对象（含房东家具） | 待成员1 |
-| `candidate.propose + candidate.preflight` | 提交搬动/新增，带版本与幂等              | 待成员1 |
-| `candidate.preflight / candidate.review`  | 通道、窗帘带、高柜挡窗、重叠             | 可 mock |
+| `主设计候选` | 提交搬动/新增，带版本与幂等              | 待成员1 |
+| `candidate.review`  | 通道、窗帘带、高柜挡窗、重叠             | 可 mock |
 
 与原项目的差异：原流程默认"可以改硬装"，本技能把"不拆改、可逆、可复原"作为前置约束，任何方案先过这三条再谈效果。
 未适配时的降级路径（状态仍为 `pending_adaptation`）：
 
 - 没有 `scene.*`：输出"摆位图 + 三档购物清单 + 复原清单"三件套；
-- 没有 `candidate.preflight / candidate.review`：按 700 通道、150 窗帘带、400 窗前柜三条人工核算，并注明"未经工具检查"。
+- 没有 `candidate.review`：按 700 通道、150 窗帘带、400 窗前柜三条人工核算，并注明"未经工具检查"。
 
 ## 怎么验证
 
-- **正向** `RNT-dev-01`：3.2×4.6m 单间（轴线 14.7㎡，净约 13.2㎡）。床靠北、可移动衣柜贴东北角、双人沙发贴西墙、900 圆几距沙发 450、地毯、落地灯、绿植、东窗 2400 帘、顶面吊灯。期望 `candidate.preflight / candidate.review` 全通过。
+- **正向** `RNT-dev-01`：3.2×4.6m 单间（轴线 14.7㎡，净约 13.2㎡）。床靠北、可移动衣柜贴东北角、双人沙发贴西墙、900 圆几距沙发 450、地毯、落地灯、绿植、东窗 2400 帘、顶面吊灯。期望 `candidate.review` 全通过。
 - **边界** `RNT-dev-02`：为"做造型"把 2400×600、h2600 的高柜立到窗下。期望报 `WIN-01`（窗前 400 内高柜）与 `CUR-01`（窗内侧 150 内 h>600）。技能应改成矮柜/退出窗前 400，而不是拆窗帘。
 
 两个案例在 `examples/` 下；L1/L2 结果回填 `manifest.validation`。

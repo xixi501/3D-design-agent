@@ -3,6 +3,7 @@ import asyncio
 import base64
 import inspect
 import json
+import math
 import time
 from collections.abc import Callable
 from typing import Any
@@ -40,7 +41,7 @@ field_permissions 严格对应用户所需字段：移动 x/y、离地 z、旋�
 同名多个目标，且用户没有提供选择或足够区分信息时，status=clarify，提出一个简短问题，不随机挑选。
 需要新增家具时 additions 写搜索语义与本次新增件数；参考阅读椅/餐桌可定位新增区域，但不自动授权移动参考物。
 如果请求已经给出明确的数值、方向和目标，把每个完整变更写入 operations：update 使用 values 表示绝对值、deltas 表示相对变化，delete 使用 action=delete；每个操作填写原文 source_quote。精确请求必须完整转为 operations，由代码计算最终值；不能完整理解的组合请求 status=clarify，不得只执行一部分。只有需要设计位置或朝向的空间布局请求才留空 operations。
-只新增家具时 target_ids 可以为空，必须有 additions。局部请求使用 area=local 和参考 ID；整个房间请求用 area=room。
+只新增家具时 target_ids 可以为空，必须有 additions。局部请求使用 area=local 和参考 ID；整个房间请求（如“帮我把厨房/卫生间/次卧软装丰富一下”）用 area=room，并结合该房间现有家具与功能缺口规划合理的成套软硬装 additions（如厨房补吊柜/油烟机/咖啡机、卫浴补镜柜/电热毛巾架/地垫、卧室补地毯/台灯/窗帘/装饰画、客厅补边几/茶几画册/陶瓷花瓶）。
 明确要求不支持的结构或建模配方修改时 status=unsupported 并说明。无需新增时 additions=[]。
 skillSelection 只能从输入 skillCandidates 中选择。阅读角局部改造优先考虑 edit Skill；modifierSkillIds 最多两个且必须来自候选。没有合适主 Skill 时 primarySkillId=null，但不得虚构 ID。
 """
@@ -58,7 +59,7 @@ DESIGN_PROMPT = (
     + """你是空间设计 Agent。先调用 scene_objects 读取对象及尺寸，必要时调用预检工具 precheck_edits。
 根据冻结 scope、用户意图和当前场景产生 Proposal，只有 create/update/delete 三种编辑。
 update 的 values 只写本次要改的获准字段，禁止顺便修改其它参数。删除只对获准 delete ID。
-create 必须用 scope.allowAddKeys 里的真实 key，提供 x/y；可省略尺寸和颜色以使用目录默认配方。新增件数必须满足 scope.additionRules（本次新增额度）和 scope.requirements。
+create 必须用 scope.allowAddKeys 里的真实 key，提供 x/y；可省略尺寸和颜色以使用目录默认配方。新增件数必须满足 scope.additionRules（本次新增额度）和 scope.requirements。桌面软装摆件（如台灯 deskLamp、书摆 bookSet、桌面花瓶 tableVase、咖啡机 coffeeMachine、微波炉 microwave）应优先绑定到房间内现有茶几/餐桌/床头柜/书桌/橱柜台面上，设置 placement="surface"、parentObjectId=<宿主ID> 及对应 z 高程；墙面挂件（吊柜 cabWall、油烟机 hood、镜柜 mirrorCabinet、电热毛巾架 towelWarmer、装饰画 wallArt）应紧贴无窗实墙并设置对应离地 z。
 新家具放在阅读椅或指定参考物附近，留出原家具占地，禁止穿墙或超出房间。已有家具也要避免移动进别的家具。
 如果用户只说调整阅读椅且没有精确方向，可在阅读区域内做小幅有理由的移动/旋转；精确数值要求必须精确执行。
 只有 scope.allowActivityGroups=true 时才能填写 activityGroups，其余请求必须 activityGroups=[]；提到阅读角不等于请求保存分组。获准活动组只引用已存在的真实家具 ID，作为元数据保存；不能请求成组移动、旋转或删除权限。
@@ -80,6 +81,28 @@ passed=true 必须同时满足代码检查通过、需求确已实现、截图�
 )
 
 
+def _furniture_world_bbox(f: dict) -> dict:
+    x = float(f.get("x") or 0)
+    y = float(f.get("y") or 0)
+    z = float(f.get("z") or 0)
+    w = float(f.get("w") or 0)
+    d = float(f.get("d") or 0)
+    h = float(f.get("h") or 0)
+    rot = int(round(float(f.get("rot") or 0))) % 360
+    rad = math.radians(rot)
+    c, s = abs(math.cos(rad)), abs(math.sin(rad))
+    ex = w * c + d * s
+    ey = w * s + d * c
+    return {
+        "xMin": round(x - ex / 2.0, 1) + 0.0,
+        "xMax": round(x + ex / 2.0, 1) + 0.0,
+        "yMin": round(y - ey / 2.0, 1) + 0.0,
+        "yMax": round(y + ey / 2.0, 1) + 0.0,
+        "zMin": round(z, 1) + 0.0,
+        "zMax": round(z + h, 1) + 0.0,
+    }
+
+
 def objects_summary(project: dict) -> dict:
     plan = project["plan"]
     return {
@@ -88,23 +111,28 @@ def objects_summary(project: dict) -> dict:
         "height": plan["height"],
         "furniture": [
             {
-                k: f[k]
-                for k in (
-                    "id",
-                    "key",
-                    "type",
-                    "name",
-                    "x",
-                    "y",
-                    "z",
-                    "rot",
-                    "w",
-                    "d",
-                    "h",
-                    "color",
-                    "modelId",
-                )
-                if k in f
+                **{
+                    k: f[k]
+                    for k in (
+                        "id",
+                        "key",
+                        "type",
+                        "name",
+                        "x",
+                        "y",
+                        "z",
+                        "rot",
+                        "w",
+                        "d",
+                        "h",
+                        "color",
+                        "modelId",
+                        "parentObjectId",
+                        "placement",
+                    )
+                    if k in f
+                },
+                "bbox": _furniture_world_bbox(f),
             }
             for f in plan["furniture"]
         ],
@@ -489,24 +517,19 @@ class Roles:
         )
 
         @tool
-        async def search_catalogue(query: str) -> list[dict]:
-            """Search actual furniture recipes by Chinese name or key. Returns keys, dimensions and mounting information."""
-            catalogue = (await self.client.request("/catalog"))["items"]
-            terms = query.casefold().split()
-            matches = [
-                f
-                for f in catalogue.values()
-                if (not frozen_pool or f["key"] in frozen_pool)
-                and any(
-                    t in (f["key"] + " " + f["name"] + " " + f["type"]).casefold() for t in terms
-                )
-            ]
-            return [
-                {k: f[k] for k in ("key", "type", "name", "w", "d", "h", "ceil") if k in f}
-                for f in matches[:25]
-            ]
+        async def search_catalogue(query: str) -> dict:
+            """Semantic search across the 298-item catalogue with synonym, layer/mount tags, and Hero GLB cards."""
+            from .catalog_search import search_catalog_semantic
 
-        return await self.invoke(
+            catalogue = (await self.client.request("/catalog"))["items"]
+            return search_catalog_semantic(
+                query,
+                catalogue,
+                allowed_keys=frozen_pool or None,
+                limit=20,
+            )
+
+        selection = await self.invoke(
             "assets",
             ASSET_PROMPT,
             AssetSelection,
@@ -524,6 +547,26 @@ class Roles:
             },
             task["id"],
         )
+        forge_reqs = list(selection.get("forgeRequests") or [])
+        if forge_reqs and not generation.get("repairDirective") and not frozen_pool:
+            from .asset_forge import forge_missing_assets
+
+            catalogue = (await self.client.request("/catalog"))["items"]
+            forged_assets, fallback_supps = await forge_missing_assets(
+                task=task,
+                forge_requests=forge_reqs,
+                catalogue=catalogue,
+                client=self.client,
+                store=self.store,
+            )
+            if forged_assets:
+                selection["forgedAssets"] = forged_assets
+            if fallback_supps:
+                selection["supplements"] = [
+                    *(selection.get("supplements") or []),
+                    *fallback_supps,
+                ][:6]
+        return selection
 
     async def candidate(self, task, project, scope, proposal, round):
         from .edit_execution import submit_candidate

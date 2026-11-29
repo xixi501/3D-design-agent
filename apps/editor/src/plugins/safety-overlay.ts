@@ -43,42 +43,134 @@ export interface SafetyOverlayData {
   };
 }
 
-function makeTextBadge(
+type BadgeIconKind = "radar" | "wheelchair" | "anchor" | "danger" | "warn";
+
+function drawVectorIcon(
+  ctx: CanvasRenderingContext2D,
+  kind: BadgeIconKind,
+  cx: number,
+  cy: number,
+  color: string,
+) {
+  ctx.save();
+  ctx.strokeStyle = color;
+  ctx.fillStyle = color;
+  ctx.lineWidth = 3.2;
+  ctx.lineCap = "round";
+  ctx.lineJoin = "round";
+
+  if (kind === "radar") {
+    ctx.beginPath();
+    ctx.arc(cx, cy + 5, 4.5, 0, Math.PI * 2);
+    ctx.fill();
+    for (const r of [11, 18]) {
+      ctx.beginPath();
+      ctx.arc(cx, cy + 5, r, -Math.PI * 0.82, -Math.PI * 0.18);
+      ctx.stroke();
+    }
+  } else if (kind === "wheelchair") {
+    // Crisp accessible turning circle icon
+    ctx.beginPath();
+    ctx.arc(cx, cy, 13, 0, Math.PI * 2);
+    ctx.stroke();
+    ctx.beginPath();
+    ctx.arc(cx, cy, 4.5, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.beginPath();
+    ctx.moveTo(cx - 17, cy);
+    ctx.lineTo(cx - 11, cy);
+    ctx.moveTo(cx + 11, cy);
+    ctx.lineTo(cx + 17, cy);
+    ctx.stroke();
+  } else if (kind === "anchor") {
+    // Shield + L-bracket check mark
+    ctx.beginPath();
+    ctx.moveTo(cx, cy - 15);
+    ctx.lineTo(cx + 13, cy - 9);
+    ctx.lineTo(cx + 11, cy + 5);
+    ctx.quadraticCurveTo(cx, cy + 16, cx, cy + 16);
+    ctx.quadraticCurveTo(cx, cy + 16, cx - 11, cy + 5);
+    ctx.lineTo(cx - 13, cy - 9);
+    ctx.closePath();
+    ctx.stroke();
+    ctx.beginPath();
+    ctx.moveTo(cx - 5.5, cy + 1);
+    ctx.lineTo(cx - 1, cy + 5.5);
+    ctx.lineTo(cx + 7, cy - 4.5);
+    ctx.stroke();
+  } else {
+    // Warning / Danger crisp triangle + exclamation
+    ctx.beginPath();
+    ctx.moveTo(cx, cy - 14);
+    ctx.lineTo(cx + 14.5, cy + 12);
+    ctx.lineTo(cx - 14.5, cy + 12);
+    ctx.closePath();
+    ctx.stroke();
+    ctx.beginPath();
+    ctx.moveTo(cx, cy - 5);
+    ctx.lineTo(cx, cy + 3.5);
+    ctx.stroke();
+    ctx.beginPath();
+    ctx.arc(cx, cy + 8.5, 1.9, 0, Math.PI * 2);
+    ctx.fill();
+  }
+  ctx.restore();
+}
+
+function makeVectorBadge(
+  icon: BadgeIconKind,
   text: string,
   bgHex: string,
   borderHex: string,
+  accentHex: string,
 ): THREE.Sprite {
   const canvas = document.createElement("canvas");
-  canvas.width = 512;
+  canvas.width = 640;
   canvas.height = 96;
   const ctx = canvas.getContext("2d")!;
   ctx.clearRect(0, 0, canvas.width, canvas.height);
 
-  // Rounded pill background
-  const r = 24;
+  // Measure crisp text so pill fits tightly without wasted empty flanks
+  ctx.font = "600 26px system-ui, -apple-system, 'PingFang SC', 'Microsoft YaHei', sans-serif";
+  const measuredW = Math.min(510, ctx.measureText(text).width);
+  const pillW = Math.min(canvas.width - 16, Math.max(240, measuredW + 92));
+  const pillX = (canvas.width - pillW) / 2;
+  const pillY = 14;
+  const pillH = 68;
+
+  // Frosted pill shadow + body
   ctx.fillStyle = bgHex;
   ctx.strokeStyle = borderHex;
-  ctx.lineWidth = 4;
+  ctx.lineWidth = 3;
   ctx.beginPath();
-  ctx.roundRect(8, 12, canvas.width - 16, canvas.height - 24, r);
+  ctx.roundRect(pillX, pillY, pillW, pillH, 34);
   ctx.fill();
   ctx.stroke();
 
-  ctx.fillStyle = "#ffffff";
-  ctx.font = "bold 26px system-ui, -apple-system, 'Microsoft YaHei', sans-serif";
-  ctx.textAlign = "center";
+  // Left circular vector icon badge
+  const iconCx = pillX + 36;
+  const iconCy = pillY + pillH / 2;
+  ctx.fillStyle = "rgba(255, 255, 255, 0.12)";
+  ctx.beginPath();
+  ctx.arc(iconCx, iconCy, 22, 0, Math.PI * 2);
+  ctx.fill();
+  drawVectorIcon(ctx, icon, iconCx, iconCy, accentHex);
+
+  ctx.fillStyle = "#f8fafc";
+  ctx.textAlign = "left";
   ctx.textBaseline = "middle";
-  ctx.fillText(text, canvas.width / 2, canvas.height / 2, canvas.width - 44);
+  ctx.fillText(text, pillX + 68, iconCy + 1, pillW - 88);
 
   const texture = new THREE.CanvasTexture(canvas);
   texture.colorSpace = THREE.SRGBColorSpace;
+  texture.anisotropy = 4;
   const material = new THREE.SpriteMaterial({
     map: texture,
     transparent: true,
     depthTest: false,
   });
   const sprite = new THREE.Sprite(material);
-  sprite.scale.set(1.65, 0.31, 1);
+  sprite.scale.set(1.62, 0.245, 1);
   sprite.renderOrder = 999;
   return sprite;
 }
@@ -91,10 +183,19 @@ export class SafetyTwinOverlay {
     seismic: true,
   };
   private lastData?: SafetyOverlayData;
+  private pulseRings: Array<{ mesh: THREE.Mesh; baseRadius: number; phase: number }> = [];
+  private pulseRaf = 0;
+  private nightGroup = new THREE.Group();
+  private nightRaf = 0;
+  private placedBadges: Array<{ x: number; y: number; z: number }> = [];
 
-  constructor(private scene: THREE.Scene) {
+  constructor(
+    private scene: THREE.Scene,
+    private onInvalidate?: () => void,
+  ) {
     this.group.name = "actiscape-safety-twin-overlay";
-    this.scene.add(this.group);
+    this.nightGroup.name = "actiscape-harmony-night-linkage";
+    this.scene.add(this.group, this.nightGroup);
   }
 
   public setLayerVisibility(
@@ -104,7 +205,56 @@ export class SafetyTwinOverlay {
     if (this.lastData) this.render(this.lastData);
   }
 
+  private stopPulse() {
+    if (this.pulseRaf) {
+      cancelAnimationFrame(this.pulseRaf);
+      this.pulseRaf = 0;
+    }
+    this.pulseRings = [];
+  }
+
+  private startPulse() {
+    if (this.pulseRaf || !this.pulseRings.length) return;
+    let lastTick = 0;
+    const tick = (now: number) => {
+      if (!this.pulseRings.length) {
+        this.pulseRaf = 0;
+        return;
+      }
+      // Gentle 20fps pulse keeps visuals alive while using negligible CPU/GPU
+      if (now - lastTick >= 48) {
+        lastTick = now;
+        const tSec = now * 0.001;
+        for (const item of this.pulseRings) {
+          const cycle = (tSec * 0.55 + item.phase) % 1;
+          const sc = 1 + cycle * 4.2;
+          item.mesh.scale.set(sc, sc, 1);
+          const mat = item.mesh.material as THREE.MeshBasicMaterial;
+          mat.opacity = Math.max(0, (1 - cycle) * 0.52);
+        }
+        this.onInvalidate?.();
+      }
+      this.pulseRaf = requestAnimationFrame(tick);
+    };
+    this.pulseRaf = requestAnimationFrame(tick);
+  }
+
+  private staggerBadgeY(x: number, y: number, z: number): number {
+    let outY = y;
+    for (let attempt = 0; attempt < 4; attempt++) {
+      const clash = this.placedBadges.some(
+        (b) => Math.hypot(b.x - x, b.z - z) < 0.95 && Math.abs(b.y - outY) < 0.34,
+      );
+      if (!clash) break;
+      outY += 0.36;
+    }
+    this.placedBadges.push({ x, y: outY, z });
+    return outY;
+  }
+
   public clear() {
+    this.stopPulse();
+    this.placedBadges = [];
     while (this.group.children.length > 0) {
       const child = this.group.children.pop()!;
       child.traverse((obj: any) => {
@@ -124,7 +274,204 @@ export class SafetyTwinOverlay {
 
   public hide() {
     this.lastData = undefined;
+    this.stopNightRiseSimulation();
     this.clear();
+  }
+
+  public isNightRiseActive(): boolean {
+    return this.nightRaf !== 0;
+  }
+
+  public stopNightRiseSimulation() {
+    if (this.nightRaf) {
+      cancelAnimationFrame(this.nightRaf);
+      this.nightRaf = 0;
+    }
+    while (this.nightGroup.children.length > 0) {
+      const child = this.nightGroup.children.pop()!;
+      child.traverse((obj: any) => {
+        if (obj.geometry) obj.geometry.dispose();
+        if (obj.material) {
+          const mats = Array.isArray(obj.material) ? obj.material : [obj.material];
+          for (const m of mats) {
+            if (m.map) m.map.dispose();
+            m.dispose();
+          }
+        }
+      });
+    }
+    this.onInvalidate?.();
+  }
+
+  /**
+   * HarmonyOS 60GHz mmWave Radar -> 2700K 20% Low-Glare Night-Rise Lighting Linkage (KB-HMS-004).
+   * Simulates an elderly resident getting up at night from the bed toward the doorway/bathroom:
+   *  - Lights up 2700K warm anti-glare under-bed LED strip & skirting guide lights when inside green LOS coverage
+   *  - Emits real-time blind-spot warning if the path enters a wardrobe-occluded red zone!
+   */
+  public startNightRiseSimulation(
+    plan: any,
+    auditData: SafetyOverlayData | undefined,
+    onStatus?: (state: { active: boolean; inBlindSpot: boolean; text: string }) => void,
+  ) {
+    this.stopNightRiseSimulation();
+    const furns: any[] = plan?.furniture || [];
+    const bed =
+      furns.find((f) => /bed18|bed20|bed15|bed/i.test(`${f.key} ${f.type}`)) ||
+      furns[0];
+    if (!bed) {
+      onStatus?.({
+        active: false,
+        inBlindSpot: false,
+        text: "当前空间未放置床具，无法演示起夜动线联动",
+      });
+      return;
+    }
+
+    const bedX = bed.x * 0.001;
+    const bedZ = bed.y * 0.001;
+    const bedW = Math.max(1.2, (bed.w || 1800) * 0.001);
+    const bedD = Math.max(1.8, (bed.d || 2000) * 0.001);
+    const rad = ((bed.rot || 0) * Math.PI) / 180;
+
+    // 1. Under-bed 2700K 20% soft warm floating LED strip + subtle warm floor wash
+    const bedLightGroup = new THREE.Group();
+    bedLightGroup.position.set(bedX, 0.035, bedZ);
+    bedLightGroup.rotation.y = -rad;
+    const stripMat = new THREE.MeshBasicMaterial({
+      color: "#ffb65c",
+      transparent: true,
+      opacity: 0.92,
+    });
+    for (const sx of [-bedW / 2 - 0.02, bedW / 2 + 0.02]) {
+      const strip = new THREE.Mesh(new THREE.BoxGeometry(0.028, 0.018, bedD * 0.86), stripMat);
+      strip.position.set(sx, 0, 0);
+      bedLightGroup.add(strip);
+    }
+    const footStrip = new THREE.Mesh(new THREE.BoxGeometry(bedW * 0.92, 0.018, 0.028), stripMat);
+    footStrip.position.set(0, 0, bedD / 2 + 0.02);
+    bedLightGroup.add(footStrip);
+    const underBedGlow = new THREE.PointLight("#ffad4d", 1.85, 3.8, 1.8);
+    underBedGlow.position.set(0, 0.16, 0);
+    bedLightGroup.add(underBedGlow);
+    this.nightGroup.add(bedLightGroup);
+
+    // 2. Compute path from bedside to nearest doorway (or room exit direction)
+    const startX = bedX + Math.cos(rad) * (bedW / 2 + 0.38);
+    const startZ = bedZ + Math.sin(rad) * (bedW / 2 + 0.38);
+    let endX = bedX + (-Math.sin(rad)) * (bedD / 2 + 1.45);
+    let endZ = bedZ + Math.cos(rad) * (bedD / 2 + 1.45);
+    if (Array.isArray(plan?.openings) && Array.isArray(plan?.walls) && Array.isArray(plan?.nodes)) {
+      const nodeMap = new Map<string, any>(plan.nodes.map((n: any) => [n.id, n]));
+      let bestDoorDist = Infinity;
+      for (const op of plan.openings) {
+        if (!/door|sliding/i.test(String(op.type || ""))) continue;
+        const w = plan.walls.find((x: any) => x.id === op.wall);
+        const na = w && nodeMap.get(w.a);
+        const nb = w && nodeMap.get(w.b);
+        if (!na || !nb) continue;
+        const len = Math.hypot(nb.x - na.x, nb.y - na.y) || 1;
+        const dx = ((na.x + ((nb.x - na.x) / len) * (op.pos || len / 2)) * 0.001);
+        const dz = ((na.y + ((nb.y - na.y) / len) * (op.pos || len / 2)) * 0.001);
+        const d = Math.hypot(dx - startX, dz - startZ);
+        if (d > 0.6 && d < bestDoorDist && d < 6.5) {
+          bestDoorDist = d;
+          endX = startX + (dx - startX) * 0.82;
+          endZ = startZ + (dz - startZ) * 0.82;
+        }
+      }
+    }
+    const midX = (startX + endX) / 2;
+    const midZ = endZ;
+    const curve = new THREE.QuadraticBezierCurve3(
+      new THREE.Vector3(startX, 0.03, startZ),
+      new THREE.Vector3(midX, 0.03, midZ),
+      new THREE.Vector3(endX, 0.03, endZ),
+    );
+
+    // Soft glowing 2700K floor guide path ribbon
+    const pathTube = new THREE.Mesh(
+      new THREE.TubeGeometry(curve, 32, 0.022, 8, false),
+      new THREE.MeshBasicMaterial({
+        color: "#fbbf24",
+        transparent: true,
+        opacity: 0.72,
+      }),
+    );
+    this.nightGroup.add(pathTube);
+
+    // Moving resident avatar beacon + following 2700K skirting light pool
+    const walkerGroup = new THREE.Group();
+    const walkerPuck = new THREE.Mesh(
+      new THREE.CylinderGeometry(0.18, 0.22, 0.04, 24),
+      new THREE.MeshBasicMaterial({ color: "#34d399", transparent: true, opacity: 0.88 }),
+    );
+    walkerPuck.position.y = 0.02;
+    const walkerTorso = new THREE.Mesh(
+      new THREE.CapsuleGeometry(0.14, 0.75, 8, 16),
+      new THREE.MeshStandardMaterial({
+        color: "#fef3c7",
+        emissive: "#f59e0b",
+        emissiveIntensity: 0.55,
+        transparent: true,
+        opacity: 0.68,
+        roughness: 0.4,
+      }),
+    );
+    walkerTorso.position.y = 0.58;
+    const walkerLight = new THREE.PointLight("#ffb347", 2.2, 3.2, 1.8);
+    walkerLight.position.y = 0.35;
+    walkerGroup.add(walkerPuck, walkerTorso, walkerLight);
+    this.nightGroup.add(walkerGroup);
+
+    const cells = auditData?.radar?.cells || [];
+    const startedAt = performance.now();
+    let lastEmit = 0;
+
+    const animate = (now: number) => {
+      if (!this.nightGroup.children.length) {
+        this.nightRaf = 0;
+        return;
+      }
+      // Smooth ping-pong 6.4s night-rise cycle
+      const raw = ((now - startedAt) % 6400) / 6400;
+      const t = raw < 0.5 ? raw * 2 : (1 - raw) * 2;
+      const ease = t * t * (3 - 2 * t);
+      const pos = curve.getPoint(ease);
+      walkerGroup.position.set(pos.x, 0, pos.z);
+
+      // Check live HarmonyOS 60GHz radar cell coverage at walker's floor coordinate
+      const wxMm = pos.x * 1000;
+      const wyMm = pos.z * 1000;
+      let nearest: { covered: boolean; d: number } | undefined;
+      for (const c of cells) {
+        const d = Math.hypot(c.x - wxMm, c.y - wyMm);
+        if (d < 320 && (!nearest || d < nearest.d)) {
+          nearest = { covered: c.covered, d };
+        }
+      }
+      const inBlind = nearest ? !nearest.covered : false;
+      (walkerPuck.material as THREE.MeshBasicMaterial).color.set(
+        inBlind ? "#ef4444" : "#34d399",
+      );
+      walkerLight.intensity = inBlind ? 0.45 : 2.35;
+      underBedGlow.intensity = inBlind ? 0.7 : 1.95;
+
+      if (now - lastEmit > 180) {
+        lastEmit = now;
+        onStatus?.({
+          active: true,
+          inBlindSpot: inBlind,
+          text: inBlind
+            ? "⚠️ 行经高柜遮挡盲区：60GHz 雷达波束中断，跌倒看护存在漏报风险！"
+            : "鸿蒙 60GHz 雷达实时感知在位 · 已联动 2700K 20% 防眩床下与地脚柔光带",
+        });
+      }
+
+      this.onInvalidate?.();
+      this.nightRaf = requestAnimationFrame(animate);
+    };
+    this.nightRaf = requestAnimationFrame(animate);
   }
 
   public render(data: SafetyOverlayData) {
@@ -140,12 +487,16 @@ export class SafetyTwinOverlay {
     if (this.visibleLayers.seismic && data.toppleZones) {
       this.renderSeismicLayer(data.toppleZones);
     }
+    if (this.pulseRings.length > 0) {
+      this.startPulse();
+    }
   }
 
   private renderRadarLayer(radar: SafetyOverlayData["radar"]) {
     const covered = radar.cells.filter((c) => c.covered);
     const blind = radar.cells.filter((c) => !c.covered);
-    const cellSizeM = ((radar.cells[0]?.size || 250) * 0.001) * 0.88;
+    // Seamless heat-field tiles (1.01x eliminates jarring checkerboard grid gaps!)
+    const cellSizeM = (radar.cells[0]?.size || 250) * 0.001 * 1.01;
     const tileGeom = new THREE.PlaneGeometry(cellSizeM, cellSizeM);
     tileGeom.rotateX(-Math.PI / 2);
 
@@ -154,12 +505,12 @@ export class SafetyTwinOverlay {
       const matOk = new THREE.MeshBasicMaterial({
         color: "#10b981",
         transparent: true,
-        opacity: 0.34,
+        opacity: 0.21,
         depthWrite: false,
       });
       const meshOk = new THREE.InstancedMesh(tileGeom.clone(), matOk, covered.length);
       covered.forEach((c, i) => {
-        dummy.position.set(c.x * 0.001, 0.014, c.y * 0.001);
+        dummy.position.set(c.x * 0.001, 0.013, c.y * 0.001);
         dummy.updateMatrix();
         meshOk.setMatrixAt(i, dummy.matrix);
       });
@@ -171,7 +522,7 @@ export class SafetyTwinOverlay {
       const matBlind = new THREE.MeshBasicMaterial({
         color: "#ef4444",
         transparent: true,
-        opacity: 0.58,
+        opacity: 0.36,
         depthWrite: false,
       });
       const meshBlind = new THREE.InstancedMesh(
@@ -180,7 +531,7 @@ export class SafetyTwinOverlay {
         blind.length,
       );
       blind.forEach((c, i) => {
-        dummy.position.set(c.x * 0.001, 0.017, c.y * 0.001);
+        dummy.position.set(c.x * 0.001, 0.016, c.y * 0.001);
         dummy.updateMatrix();
         meshBlind.setMatrixAt(i, dummy.matrix);
       });
@@ -189,49 +540,81 @@ export class SafetyTwinOverlay {
     }
     tileGeom.dispose();
 
-    // Render HarmonyOS mmWave radar hardware pucks & 60GHz FOV cones
-    for (const s of radar.sensors) {
+    // Render HarmonyOS 4D mmWave ceiling hardware pucks + 60GHz FOV cones + animated scan waves
+    const okCoverage = radar.coverageRatio >= 0.85;
+    const waveColor = okCoverage ? "#2dd4bf" : "#38bdf8";
+
+    radar.sensors.forEach((s, idx) => {
       const sx = s.x * 0.001;
       const sy = s.z * 0.001;
       const sz = s.y * 0.001;
 
-      const puck = new THREE.Mesh(
-        new THREE.CylinderGeometry(0.075, 0.085, 0.04, 24),
-        new THREE.MeshBasicMaterial({ color: "#06b6d4" }),
-      );
-      puck.position.set(sx, sy, sz);
-      this.group.add(puck);
-
-      const halo = new THREE.Mesh(
-        new THREE.RingGeometry(0.09, 0.13, 32),
-        new THREE.MeshBasicMaterial({
-          color: "#34d399",
-          side: THREE.DoubleSide,
-          transparent: true,
-          opacity: 0.85,
+      // Industrial matte-white HarmonyOS ceiling sensor housing (3D-draggable!)
+      const housing = new THREE.Mesh(
+        new THREE.CylinderGeometry(0.115, 0.125, 0.044, 28),
+        new THREE.MeshStandardMaterial({
+          color: "#f8fafc",
+          roughness: 0.28,
+          metalness: 0.2,
         }),
       );
-      halo.rotation.x = -Math.PI / 2;
-      halo.position.set(sx, sy - 0.022, sz);
-      this.group.add(halo);
+      housing.position.set(sx, sy, sz);
+      housing.userData.radarSensorId = s.id;
+      housing.userData.isOverlay = true;
+      this.group.add(housing);
 
-      // Frustum wireframe rays
+      // Glowing cyan/emerald HarmonyOS indicator ring underneath puck
+      const ledRing = new THREE.Mesh(
+        new THREE.RingGeometry(0.068, 0.092, 32),
+        new THREE.MeshBasicMaterial({
+          color: waveColor,
+          side: THREE.DoubleSide,
+        }),
+      );
+      ledRing.rotation.x = -Math.PI / 2;
+      ledRing.position.set(sx, sy - 0.023, sz);
+      ledRing.userData.radarSensorId = s.id;
+      ledRing.userData.isOverlay = true;
+      this.group.add(ledRing);
+
+      // Animated expanding 60GHz mmWave scan rings
+      for (let p = 0; p < 2; p++) {
+        const pulseMesh = new THREE.Mesh(
+          new THREE.RingGeometry(0.11, 0.135, 36),
+          new THREE.MeshBasicMaterial({
+            color: waveColor,
+            side: THREE.DoubleSide,
+            transparent: true,
+            opacity: 0.45,
+            depthWrite: false,
+          }),
+        );
+        pulseMesh.rotation.x = -Math.PI / 2;
+        pulseMesh.position.set(sx, sy - 0.024, sz);
+        this.group.add(pulseMesh);
+        this.pulseRings.push({ mesh: pulseMesh, baseRadius: 0.12, phase: p * 0.5 + idx * 0.17 });
+      }
+
+      // Subtle translucent FOV wireframe rays
       const rayVerts: number[] = [];
-      const halfFov = (s.fovDeg || 130) / 2;
-      const reachM = Math.min(3.6, (s.maxRangeMm || 6800) * 0.001 * 0.55);
-      const angles = [
-        s.aimDeg - halfFov,
-        s.aimDeg - halfFov * 0.5,
-        s.aimDeg,
-        s.aimDeg + halfFov * 0.5,
-        s.aimDeg + halfFov,
-      ];
+      const halfFov = Math.min(180, (s.fovDeg || 130) / 2);
+      const reachM = Math.min(3.3, (s.maxRangeMm || 6800) * 0.001 * 0.5);
+      const angles =
+        halfFov >= 175
+          ? [0, 60, 120, 180, 240, 300, 360]
+          : [
+              s.aimDeg - halfFov,
+              s.aimDeg - halfFov * 0.5,
+              s.aimDeg,
+              s.aimDeg + halfFov * 0.5,
+              s.aimDeg + halfFov,
+            ];
       const arcPts: THREE.Vector3[] = [];
       for (const deg of angles) {
         const rad = (deg * Math.PI) / 180;
         const tx = sx + Math.cos(rad) * reachM;
         const tz = sz + Math.sin(rad) * reachM;
-        rayVerts.push(sx, sy, sz, tx, 0.04, tz);
+        rayVerts.push(sx, sy - 0.015, sz, tx, 0.04, tz);
         arcPts.push(new THREE.Vector3(tx, 0.04, tz));
       }
       for (let i = 0; i < arcPts.length - 1; i++) {
@@ -252,23 +635,30 @@ export class SafetyTwinOverlay {
       const frustumLines = new THREE.LineSegments(
         lineGeom,
         new THREE.LineBasicMaterial({
-          color: "#06b6d4",
+          color: waveColor,
           transparent: true,
-          opacity: 0.72,
+          opacity: 0.42,
         }),
       );
       this.group.add(frustumLines);
 
-      const badge = makeTextBadge(
-        `📡 ${s.name} · 覆盖 ${(radar.coverageRatio * 100).toFixed(0)}%`,
-        radar.coverageRatio >= 0.85
-          ? "rgba(6, 95, 70, 0.92)"
-          : "rgba(153, 27, 27, 0.92)",
-        radar.coverageRatio >= 0.85 ? "#34d399" : "#f87171",
-      );
-      badge.position.set(sx, sy + 0.24, sz);
-      this.group.add(badge);
-    }
+      // Show concise sensor badge (on multi-sensor suites, show summary on first sensor to avoid clutter)
+      if (idx === 0 || radar.sensors.length <= 2) {
+        const badgeText =
+          radar.sensors.length > 1 && idx === 0
+            ? `鸿蒙 4D 雷达组网 (${radar.sensors.length}颗) · 覆盖 ${(radar.coverageRatio * 100).toFixed(1)}%`
+            : `${s.name} · 覆盖 ${(radar.coverageRatio * 100).toFixed(1)}%`;
+        const badge = makeVectorBadge(
+          "radar",
+          badgeText,
+          okCoverage ? "rgba(6, 78, 59, 0.9)" : "rgba(127, 29, 29, 0.92)",
+          okCoverage ? "rgba(52, 211, 153, 0.85)" : "rgba(248, 113, 113, 0.85)",
+          okCoverage ? "#34d399" : "#fca5a5",
+        );
+        badge.position.set(sx, this.staggerBadgeY(sx, sy + 0.24, sz), sz);
+        this.group.add(badge);
+      }
+    });
   }
 
   private renderWheelchairLayer(
@@ -277,48 +667,117 @@ export class SafetyTwinOverlay {
     for (const c of circles) {
       const cx = c.x * 0.001;
       const cz = c.y * 0.001;
-      const reqRadiusM = (c.requiredDiameterMm * 0.001) / 2;
-      const actualRadiusM = Math.max(0.2, (c.maxDiameterMm * 0.001) / 2);
+      const reqRadiusM = (c.requiredDiameterMm / 2) * 0.001;
+      const actualRadiusM = Math.max(0.2, (c.maxDiameterMm / 2) * 0.001);
 
-      // Required 1500mm reference ring
+      // Outer required GB 50763 Ø1500mm ring
       const reqRing = new THREE.Mesh(
-        new THREE.RingGeometry(reqRadiusM - 0.028, reqRadiusM, 64),
+        new THREE.RingGeometry(reqRadiusM - 0.032, reqRadiusM, 64),
         new THREE.MeshBasicMaterial({
           color: c.passed ? "#10b981" : "#f59e0b",
           side: THREE.DoubleSide,
           transparent: true,
-          opacity: 0.88,
+          opacity: 0.9,
           depthWrite: false,
         }),
       );
       reqRing.rotation.x = -Math.PI / 2;
-      reqRing.position.set(cx, 0.024, cz);
+      reqRing.position.set(cx, 0.025, cz);
       this.group.add(reqRing);
 
-      // Actual available turning disc
+      // Soft inner disc showing actual unobstructed turning circle
       const disc = new THREE.Mesh(
         new THREE.CircleGeometry(Math.min(reqRadiusM, actualRadiusM), 48),
         new THREE.MeshBasicMaterial({
           color: c.passed ? "#10b981" : "#ef4444",
           side: THREE.DoubleSide,
           transparent: true,
-          opacity: 0.24,
+          opacity: 0.2,
           depthWrite: false,
         }),
       );
       disc.rotation.x = -Math.PI / 2;
-      disc.position.set(cx, 0.021, cz);
+      disc.position.set(cx, 0.022, cz);
       this.group.add(disc);
 
-      const label = makeTextBadge(
+      // Crisp inner architectural crosshairs indicating 360-degree turning diameter
+      const arm = Math.min(reqRadiusM, actualRadiusM) * 0.72;
+      const crossPts = [
+        new THREE.Vector3(cx - arm, 0.027, cz),
+        new THREE.Vector3(cx + arm, 0.027, cz),
+        new THREE.Vector3(cx, 0.027, cz - arm),
+        new THREE.Vector3(cx, 0.027, cz + arm),
+      ];
+      const cross = new THREE.LineSegments(
+        new THREE.BufferGeometry().setFromPoints(crossPts),
+        new THREE.LineBasicMaterial({
+          color: c.passed ? "#6ee7b7" : "#fca5a5",
+          transparent: true,
+          opacity: 0.75,
+        }),
+      );
+      this.group.add(cross);
+
+      const label = makeVectorBadge(
+        "wheelchair",
         c.passed
-          ? `♿ 轮椅回转达标 Ø${c.maxDiameterMm}mm (≥${c.requiredDiameterMm})`
-          : `♿ 轮椅受阻 Ø${c.maxDiameterMm}mm (<国标${c.requiredDiameterMm}mm)`,
-        c.passed ? "rgba(6, 95, 70, 0.92)" : "rgba(185, 28, 28, 0.92)",
+          ? `轮椅回转达标 Ø${c.maxDiameterMm}mm (≥${c.requiredDiameterMm})`
+          : `轮椅回转受阻 Ø${c.maxDiameterMm}mm (<${c.requiredDiameterMm})`,
+        c.passed ? "rgba(6, 78, 59, 0.9)" : "rgba(153, 27, 27, 0.92)",
+        c.passed ? "rgba(52, 211, 153, 0.85)" : "rgba(252, 165, 165, 0.85)",
         c.passed ? "#34d399" : "#fca5a5",
       );
-      label.position.set(cx, 0.42, cz);
+      label.position.set(cx, this.staggerBadgeY(cx, 0.45, cz), cz);
       this.group.add(label);
+    }
+  }
+
+  private renderWallAnchorBrackets(z: SafetyOverlayData["toppleZones"][number]) {
+    if (z.polygon.length < 2) return;
+    const p0 = z.polygon[0];
+    const p1 = z.polygon[1];
+    const ax = p0.x * 0.001;
+    const az = p0.y * 0.001;
+    const bx = p1.x * 0.001;
+    const bz = p1.y * 0.001;
+    const edgeDx = bx - ax;
+    const edgeDz = bz - az;
+    const edgeLen = Math.hypot(edgeDx, edgeDz);
+    if (edgeLen < 0.2) return;
+    const yaw = Math.atan2(-edgeDz, edgeDx);
+    const topY = z.heightMm * 0.001 + 0.012;
+
+    const steelMat = new THREE.MeshStandardMaterial({
+      color: "#cbd5e1",
+      roughness: 0.28,
+      metalness: 0.85,
+    });
+    const boltMat = new THREE.MeshBasicMaterial({ color: "#34d399" });
+
+    // Mount two visible brushed-steel L-bracket wall-anchor fasteners along cabinet top edge
+    for (const t of [0.24, 0.76]) {
+      const mx = ax + edgeDx * t;
+      const mz = az + edgeDz * t;
+      const bracket = new THREE.Group();
+      bracket.position.set(mx, topY, mz);
+      bracket.rotation.y = yaw;
+
+      // Horizontal flange gripping top of cabinet
+      const hFlange = new THREE.Mesh(new THREE.BoxGeometry(0.065, 0.014, 0.11), steelMat);
+      hFlange.position.set(0, 0.007, 0.035);
+      bracket.add(hFlange);
+
+      // Vertical flange bolted into structural wall
+      const vFlange = new THREE.Mesh(new THREE.BoxGeometry(0.065, 0.11, 0.016), steelMat);
+      vFlange.position.set(0, 0.055, -0.018);
+      bracket.add(vFlange);
+
+      // Emerald anchor status bolt indicator
+      const bolt = new THREE.Mesh(new THREE.CylinderGeometry(0.014, 0.014, 0.022, 12), boltMat);
+      bolt.position.set(0, 0.018, 0.045);
+      bracket.add(bolt);
+
+      this.group.add(bracket);
     }
   }
 
@@ -331,15 +790,20 @@ export class SafetyTwinOverlay {
         (z.polygon.reduce((acc, p) => acc + p.y, 0) / z.polygon.length) * 0.001;
 
       if (z.anchored) {
-        const anchorBadge = makeTextBadge(
-          `🔩 ${z.furnitureName} · 已装L型防震墙锚`,
-          "rgba(30, 58, 138, 0.92)",
+        this.renderWallAnchorBrackets(z);
+        const mx = ((z.polygon[0].x + z.polygon[1].x) / 2) * 0.001;
+        const mz = ((z.polygon[0].y + z.polygon[1].y) / 2) * 0.001;
+        const anchorBadge = makeVectorBadge(
+          "anchor",
+          `${z.furnitureName.replace(/（.*?）/g, "")} · 已装 L 型防震墙锚`,
+          "rgba(15, 45, 92, 0.92)",
+          "rgba(96, 165, 250, 0.85)",
           "#60a5fa",
         );
         anchorBadge.position.set(
-          ((z.polygon[0].x + z.polygon[1].x) / 2) * 0.001,
-          z.heightMm * 0.001 + 0.24,
-          ((z.polygon[0].y + z.polygon[1].y) / 2) * 0.001,
+          mx,
+          this.staggerBadgeY(mx, z.heightMm * 0.001 + 0.28, mz),
+          mz,
         );
         this.group.add(anchorBadge);
         continue;
@@ -379,15 +843,15 @@ export class SafetyTwinOverlay {
           color: isCritical ? "#dc2626" : "#f59e0b",
           side: THREE.DoubleSide,
           transparent: true,
-          opacity: isCritical ? 0.45 : 0.28,
+          opacity: isCritical ? 0.38 : 0.24,
           depthWrite: false,
         }),
       );
       this.group.add(shadowMesh);
 
-      // Outline border of topple zone
+      // Outline border of topple sweep zone
       const borderPts = [...z.polygon, z.polygon[0]].map(
-        (p) => new THREE.Vector3(p.x * 0.001, 0.03, p.y * 0.001),
+        (p) => new THREE.Vector3(p.x * 0.001, 0.031, p.y * 0.001),
       );
       const borderLine = new THREE.Line(
         new THREE.BufferGeometry().setFromPoints(borderPts),
@@ -397,17 +861,23 @@ export class SafetyTwinOverlay {
       );
       this.group.add(borderLine);
 
-      const tag = z.hazardCodes.includes("SEISMIC_TOPPLE_BED_HAZARD")
-        ? `⚠️ 震时倾覆砸床高危：${z.furnitureName}`
-        : z.hazardCodes.includes("SEISMIC_TOPPLE_EXIT_BLOCKED")
-          ? `🚨 震时倾覆堵门高危：${z.furnitureName}`
-          : `⚠️ 未锚固高柜 (高宽比 ${z.slenderness})`;
-      const badge = makeTextBadge(
+      const cleanName = z.furnitureName.replace(/（.*?）/g, "").trim() || z.furnitureName;
+      const isBed = z.hazardCodes.includes("SEISMIC_TOPPLE_BED_HAZARD");
+      const isExit = z.hazardCodes.includes("SEISMIC_TOPPLE_EXIT_BLOCKED");
+      const tag = isBed
+        ? `砸床高危 · ${cleanName} (未锚固)`
+        : isExit
+          ? `堵门高危 · ${cleanName} (未锚固)`
+          : `倾覆预警 · ${cleanName} (高宽比 ${z.slenderness})`;
+      const badge = makeVectorBadge(
+        isCritical ? "danger" : "warn",
         tag,
-        isCritical ? "rgba(153, 27, 27, 0.94)" : "rgba(146, 64, 14, 0.92)",
-        isCritical ? "#f87171" : "#fbbf24",
+        isCritical ? "rgba(127, 29, 29, 0.92)" : "rgba(120, 53, 15, 0.92)",
+        isCritical ? "rgba(248, 113, 113, 0.88)" : "rgba(251, 191, 36, 0.88)",
+        isCritical ? "#fca5a5" : "#fcd34d",
       );
-      badge.position.set(cx, Math.min(1.8, z.heightMm * 0.0006 + 0.35), cz);
+      const baseH = Math.min(1.85, z.heightMm * 0.00058 + 0.42);
+      badge.position.set(cx, this.staggerBadgeY(cx, baseH, cz), cz);
       this.group.add(badge);
     }
   }

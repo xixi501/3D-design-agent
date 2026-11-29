@@ -844,6 +844,21 @@ class SkillRegistry:
                 sliced = self._slice_snapshot(modifier, role="modifier", stage=stage)
                 if sliced:
                     instructions.append(sliced)
+            if (
+                stage == "asset"
+                and "asset-curator" in self._manifests
+                and not any(m.get("id") == "asset-curator" for m in current.modifiers)
+            ):
+                curator_manifest = self._manifests["asset-curator"]
+                if (
+                    curator_manifest.activation == "active"
+                    and curator_manifest.status == "verified"
+                ):
+                    curator = self._slice_snapshot(
+                        self.load("asset-curator"), role="curator", stage=stage
+                    )
+                    if curator:
+                        instructions.append(curator)
             if stage == "repair":
                 repair = self._slice_snapshot(current.repair, role="repair", stage=stage)
                 if repair:

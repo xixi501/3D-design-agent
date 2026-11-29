@@ -118,6 +118,11 @@ export const imageCategoryCodes = [
   "lamp",
   "art",
   "other",
+  "gamingSetup",
+  "gymEquipment",
+  "petCare",
+  "nurseryCare",
+  "laundryUtility",
 ] as const;
 export type ImageCategoryCode = (typeof imageCategoryCodes)[number];
 export type ActivityUnitType =

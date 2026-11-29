@@ -26,6 +26,7 @@ DEFAULT_MCP_URL = (
     "https://actiscape-tools-defaultgw-gu2wkyrzha.cn-southwest-2.huaweicloud-agentarts.com/mcp"
 )
 TOOL_SCENE_CHECKS = "actiscape-scene_get_scene_checks"
+TOOL_SAFETY_AUDIT = "actiscape-scene_run_safety_audit"
 TOOL_NAME = TOOL_SCENE_CHECKS  # Backwards-compatible alias
 METADATA_SECURITYKEY_URL = "http://169.254.169.254/openstack/latest/securitykey"
 
@@ -270,5 +271,39 @@ async def call_scene_checks(project_id: str, timeout: float = 45.0) -> dict:
         "request_id": res["request_id"],
         "revision": structured.get("revision") if isinstance(structured, dict) else None,
         "issues": issues if isinstance(issues, list) else [],
+        "ms": res["ms"],
+    }
+
+
+async def run_safety_and_geometry_audit(
+    project_id: str,
+    seismic_intensity: int = 7,
+    elderly_wheelchair: bool = True,
+    radar_check: bool = True,
+    timeout: float = 45.0,
+) -> dict:
+    """Call ``actiscape-scene_run_safety_audit`` through the Guiyang IAM V11 MCP gateway."""
+    res = await call_mcp_tool(
+        TOOL_SAFETY_AUDIT,
+        {
+            "path": {"id": project_id},
+            "body": {
+                "enabled": True,
+                "elderlyWheelchair": elderly_wheelchair,
+                "seismicIntensity": seismic_intensity,
+                "radarCheck": radar_check,
+            },
+        },
+        timeout=timeout,
+    )
+    if not res.get("ok"):
+        return res
+    structured = res.get("data") or {}
+    return {
+        "ok": True,
+        "request_id": res["request_id"],
+        "blockingCount": structured.get("blockingCount", 0) if isinstance(structured, dict) else 0,
+        "combinedIssues": structured.get("combinedIssues", []) if isinstance(structured, dict) else [],
+        "safetyAudit": structured.get("safetyAudit") if isinstance(structured, dict) else None,
         "ms": res["ms"],
     }

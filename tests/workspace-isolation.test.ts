@@ -102,3 +102,45 @@ test("visitor workspace isolation protects private scenes, blocks public writes,
     fs.rmSync(dir, { recursive: true, force: true });
   }
 });
+
+test("public studio allows browser workspace visitors even when ACTISCAPE_TOOL_TOKEN is set", async () => {
+  const prevTok = process.env.ACTISCAPE_TOOL_TOKEN;
+  const prevReq = process.env.ACTISCAPE_REQUIRE_UI_TOKEN;
+  process.env.ACTISCAPE_TOOL_TOKEN = "secret-admin-token";
+  delete process.env.ACTISCAPE_REQUIRE_UI_TOKEN;
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), "actiscape-pub-ws-"));
+  const { app } = await createApp({ dataDir: dir });
+  try {
+    const rawUnauth = await app.inject({ method: "GET", url: "/api/projects" });
+    assert.equal(rawUnauth.statusCode, 401);
+
+    const hVisitor = { "x-actiscape-workspace": "ws-guest001" };
+    const listRes = await app.inject({ method: "GET", url: "/api/projects", headers: hVisitor });
+    assert.equal(listRes.statusCode, 200);
+    assert.match(String(listRes.headers["set-cookie"] || ""), /actiscape_ws=ws-guest001/);
+
+    const created = await app.inject({
+      method: "POST",
+      url: "/api/projects",
+      headers: hVisitor,
+      payload: { name: "Guest Esports Room" },
+    });
+    assert.equal(created.statusCode, 201);
+    const pid = created.json().id;
+
+    // Another visitor cannot read Guest 1's private project
+    const cross = await app.inject({
+      method: "GET",
+      url: `/api/projects/${pid}`,
+      headers: { "x-actiscape-workspace": "ws-guest002" },
+    });
+    assert.equal(cross.statusCode, 403);
+  } finally {
+    await app.close();
+    fs.rmSync(dir, { recursive: true, force: true });
+    if (prevTok === undefined) delete process.env.ACTISCAPE_TOOL_TOKEN;
+    else process.env.ACTISCAPE_TOOL_TOKEN = prevTok;
+    if (prevReq === undefined) delete process.env.ACTISCAPE_REQUIRE_UI_TOKEN;
+    else process.env.ACTISCAPE_REQUIRE_UI_TOKEN = prevReq;
+  }
+});

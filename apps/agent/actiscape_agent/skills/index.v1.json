@@ -11,11 +11,18 @@
       "activation": "active"
     },
     {
+      "id": "asset-curator",
+      "version": "0.1.0",
+      "kind": "modifier",
+      "status": "verified",
+      "activation": "active"
+    },
+    {
       "id": "balcony-laundry",
       "version": "0.2.0",
       "kind": "layout",
-      "status": "conformant",
-      "activation": "reserved"
+      "status": "verified",
+      "activation": "active"
     },
     {
       "id": "bathroom-standard",
@@ -56,8 +63,8 @@
       "id": "gaming-room",
       "version": "0.2.0",
       "kind": "layout",
-      "status": "conformant",
-      "activation": "reserved"
+      "status": "verified",
+      "activation": "active"
     },
     {
       "id": "guest-bedroom",
@@ -70,8 +77,8 @@
       "id": "home-gym",
       "version": "0.2.0",
       "kind": "layout",
-      "status": "conformant",
-      "activation": "reserved"
+      "status": "verified",
+      "activation": "active"
     },
     {
       "id": "home-office",
@@ -140,22 +147,22 @@
       "id": "nursery",
       "version": "0.2.0",
       "kind": "layout",
-      "status": "conformant",
-      "activation": "reserved"
+      "status": "verified",
+      "activation": "active"
     },
     {
       "id": "office-workstation",
       "version": "0.2.0",
       "kind": "layout",
-      "status": "conformant",
-      "activation": "reserved"
+      "status": "verified",
+      "activation": "active"
     },
     {
       "id": "pet-friendly",
       "version": "0.2.0",
       "kind": "modifier",
-      "status": "conformant",
-      "activation": "reserved"
+      "status": "verified",
+      "activation": "active"
     },
     {
       "id": "photo-object-import",
@@ -175,8 +182,8 @@
       "id": "rental-makeover",
       "version": "0.2.0",
       "kind": "modifier",
-      "status": "conformant",
-      "activation": "reserved"
+      "status": "verified",
+      "activation": "active"
     },
     {
       "id": "social-reading-zone",
@@ -224,8 +231,8 @@
       "id": "utility-storage",
       "version": "0.2.0",
       "kind": "layout",
-      "status": "conformant",
-      "activation": "reserved"
+      "status": "verified",
+      "activation": "active"
     },
     {
       "id": "villa-ground-floor",
@@ -237,12 +244,16 @@
   ],
   "active": [
     "aging-friendly",
+    "asset-curator",
+    "balcony-laundry",
     "bathroom-standard",
     "dining-island",
     "entry-storage",
     "floorplan-intake",
     "floorplan-reconstruction",
+    "gaming-room",
     "guest-bedroom",
+    "home-gym",
     "home-office",
     "kids-room",
     "kitchen-line-l-u",
@@ -252,24 +263,20 @@
     "living-dining-small",
     "master-bedroom",
     "media-room",
+    "nursery",
+    "office-workstation",
+    "pet-friendly",
     "photo-object-import",
     "rectangular-living-reading",
+    "rental-makeover",
     "social-reading-zone",
     "studio-micro",
     "style-coherence",
     "tatami-multipurpose",
     "tea-room",
     "universal-spatial-base",
+    "utility-storage",
     "villa-ground-floor"
   ],
-  "reserved": [
-    "balcony-laundry",
-    "gaming-room",
-    "home-gym",
-    "nursery",
-    "office-workstation",
-    "pet-friendly",
-    "rental-makeover",
-    "utility-storage"
-  ]
+  "reserved": []
 }

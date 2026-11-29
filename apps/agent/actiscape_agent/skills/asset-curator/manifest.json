@@ -1,0 +1,77 @@
+{
+  "schemaVersion": "actiscape.skill.v1",
+  "id": "asset-curator",
+  "name": "策展型资产选品与三层补全",
+  "version": "0.1.0",
+  "kind": "modifier",
+  "status": "verified",
+  "activation": "active",
+  "summary": "指导资产 Agent 按 L1 主家具 / L2 核心设备与台面件 / L3 软装收纳氛围三层完整选品，优先匹配高精 Hero GLB 且风格一致的目录件，并对用户明确点名且目录缺失的长尾物件触发同步 3D 锻造。",
+  "appliesTo": {
+    "modes": [
+      "generate_rectangular",
+      "edit"
+    ],
+    "roomKinds": [
+      "any"
+    ],
+    "areaM2": [
+      1.0,
+      200.0
+    ],
+    "projectState": "any",
+    "requiredInputs": []
+  },
+  "notApplicable": [
+    "修改墙体承重结构或水电点位",
+    "对目录已存在高置信匹配的标准家具重复发起 3D 锻造"
+  ],
+  "capabilities": [
+    "scene.read",
+    "catalog.search",
+    "candidate.review"
+  ],
+  "judgements": [
+    "J-ASSET-02",
+    "J-COL-01",
+    "J-COL-02",
+    "J-PROP-01",
+    "J-STY-01",
+    "J-STY-02",
+    "J-STY-03",
+    "J-VER-01",
+    "J-VER-02"
+  ],
+  "composition": {
+    "maxPerTask": 1,
+    "conflictsWith": []
+  },
+  "license": {
+    "spdx": "MIT",
+    "attribution": "repository:ATTRIBUTIONS.md"
+  },
+  "validation": {
+    "structure": true,
+    "dryRun": true,
+    "realCore": true
+  },
+  "stageHints": {
+    "asset": [
+      "第 1 步",
+      "第 2 步",
+      "第 3 步",
+      "第 4 步"
+    ],
+    "layout": [
+      "第 1 步",
+      "第 3 步"
+    ],
+    "check": [
+      "怎么验证"
+    ],
+    "repair": [
+      "第 2 步",
+      "第 4 步"
+    ]
+  }
+}

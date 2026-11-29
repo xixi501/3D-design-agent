@@ -286,10 +286,19 @@ class EditTaskHandler(LayoutTaskHandler):
                     "SENSOR_BLIND_SPOT",
                 }
             ]
-            if safety_cues or safety_codes:
-                household = await recall_and_update_household_memory(
-                    text, scope_key=str(task.get("conversationId") or task.get("projectId") or "default")
-                )
+            scope_key = str(task.get("conversationId") or task.get("projectId") or "default")
+            household = await recall_and_update_household_memory(text, scope_key=scope_key)
+            mem_safety = bool(
+                household.get("elderlyWheelchair")
+                or household.get("seismicProtection")
+                or household.get("harmonyRadar")
+            )
+            solved: dict[str, Any] | None = None
+            if household:
+                gen = dict(task.get("generation") or {})
+                gen["householdMemory"] = household
+                task["generation"] = gen
+            if safety_cues or safety_codes or mem_safety or state.get("repairs", 0) >= 1:
                 solved = await solve_safe_placements(
                     state["project"]["plan"],
                     target_ids=list((state.get("scope") or {}).get("targetIds") or []),
@@ -302,16 +311,21 @@ class EditTaskHandler(LayoutTaskHandler):
                         "SENSOR_BLIND_SPOT",
                     ]
                 )
-                quote = await generate_procurement_quote(
-                    str(task.get("projectId") or ""),
-                    state["project"]["plan"],
-                    issue_codes=safety_codes,
+                quote = (
+                    await generate_procurement_quote(
+                        str(task.get("projectId") or ""),
+                        state["project"]["plan"],
+                        issue_codes=safety_codes,
+                    )
+                    if (safety_cues or safety_codes)
+                    else None
                 )
                 gen = dict(task.get("generation") or {})
                 gen["householdMemory"] = household
                 gen["sandboxSolver"] = solved
                 gen["standardCitations"] = citations
-                gen["procurementQuote"] = quote
+                if quote:
+                    gen["procurementQuote"] = quote
                 task["generation"] = gen
             proposal = await wf.roles.design(
                 task,
@@ -321,6 +335,35 @@ class EditTaskHandler(LayoutTaskHandler):
                 state.get("last_report"),
                 state.get("repairs", 0),
             )
+            # True Neuro-Symbolic Closed Loop: apply Sandbox Solver coordinates when repair/safety targets weren't moved out of conflict
+            if solved and isinstance(solved.get("recommendations"), list) and isinstance(proposal, dict):
+                recs_by_id = {
+                    str(r["id"]): r
+                    for r in solved["recommendations"]
+                    if isinstance(r, dict) and r.get("id")
+                }
+                field_mask = (state.get("scope") or {}).get("fieldPermissions") or {}
+                edits = list(proposal.get("edits") or [])
+                existing_ids = {str(e.get("id")) for e in edits if isinstance(e, dict)}
+                applied_sandbox = 0
+                if state.get("repairs", 0) >= 1 or safety_codes:
+                    for rid, rec in recs_by_id.items():
+                        allowed = set(field_mask.get(rid) or [])
+                        patch_vals = {
+                            k: rec[k]
+                            for k in ("x", "y", "rot")
+                            if k in rec and k in allowed
+                        }
+                        if not patch_vals:
+                            continue
+                        if rid not in existing_ids:
+                            edits.append({"type": "update", "id": rid, "values": patch_vals})
+                            applied_sandbox += 1
+                    if applied_sandbox > 0:
+                        proposal = {**proposal, "edits": edits, "noChange": False}
+                        gen = dict(task.get("generation") or {})
+                        gen["sandboxAppliedCount"] = applied_sandbox
+                        task["generation"] = gen
             return {"proposal": proposal}
 
     async def create_candidate(

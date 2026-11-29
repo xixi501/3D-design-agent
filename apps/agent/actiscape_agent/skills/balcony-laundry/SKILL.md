@@ -7,11 +7,11 @@ compatibility: 需要 catalog.search / scene.read / candidate.propose + candidat
   pending_adaptation。
 metadata:
   version: 0.2.0
-  status: conformant
+  status: verified
   level: structure
   owner: member3
   kind: layout
-  activation: reserved
+  activation: active
   judgement_refs: J-BAL-01,J-CIR-01,J-DOOR-01,J-CUR-01,J-VER-01,J-VER-02
 ---
 

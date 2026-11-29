@@ -770,34 +770,40 @@ def compile_hybrid_housespec(
         spec_furniture.append({"key": key, "at": [int(fx), int(fy)], "rot": rot})
         room_furniture_keys[host_idx].add(key)
 
-    # Bedroom essential completeness fallback: ensure EVERY recognized bedroom gets an appropriately sized bed!
+    # Universal 3-Layer Room Composer auto-enrichment for sparsely furnished or empty rooms!
+    from .hero_selector import enrich_spec_with_hero_assets
+    from .room_composer import (
+        compose_room_furnishings,
+        extract_room_openings_from_housespec,
+        harmonize_spec_palette,
+        infer_room_role,
+    )
+
+    style_id_fp = (style_pack or {}).get("id", "modern")
+    is_aging_fp = style_id_fp == "aging_care"
     for i, r in enumerate(mm_rooms):
-        if not _is_bedroom(r):
-            continue
-        if room_furniture_keys[i] & {"bed18", "bed15", "bed12"}:
-            continue
-        rw = r["mx2"] - r["mx1"] - 320
-        rd = r["my2"] - r["my1"] - 320
-        if max(rw, rd) < 2000 or min(rw, rd) < 1500:
-            continue
-        if rw >= 2600 and rd >= 2500:
-            bed_key, bd = "bed18", 2100
-        elif max(rw, rd) >= 2400 and min(rw, rd) >= 2000:
-            bed_key, bd = "bed15", 2000
-        else:
-            bed_key, bd = "bed12", 2000
-        cx = (r["mx1"] + r["mx2"]) // 2
-        cy = (r["my1"] + r["my2"]) // 2
-        if rd >= rw:
-            rot = 0
-            bx = cx
-            by = int(r["my1"] + 200 + bd // 2)
-        else:
-            rot = 270
-            bx = int(r["mx1"] + 200 + bd // 2)
-            by = cy
-        spec_furniture.append({"key": bed_key, "at": [bx, by], "rot": rot})
-        room_furniture_keys[i].add(bed_key)
+        rname = str(r.get("name") or "房间")
+        room_box = (float(r["mx1"]), float(r["my1"]), float(r["mx2"]), float(r["my2"]))
+        existing_in_room = [
+            f for f in spec_furniture
+            if room_box[0] - 50 <= f["at"][0] <= room_box[2] + 50
+            and room_box[1] - 50 <= f["at"][1] <= room_box[3] + 50
+        ]
+        if len(existing_in_room) <= 2:
+            room_ops = extract_room_openings_from_housespec(room_box, walls)
+            role_hint = f"{rname} {r.get('kind') or r.get('roomType') or ''}"
+            added = compose_room_furnishings(
+                room_box,
+                room_type=infer_room_role(role_hint),
+                openings=room_ops,
+                style_id=style_id_fp,
+                wall_insets=(100.0, 100.0, 100.0, 100.0),
+                existing_items=existing_in_room,
+                aging_care=is_aging_fp,
+            )
+            for item in added:
+                spec_furniture.append(item)
+                room_furniture_keys[i].add(item["key"])
 
     for w in walls:
         w.pop("_orient", None)
@@ -813,6 +819,8 @@ def compile_hybrid_housespec(
         "rooms": spec_rooms,
         "furniture": spec_furniture,
     }
+    harmonize_spec_palette(house_spec, style_id=style_id_fp)
+    enrich_spec_with_hero_assets(house_spec, style_id=style_id_fp)
     meta = {
         "scaleMmPerUnit": round((mm_per_ux + mm_per_uy) / 2.0, 3),
         "scaleMmPerUnitX": round(mm_per_ux, 3),

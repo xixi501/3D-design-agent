@@ -2259,7 +2259,7 @@ export function CD(n, e) {
 }
 export const S9 = new Map();
 export function L(n, e = 0.75, t = 0, i) {
-  const s = n + "|" + e + "|" + t + "|" + (i ? JSON.stringify(i) : "");
+  const s = n + "|" + e + "|" + t + "|" + (i ? Object.keys(i).map((k) => k + ":" + (i[k] && i[k].isTexture ? "tex:" + i[k].uuid : JSON.stringify(i[k]))).join(",") : "");
   return (
     S9.has(s) ||
       S9.set(
@@ -2960,18 +2960,34 @@ export function Ov(n, e) {
         f(o - 0.04, 0.05, 0.018));
       break;
     case "tvCabinet": {
-      (N(t, i, o - 0.08, s, 0, 0.08, 0, L(a, 0.5)), f(0.08, 0.06, 0.015));
+      const bodyH = Math.max(0.18, o - 0.11);
+      const topH = 0.028;
+      // Sleek dark walnut cabinet carcass + sintered warm travertine stone top + brushed brass plinth
+      N(t, i, bodyH, s - 0.012, 0, 0.08, -0.006, L("#5d4736", 0.55));
+      N(t, i + 0.016, topH, s + 0.012, 0, 0.08 + bodyH, 0, L("#e8e2d8", 0.32));
+      N(t, i - 0.06, 0.016, s - 0.06, 0, 0.064, 0, L("#b79862", 0.3, 0.82));
+      f(0.068, 0.08, 0.014, "#2c2a29");
+      // Vertical fluted wood slats across front doors for modern architectural texture
+      const slats = Math.max(12, Math.min(28, Math.round(i * 12)));
+      const slatMat = L("#473528", 0.62);
+      for (let k = 0; k < slats; k++) {
+        const sx = -r + 0.03 + ((i - 0.06) * (k + 0.5)) / slats;
+        N(t, 0.016, bodyH - 0.03, 0.012, sx, 0.095, l - 0.002, slatMat, !1);
+      }
+      // Subtle brass door dividers and sleek horizontal pulls
       for (let y = 1; y < 3; y++)
-        N(t, 0.005, o - 0.12, 0.005, -r + (i * y) / 3, 0.1, l, "#a8a196", !1);
-      const u = Math.min(i * 0.75, 1.65),
+        N(t, 0.004, bodyH - 0.02, 0.014, -r + (i * y) / 3, 0.09, l, L("#b79862", 0.3, 0.85), !1);
+      N(t, i - 0.08, 0.01, 0.016, 0, 0.08 + bodyH - 0.018, l + 0.004, L("#b79862", 0.3, 0.85), !1);
+      // Slim frameless OLED TV mounted cleanly on minimal dark metal stand
+      const u = Math.min(i * 0.72, 1.58),
         h = u * 0.5625;
-      N(t, u, h, 0.035, 0, o + 0.08, -l + 0.12, L("#111316", 0.25, 0.2));
+      N(t, u, h, 0.026, 0, o + 0.075, -l + 0.13, L("#141619", 0.22, 0.35));
       const p = !!j0.get(n.id),
-        d = N(t, u - 0.02, h - 0.02, 0.002, 0, o + 0.09, -l + 0.139, E7(p), !1);
+        d = N(t, u - 0.016, h - 0.016, 0.002, 0, o + 0.083, -l + 0.145, E7(p), !1);
       ((d.userData.interactive = "tv"),
         k7(t, d, p),
-        N(t, 0.3, 0.015, 0.18, 0, o, -l + 0.12, "#2a2c30"),
-        ue(t, 0.015, 0.015, 0.08, 0, o, -l + 0.12, "#2a2c30"));
+        N(t, 0.34, 0.012, 0.17, 0, o, -l + 0.13, L("#232528", 0.35, 0.7)),
+        ue(t, 0.014, 0.014, 0.075, 0, o, -l + 0.13, L("#232528", 0.35, 0.7)));
       break;
     }
     case "diningTable":

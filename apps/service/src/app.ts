@@ -45,6 +45,17 @@ const VALID_REF_VIEWS = new Set<ReferenceViewLabel>([
 
 
 const WORKSPACE_ID_RE = /^[a-zA-Z0-9_-]{4,64}$/;
+function cookieValue(req: any, name: string): string {
+  const raw = typeof req.headers?.cookie === "string" ? req.headers.cookie : "";
+  if (!raw) return "";
+  const prefix = `${name}=`;
+  const hit = raw
+    .split(";")
+    .map((part: string) => part.trim())
+    .find((part: string) => part.startsWith(prefix));
+  return hit ? decodeURIComponent(hit.slice(prefix.length)) : "";
+}
+
 function requestWorkspace(req: any): string | undefined {
   const fromHeader =
     typeof req.headers?.["x-actiscape-workspace"] === "string"
@@ -55,7 +66,8 @@ function requestWorkspace(req: any): string | undefined {
     fromQuery =
       new URL(req.url, "http://service").searchParams.get("workspace") || "";
   } catch {}
-  const clean = (fromHeader || fromQuery).trim();
+  const fromCookie = cookieValue(req, "actiscape_ws");
+  const clean = (fromHeader || fromQuery || fromCookie).trim();
   if (!clean || clean === "__admin__" || clean === "all") return undefined;
   return WORKSPACE_ID_RE.test(clean) ? clean : undefined;
 }
@@ -150,6 +162,20 @@ export async function createApp(options: {
         reply.header(
           "set-cookie",
           `actiscape_token=${token}; Path=/; HttpOnly; SameSite=Lax${isHttps ? "; Secure" : ""}`,
+        );
+      }
+      return;
+    }
+    // Public studio mode (default enabled unless ACTISCAPE_REQUIRE_UI_TOKEN=1):
+    // Browser visitors carry an isolated x-actiscape-workspace ID and are strictly sandboxed by preHandler.
+    const requireUiToken = process.env.ACTISCAPE_REQUIRE_UI_TOKEN === "1";
+    const visitorWs = !requireUiToken ? requestWorkspace(request) : undefined;
+    if (visitorWs) {
+      if (cookieValue(request, "actiscape_ws") !== visitorWs) {
+        const isHttps = request.headers["x-forwarded-proto"] === "https";
+        reply.header(
+          "set-cookie",
+          `actiscape_ws=${encodeURIComponent(visitorWs)}; Path=/; HttpOnly; SameSite=Lax${isHttps ? "; Secure" : ""}`,
         );
       }
       return;
@@ -398,18 +424,23 @@ export async function createApp(options: {
     reply.hijack();
     const stream = reply.raw;
     stream.writeHead(200, {
-      "content-type": "text/event-stream",
-      "cache-control": "no-cache",
+      "content-type": "text/event-stream; charset=utf-8",
+      "cache-control": "no-cache, no-transform",
       connection: "keep-alive",
       "x-accel-buffering": "no",
     });
+    stream.flushHeaders?.();
     stream.write(
-      `event: revision\ndata: ${JSON.stringify({ revision: project.revision })}\n\n`,
+      `:${" ".repeat(2048)}\nretry: 3000\nevent: revision\ndata: ${JSON.stringify({ revision: project.revision })}\n\n`,
     );
     const set = streams.get(id) || new Set();
     set.add(stream);
     streams.set(id, set);
-    const heartbeat = setInterval(() => stream.write(": heartbeat\n\n"), 15000);
+    const heartbeat = setInterval(() => {
+      if (!stream.writableEnded && !stream.destroyed) {
+        stream.write(": heartbeat\n\n");
+      }
+    }, 10000);
     req.raw.on("close", () => {
       clearInterval(heartbeat);
       set.delete(stream);
@@ -617,8 +648,8 @@ export async function createApp(options: {
       cacheControl: false,
       setHeaders: (res, filePath) => {
         const norm = filePath.replace(/\\/g, "/");
-        if (norm.endsWith(".html")) {
-          res.header("Cache-Control", "no-cache");
+        if (norm.endsWith(".html") || norm.endsWith(".json")) {
+          res.header("Cache-Control", "no-cache, must-revalidate");
         } else if (norm.includes("/assets/")) {
           res.header("Cache-Control", "public, max-age=31536000, immutable");
         } else if (

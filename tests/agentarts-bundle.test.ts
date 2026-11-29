@@ -50,7 +50,7 @@ test("prepare-agentarts-bundle creates a self-contained ARM64 deploy package", (
         path.join(bundle, "actiscape_agent/skills", entry.name, "manifest.json"),
       ),
     );
-  assert.equal(manifests.length, 33);
+  assert.equal(manifests.length, 34);
   const app = fs.readFileSync(path.join(bundle, "app.py"), "utf8");
   assert.match(app, /from agent import app, handler/);
   assert.match(app, /AGENT_RUN_PORT/);

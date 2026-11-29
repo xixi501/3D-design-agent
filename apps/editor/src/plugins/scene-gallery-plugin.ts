@@ -1,8 +1,10 @@
 import { api, post } from "../api.js";
 import type { Project } from "../../../../packages/scene-core/src/index.js";
+import { svgIcon, styleIconName, stripLeadingEmoji } from "../ui/icons.js";
 
 export interface SceneGalleryHostBridge {
   getProject: () => Project | undefined;
+  ensureEditableProject?: (reason?: string) => Promise<Project | undefined>;
   openProject: (project: Project) => Promise<void>;
   setViewMode: (mode: string) => void;
   notifyMessage: (msg: string) => void;
@@ -28,19 +30,20 @@ interface StylePackMeta {
 
 const GALLERY_CSS = `
 #scene-gallery-btn {
-  background: linear-gradient(135deg, #7c583c 0%, #b8613c 100%);
+  background: #18181b;
   color: #ffffff;
-  border: 1px solid rgba(251, 191, 36, 0.42);
+  border: 1px solid #18181b;
   font-weight: 600;
-  border-radius: 8px;
+  border-radius: 9px;
   padding: 5px 11px;
   cursor: pointer;
-  box-shadow: 0 2px 8px rgba(184, 97, 60, 0.22);
-  transition: transform 0.15s ease, box-shadow 0.15s ease;
+  box-shadow: 0 2px 6px rgba(24, 24, 27, 0.14);
+  transition: background 0.15s ease, transform 0.15s ease;
 }
 #scene-gallery-btn:hover {
-  transform: translateY(-1px);
-  box-shadow: 0 4px 12px rgba(184, 97, 60, 0.34);
+  background: #9a5b32;
+  border-color: #9a5b32;
+  transform: translateY(-0.5px);
 }
 #scene-gallery-btn.active {
   outline: 2px solid #f59e0b;
@@ -162,17 +165,65 @@ const GALLERY_CSS = `
 .sg-card {
   background: #ffffff;
   border: 1px solid #e4dccd;
-  border-radius: 13px;
-  padding: 14px;
+  border-radius: 14px;
+  overflow: hidden;
   display: flex;
   flex-direction: column;
   justify-content: space-between;
-  gap: 10px;
-  transition: border-color 0.15s ease, box-shadow 0.15s ease;
+  transition: border-color 0.16s ease, box-shadow 0.16s ease, transform 0.16s ease;
 }
 .sg-card:hover {
   border-color: #b8613c;
-  box-shadow: 0 8px 22px rgba(30, 39, 36, 0.08);
+  box-shadow: 0 12px 28px rgba(30, 39, 36, 0.12);
+  transform: translateY(-2px);
+}
+.sg-cover {
+  position: relative;
+  width: 100%;
+  aspect-ratio: 16 / 10;
+  background: linear-gradient(135deg, #272c33 0%, #3d4550 100%);
+  overflow: hidden;
+}
+.sg-cover img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+  transition: transform 0.32s ease;
+}
+.sg-card:hover .sg-cover img {
+  transform: scale(1.045);
+}
+.sg-cover-top {
+  position: absolute;
+  top: 8px;
+  left: 8px;
+  right: 8px;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 6px;
+  pointer-events: none;
+}
+.sg-cover-area {
+  position: absolute;
+  left: 8px;
+  bottom: 8px;
+  padding: 2px 8px;
+  border-radius: 999px;
+  background: rgba(15, 23, 42, 0.72);
+  backdrop-filter: blur(6px);
+  color: #f8fafc;
+  font-size: 10.5px;
+  font-weight: 500;
+}
+.sg-card-body {
+  padding: 12px 13px 13px;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  flex: 1;
+  gap: 10px;
 }
 .sg-badges {
   display: flex;
@@ -230,12 +281,12 @@ const GALLERY_CSS = `
 `;
 
 const FALLBACK_STYLES: StylePackMeta[] = [
-  { id: "european", label: "🏛️ 欧式古典" },
-  { id: "chinese", label: "🎋 新中式" },
-  { id: "modern", label: "✨ 现代极简" },
-  { id: "japanese", label: "🌿 日式原木" },
-  { id: "cream", label: "🧁 法式奶油" },
-  { id: "aging_care", label: "🛡️ 适老康养" },
+  { id: "european", label: "欧式古典" },
+  { id: "chinese", label: "新中式" },
+  { id: "modern", label: "现代极简" },
+  { id: "japanese", label: "日式原木" },
+  { id: "cream", label: "法式奶油" },
+  { id: "aging_care", label: "适老康养" },
 ];
 
 export function initSceneGalleryPlugin(host: SceneGalleryHostBridge) {
@@ -250,7 +301,7 @@ export function initSceneGalleryPlugin(host: SceneGalleryHostBridge) {
   const triggerBtn = document.createElement("button");
   triggerBtn.id = "scene-gallery-btn";
   triggerBtn.type = "button";
-  triggerBtn.textContent = "🏛️ 样板与多房画廊";
+  triggerBtn.innerHTML = `${svgIcon("grid", 13)}<span>样板画廊</span>`;
   triggerBtn.title = "一键体验精品单间、连通套间、单层复杂全屋及六大风格换装";
   if (barActions) {
     barActions.insertBefore(triggerBtn, barActions.firstChild);
@@ -279,19 +330,9 @@ export function initSceneGalleryPlugin(host: SceneGalleryHostBridge) {
       const rawStyles: StylePackMeta[] =
         (styleRes as any).stylePacks || (styleRes as any).styles || [];
       if (rawStyles.length) {
-        const iconMap: Record<string, string> = {
-          european: "🏛️ ",
-          chinese: "🎋 ",
-          modern: "✨ ",
-          japanese: "🌿 ",
-          cream: "🧁 ",
-          aging_care: "🛡️ ",
-        };
         styles = rawStyles.map((s) => ({
           id: s.id,
-          label: s.label.startsWith("🏛️") || s.label.startsWith("🎋")
-            ? s.label
-            : `${iconMap[s.id] || ""}${s.label}`,
+          label: stripLeadingEmoji(s.label),
         }));
       }
     } catch (err) {
@@ -300,7 +341,7 @@ export function initSceneGalleryPlugin(host: SceneGalleryHostBridge) {
   }
 
   async function applyStyleToCurrent(styleId: string, label: string) {
-    const cur = host.getProject();
+    let cur = host.getProject();
     if (!cur || !cur.plan.rooms.length) {
       host.notifyMessage("请先打开或生成一个有房间的空间，再一键套用风格主题");
       return;
@@ -309,12 +350,16 @@ export function initSceneGalleryPlugin(host: SceneGalleryHostBridge) {
     busy = true;
     render();
     try {
+      if (host.ensureEditableProject) {
+        const editable = await host.ensureEditableProject(`换装为「${label}」`);
+        if (editable) cur = editable;
+      }
       const res = await post<{ project: Project }>(
         `/projects/${cur.id}/apply-style-pack`,
         { styleId },
       );
       await host.openProject(res.project);
-      host.setViewMode("split");
+      host.setViewMode("3d");
       backdrop.hidden = true;
       triggerBtn.classList.remove("active");
       host.notifyMessage(`已将当前空间一键换装为「${label}」主题（墙地材质 + 吊顶灯槽 + 3D家具造型）`);
@@ -337,10 +382,11 @@ export function initSceneGalleryPlugin(host: SceneGalleryHostBridge) {
         `/projects/${created.id}/apply-template`,
         { templateId: tpl.id },
       );
-      await host.openProject(res.project);
-      host.setViewMode("split");
       backdrop.hidden = true;
       triggerBtn.classList.remove("active");
+      host.setViewMode("3d");
+      await host.openProject(res.project);
+      host.setViewMode("3d");
       host.notifyMessage(
         `已载入「${tpl.name}」（${tpl.roomCount} 空间 · ${res.project.plan.furniture.length} 件资产）`,
       );
@@ -355,31 +401,64 @@ export function initSceneGalleryPlugin(host: SceneGalleryHostBridge) {
   function render() {
     const cur = host.getProject();
     const hasRooms = !!cur?.plan.rooms.length;
+    const TEMPLATE_THUMB: Record<string, string> = {
+      "modern-3bhk-fullhome": "/showcase-thumbs/luxury-home.jpg?v=v9",
+      "modern-esports-studio": "/showcase-thumbs/esports.jpg?v=v9",
+      "elderly-master-suite": "/showcase-thumbs/elderly-suite.jpg?v=v9",
+      "cream-media-lounge": "/showcase-thumbs/cream-media.jpg?v=v9",
+      "chinese-zen-tearoom": "/showcase-thumbs/chinese-tea.jpg?v=v9",
+      "youth-studio-suite": "/showcase-thumbs/japanese-apt.jpg?v=v9",
+      "modern-home-gym": "/showcase-thumbs/gym.jpg?v=v9",
+      "euro-banquet-dining": "/showcase-thumbs/euro-banquet.jpg?v=v9",
+      "elderly-care-hazard": "/showcase-thumbs/elderly-hazard.jpg?v=v9",
+      "seismic-bedroom-hazard": "/showcase-thumbs/seismic-hazard.jpg?v=v9",
+      "bio-chem-teaching-lab": "/showcase-thumbs/lab-bio.jpg?v=v9",
+      "multimedia-seminar-room": "/showcase-thumbs/classroom.jpg?v=v9",
+    };
+    const TEMPLATE_ORDER = [
+      "modern-3bhk-fullhome",
+      "modern-esports-studio",
+      "elderly-master-suite",
+      "cream-media-lounge",
+      "chinese-zen-tearoom",
+      "youth-studio-suite",
+      "modern-home-gym",
+      "euro-banquet-dining",
+      "elderly-care-hazard",
+      "seismic-bedroom-hazard",
+      "bio-chem-teaching-lab",
+      "multimedia-seminar-room",
+    ];
+    const rankOf = (id: string) => {
+      const idx = TEMPLATE_ORDER.indexOf(id);
+      return idx === -1 ? 99 : idx;
+    };
     const tiers: Array<[string, string]> = [
       ["all", `全部 (${templates.length})`],
-      ["edu_lab", "教学实验样板"],
+      ["full_home", "单层复杂全屋"],
       ["single", "精品单间"],
       ["suite", "连通套间"],
-      ["full_home", "单层复杂全屋"],
-      ["safety_lab", "安全推演样板"],
+      ["safety_lab", "安全与鸿蒙推演"],
+      ["edu_lab", "教学实验样板"],
     ];
+    const sorted = [...templates].sort((a, b) => rankOf(a.id) - rankOf(b.id));
     const filtered =
       activeTier === "all"
-        ? templates
-        : templates.filter((t) => t.tier === activeTier);
+        ? sorted
+        : sorted.filter((t) => t.tier === activeTier);
 
     backdrop.innerHTML = `
       <div class="sg-modal" role="dialog" aria-label="精品样板与多房画廊">
         <div class="sg-head">
           <div>
             <div class="sg-kicker">ACTISCAPE CURATED GALLERY · MULTI-TIER SCENES</div>
-            <h2>🏛️ 精品样板与多房空间画廊</h2>
+            <h2>${svgIcon("grid", 17)}精品样板与多房空间画廊</h2>
             <p class="sg-sub">涵盖高密度精品单间、无障碍连通套间、130㎡三室两厅复杂全屋及安全推演靶场，全部经双重几何与净空门禁验收。</p>
           </div>
-          <button type="button" class="sg-close" aria-label="关闭">✕</button>
+          <button type="button" class="sg-close" aria-label="关闭">×</button>
         </div>
         <div class="sg-style-bar">
-          <strong>🎨 当前空间一键换装：</strong>
+          <strong>${svgIcon("palette")}当前空间一键换装：</strong>
           ${styles
             .map(
               (s) =>
@@ -389,7 +468,7 @@ export function initSceneGalleryPlugin(host: SceneGalleryHostBridge) {
                   hasRooms
                     ? "将当前打开项目的地面、墙面、吊顶与3D家具造型切换为此风格"
                     : "请先打开一个非空空间"
-                }">${s.label}</button>`,
+                }">${svgIcon(styleIconName(s.id), 13)}${stripLeadingEmoji(s.label)}</button>`,
             )
             .join("")}
         </div>
@@ -408,20 +487,25 @@ export function initSceneGalleryPlugin(host: SceneGalleryHostBridge) {
             .map(
               (t) => `
             <article class="sg-card">
-              <div>
-                <div class="sg-badges">
+              <div class="sg-cover">
+                ${TEMPLATE_THUMB[t.id] ? `<img src="${TEMPLATE_THUMB[t.id]}" alt="${t.name}" loading="lazy" onerror="this.remove()" />` : ""}
+                <div class="sg-cover-top">
                   <span class="sg-badge tier-${t.tier}">${t.tierLabel}</span>
-                  <span class="sg-badge">${t.styleLabel}</span>
+                  <span class="sg-badge">${svgIcon(styleIconName(t.styleId), 12)}${stripLeadingEmoji(t.styleLabel)}</span>
                 </div>
-                <h3>${t.name}</h3>
-                <p class="sg-area">${t.areaSummary}</p>
-                <ul class="sg-highlights">
-                  ${(t.highlights || []).map((h) => `<li>${h}</li>`).join("")}
-                </ul>
+                <span class="sg-cover-area">${t.areaSummary}</span>
               </div>
-              <button type="button" class="sg-open-btn" data-tpl-id="${t.id}" ${
-                busy ? "disabled" : ""
-              }>${busy ? "正在构建 3D 空间…" : "✨ 新建并打开此样板"}</button>
+              <div class="sg-card-body">
+                <div>
+                  <h3>${t.name}</h3>
+                  <ul class="sg-highlights">
+                    ${(t.highlights || []).slice(0, 3).map((h) => `<li>${h}</li>`).join("")}
+                  </ul>
+                </div>
+                <button type="button" class="sg-open-btn" data-tpl-id="${t.id}" ${
+                  busy ? "disabled" : ""
+                }>${busy ? "正在构建 3D 空间…" : `${svgIcon("sparkle", 13)}新建并打开此样板`}</button>
+              </div>
             </article>
           `,
             )

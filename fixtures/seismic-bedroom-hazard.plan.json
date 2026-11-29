@@ -120,7 +120,10 @@
       "y": 1350,
       "rot": 0,
       "placement": "floor",
-      "z": 0
+      "z": 0,
+      "opt": {
+        "heroId": "modern-bed-02"
+      }
     },
     {
       "id": "unanchored_wardrobe_bed",
@@ -178,6 +181,40 @@
         "wallAnchored": true,
         "open": false
       }
+    },
+    {
+      "id": "seismic_curtain_01",
+      "key": "curtain",
+      "type": "curtain",
+      "name": "北窗柔光亚麻窗帘",
+      "x": 2500,
+      "y": 170,
+      "z": 0,
+      "w": 1850,
+      "d": 140,
+      "h": 2550,
+      "rot": 0,
+      "color": "#ebe4d8",
+      "opt": {
+        "on": true
+      }
+    },
+    {
+      "id": "seismic_art_01",
+      "key": "wallArt",
+      "type": "wallArt",
+      "name": "西墙暖调装饰画",
+      "x": 140,
+      "y": 1650,
+      "z": 1400,
+      "w": 900,
+      "d": 45,
+      "h": 650,
+      "rot": 270,
+      "color": "#dfd4c3",
+      "opt": {
+        "heroId": "wall-art-02"
+      }
     }
   ],
   "structs": [],
@@ -189,7 +226,8 @@
       "x": 2400,
       "y": 2000,
       "floor": "walnut",
-      "wall": "latexWhite"
+      "wall": "latexWhite",
+      "mat": "softOak"
     }
   ],
   "measures": [],

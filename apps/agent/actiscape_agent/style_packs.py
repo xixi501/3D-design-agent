@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import re
 from typing import Any
 
 STYLE_PACKS: dict[str, dict[str, Any]] = {
@@ -17,9 +18,12 @@ STYLE_PACKS: dict[str, dict[str, Any]] = {
         "diningChairQuery": "扶手餐椅",
         "decorQueries": [
             {"query": "定制餐边柜", "count": 1, "rooms": ("dining_hall", "living_dining")},
-            {"query": "装饰画", "count": 1, "rooms": ("dining_hall", "living_dining", "master_bedroom", "study", "reading_lounge")},
+            {"query": "装饰画", "count": 1, "rooms": ("dining_hall", "living_dining", "master_bedroom", "guest_bedroom", "study", "reading_lounge")},
             {"query": "大型绿植", "count": 1, "rooms": ("dining_hall", "living_dining", "reading_lounge")},
             {"query": "落地灯", "count": 1, "rooms": ("living_dining", "master_bedroom", "reading_lounge", "study")},
+            {"query": "地毯", "count": 1, "rooms": ("living_dining", "dining_hall", "master_bedroom", "guest_bedroom", "study")},
+            {"query": "落地窗帘", "count": 1, "rooms": ("living_dining", "dining_hall", "master_bedroom", "guest_bedroom", "study")},
+            {"query": "花瓶", "count": 1, "rooms": ("living_dining", "dining_hall", "master_bedroom")},
         ],
         "promptGuidance": "欧式古典/轻奢风：讲求中轴对称与仪式感，选用胡桃木鎏金质感（luxury）、扶手餐椅、餐边柜、边吊灯槽与装饰画点缀，留足宽敞环绕动线。",
     },
@@ -35,9 +39,12 @@ STYLE_PACKS: dict[str, dict[str, Any]] = {
         "diningChairQuery": "扶手餐椅",
         "decorQueries": [
             {"query": "展示柜", "count": 1, "rooms": ("tea_room", "study", "living_dining", "dining_hall")},
-            {"query": "绿植", "count": 1, "rooms": ("tea_room", "living_dining", "dining_hall", "study")},
-            {"query": "装饰画", "count": 1, "rooms": ("tea_room", "living_dining", "master_bedroom", "study")},
+            {"query": "绿植", "count": 1, "rooms": ("tea_room", "living_dining", "dining_hall", "study", "master_bedroom")},
+            {"query": "装饰画", "count": 1, "rooms": ("tea_room", "living_dining", "master_bedroom", "guest_bedroom", "study")},
             {"query": "落地灯", "count": 1, "rooms": ("tea_room", "living_dining", "master_bedroom")},
+            {"query": "地毯", "count": 1, "rooms": ("tea_room", "living_dining", "master_bedroom", "study")},
+            {"query": "落地窗帘", "count": 1, "rooms": ("tea_room", "living_dining", "master_bedroom", "guest_bedroom", "study")},
+            {"query": "花瓶", "count": 1, "rooms": ("tea_room", "living_dining", "dining_hall")},
         ],
         "promptGuidance": "新中式雅致风：采用深胡桃木框与格栅铜饰（chinese），遵循主次对称与留白借景，搭配博古展示柜、茶席器物、绿植与国风挂画。",
     },
@@ -53,8 +60,13 @@ STYLE_PACKS: dict[str, dict[str, Any]] = {
         "diningChairQuery": "餐椅",
         "decorQueries": [
             {"query": "落地灯", "count": 1, "rooms": ("living_dining", "reading_lounge", "master_bedroom", "study")},
-            {"query": "装饰画", "count": 1, "rooms": ("living_dining", "dining_hall", "study")},
-            {"query": "绿植", "count": 1, "rooms": ("living_dining", "dining_hall", "study")},
+            {"query": "装饰画", "count": 1, "rooms": ("living_dining", "dining_hall", "master_bedroom", "guest_bedroom", "study")},
+            {"query": "绿植", "count": 1, "rooms": ("living_dining", "dining_hall", "master_bedroom", "study")},
+            {"query": "地毯", "count": 1, "rooms": ("living_dining", "dining_hall", "master_bedroom", "guest_bedroom", "study")},
+            {"query": "落地窗帘", "count": 1, "rooms": ("living_dining", "dining_hall", "master_bedroom", "guest_bedroom", "study")},
+            {"query": "边几", "count": 1, "rooms": ("living_dining", "reading_lounge")},
+            {"query": "书摆", "count": 1, "rooms": ("living_dining", "study", "reading_lounge")},
+            {"query": "花瓶", "count": 1, "rooms": ("living_dining", "dining_hall", "master_bedroom")},
         ],
         "promptGuidance": "现代极简风：强调干净利落的几何线条与高柜贴墙收纳，采用中性灰白与暖橡木对比（modern），保持中心开阔留白。",
     },
@@ -70,8 +82,12 @@ STYLE_PACKS: dict[str, dict[str, Any]] = {
         "diningChairQuery": "餐椅",
         "decorQueries": [
             {"query": "矮书架", "count": 1, "rooms": ("reading_lounge", "study", "multipurpose")},
-            {"query": "绿植", "count": 1, "rooms": ("living_dining", "dining_hall", "tea_room", "master_bedroom")},
+            {"query": "绿植", "count": 1, "rooms": ("living_dining", "dining_hall", "tea_room", "master_bedroom", "study")},
             {"query": "落地灯", "count": 1, "rooms": ("living_dining", "master_bedroom", "reading_lounge")},
+            {"query": "地毯", "count": 1, "rooms": ("living_dining", "master_bedroom", "guest_bedroom", "study")},
+            {"query": "落地窗帘", "count": 1, "rooms": ("living_dining", "master_bedroom", "guest_bedroom", "study")},
+            {"query": "装饰画", "count": 1, "rooms": ("living_dining", "master_bedroom", "guest_bedroom", "study")},
+            {"query": "书摆", "count": 1, "rooms": ("living_dining", "study")},
         ],
         "promptGuidance": "日式原木/侘寂风：采用低矮重心家具与温润浅原木色系（japanese），减少高大压迫感，注重自然采光与通透呼吸感。",
     },
@@ -86,9 +102,11 @@ STYLE_PACKS: dict[str, dict[str, Any]] = {
         "keywords": ("法式奶油", "奶油自然", "奶油风", "奶油", "温柔风", "侘寂奶油", "cream"),
         "diningChairQuery": "餐椅",
         "decorQueries": [
-            {"query": "纱帘", "count": 1, "rooms": ("living_dining", "master_bedroom", "media_room", "dining_hall")},
-            {"query": "圆地毯", "count": 1, "rooms": ("living_dining", "media_room", "reading_lounge")},
+            {"query": "纱帘", "count": 1, "rooms": ("living_dining", "master_bedroom", "guest_bedroom", "media_room", "dining_hall", "study")},
+            {"query": "圆地毯", "count": 1, "rooms": ("living_dining", "media_room", "reading_lounge", "master_bedroom")},
             {"query": "落地灯", "count": 1, "rooms": ("living_dining", "master_bedroom", "media_room")},
+            {"query": "装饰画", "count": 1, "rooms": ("living_dining", "master_bedroom", "guest_bedroom", "dining_hall")},
+            {"query": "花瓶", "count": 1, "rooms": ("living_dining", "dining_hall", "master_bedroom")},
         ],
         "promptGuidance": "法式奶油风：采用高圆润度羊羔绒米杏色调（cream），搭配柔纱窗帘、圆润茶几地毯与柔和漫反射灯槽。",
     },
@@ -111,16 +129,41 @@ STYLE_PACKS: dict[str, dict[str, Any]] = {
 }
 
 
-def match_style_pack(style_text: str | None, user_input: str = "") -> dict[str, Any] | None:
-    """Resolve user style description or prompt text into a structured Style Theme Pack."""
-    combined = f"{style_text or ''} {user_input or ''}".strip().lower()
-    if not combined:
+def _find_best_style_in_text(text: str) -> dict[str, Any] | None:
+    low = (text or "").strip().lower()
+    if not low:
         return None
-    # Check explicit aging/wheelchair cues first if strongly emphasized, unless explicit aesthetic style overrides
-    for pack_id in ("european", "chinese", "cream", "japanese", "aging_care", "modern"):
-        pack = STYLE_PACKS[pack_id]
-        if any(kw.lower() in combined for kw in pack["keywords"]):
-            return dict(pack)
+    best: tuple[int, int, str] | None = None  # (earliest_pos, -kw_len, pack_id)
+    for pack_id, pack in STYLE_PACKS.items():
+        for kw in pack["keywords"]:
+            kw_low = kw.lower()
+            pos = low.find(kw_low)
+            if pos >= 0:
+                cand = (pos, -len(kw_low), pack_id)
+                if best is None or cand < best:
+                    best = cand
+    return dict(STYLE_PACKS[best[2]]) if best else None
+
+
+def match_style_pack(style_text: str | None, user_input: str = "") -> dict[str, Any] | None:
+    """Resolve user style description or prompt text into a structured Style Theme Pack.
+
+    Always prioritizes explicit style keywords written in the user's own prompt body
+    (before any UI-appended '设计方向：...' suffix) by earliest occurrence & specificity.
+    """
+    if style_text and style_text.strip():
+        hit = _find_best_style_in_text(style_text)
+        if hit:
+            return hit
+    raw = (user_input or "").strip()
+    if not raw:
+        return None
+    parts = re.split(r"\n+\s*设计方向[:：]", raw, maxsplit=1)
+    primary_hit = _find_best_style_in_text(parts[0])
+    if primary_hit:
+        return primary_hit
+    if len(parts) > 1:
+        return _find_best_style_in_text(parts[1])
     return None
 
 

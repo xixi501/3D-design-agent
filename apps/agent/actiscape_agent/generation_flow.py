@@ -22,6 +22,68 @@ COLLECTIONS = (
 )
 
 
+
+_RECOMMENDED_ROOM_SPECS: dict[str, tuple[str, str, str]] = {
+    "gaming_room": ("4.0", "3.5", "现代深色电竞风"),
+    "home_gym": ("4.0", "3.2", "现代极简运动风"),
+    "office_workstation": ("3.6", "3.2", "现代高效办公风"),
+    "study": ("3.6", "3.2", "现代原木书房风"),
+    "master_bedroom": ("4.2", "3.6", "现代温馨主卧风"),
+    "guest_bedroom": ("3.6", "3.2", "现代极简次卧风"),
+    "kids_room": ("3.6", "3.2", "温馨明亮儿童房风"),
+    "nursery": ("3.6", "3.2", "柔和原木母婴风"),
+    "living_dining": ("5.2", "4.0", "现代极简客餐厅风"),
+    "kitchen": ("3.6", "2.6", "现代极简厨房风"),
+    "bathroom": ("2.8", "2.2", "干湿分离现代卫浴风"),
+    "balcony": ("3.4", "1.8", "实用现代洗衣阳台风"),
+    "utility": ("3.0", "2.4", "整洁高效储物家务风"),
+}
+
+
+def build_recommended_prompt(task_input: str, generation: dict) -> dict:
+    brief = generation.get("brief") or {}
+    raw_room = str(brief.get("roomType") or brief.get("purpose") or "").strip()
+    text = str(task_input or "")
+    room_key = raw_room
+    if room_key not in _RECOMMENDED_ROOM_SPECS:
+        if any(k in text for k in ("电竞", "游戏房", "开黑", "电脑房")):
+            room_key = "gaming_room"
+        elif any(k in text for k in ("健身", "锻炼", "瑜伽", "撸铁", "力量训练")):
+            room_key = "home_gym"
+        elif any(k in text for k in ("办公", "工位", "居家办公")):
+            room_key = "office_workstation"
+        elif any(k in text for k in ("书房", "阅读")):
+            room_key = "study"
+        elif any(k in text for k in ("母婴", "婴儿", "育儿", "宝宝")):
+            room_key = "nursery"
+        elif any(k in text for k in ("儿童", "小孩")):
+            room_key = "kids_room"
+        elif any(k in text for k in ("阳台", "洗衣")):
+            room_key = "balcony"
+        elif any(k in text for k in ("储物", "家务", "杂物")):
+            room_key = "utility"
+        elif any(k in text for k in ("客厅", "客餐厅")):
+            room_key = "living_dining"
+        elif any(k in text for k in ("厨房",)):
+            room_key = "kitchen"
+        elif any(k in text for k in ("卫浴", "卫生间", "浴室")):
+            room_key = "bathroom"
+        elif any(k in text for k in ("主卧", "卧室")):
+            room_key = "master_bedroom"
+    w_m, d_m, default_style = _RECOMMENDED_ROOM_SPECS.get(room_key, ("4.0", "3.5", "现代极简风"))
+    style_hint = str(generation.get("style") or "").strip() or default_style
+    door_wall = "南墙门居中"
+    win_wall = "北墙窗居中"
+    reply_text = f"宽{w_m}米、深{d_m}米，{door_wall}，{win_wall}，{style_hint}，自由发挥"
+    return {
+        "label": f"按推荐尺寸直接生成（{w_m}m × {d_m}m）",
+        "replyText": reply_text,
+        "roomType": room_key or "living_dining",
+        "widthM": float(w_m),
+        "depthM": float(d_m),
+    }
+
+
 class GenerationFlow:
     def __init__(self, store, client, roles):
         self.store, self.client = store, client
@@ -29,13 +91,17 @@ class GenerationFlow:
 
     async def ground(self, state, task):
         project = state["project"]
+        if is_multiroom_generation_request(task["input"]):
+            return await run_multiroom_generation(
+                store=self.store,
+                client=self.client,
+                task=task,
+                project=project,
+                roles=self.roles,
+            )
         if any(project["plan"].get(k) for k in COLLECTIONS) or project.get("roomLabelArchive"):
             raise TaskError(
                 "PROJECT_NOT_EMPTY", "文字生成仅用于空白项目，请新建项目；现有内容没有被覆盖", 409
-            )
-        if is_multiroom_generation_request(task["input"]):
-            return await run_multiroom_generation(
-                store=self.store, client=self.client, task=task, project=project
             )
         old = task.get("generation", {})
         source_hash = fingerprint(task["input"])
@@ -77,6 +143,8 @@ class GenerationFlow:
                     },
                 }
             if generation["missing"]:
+                generation["recommendedPrompt"] = build_recommended_prompt(task["input"], generation)
+                self.store.update(task["id"], generation=generation)
                 return {
                     "route": "end",
                     "final": {
@@ -171,6 +239,13 @@ class GenerationFlow:
                     preferred = next((sid for sid in room.skillIds if sid in valid_primaries), valid_primaries[0])
                     raw_sel["primarySkillId"] = preferred
                 desired_mods = list(raw_sel.get("modifierSkillIds") or [])
+                user_txt_low = str(task.get("input") or "")
+                if any(k in user_txt_low for k in ("宠物", "养猫", "养狗", "猫爬架", "猫砂", "猫咪", "狗狗")) and "pet-friendly" in valid_mods:
+                    if "pet-friendly" not in desired_mods:
+                        desired_mods.insert(0, "pet-friendly")
+                if any(k in user_txt_low for k in ("出租房", "租房", "不拆改", "退租", "轻改造")) and "rental-makeover" in valid_mods:
+                    if "rental-makeover" not in desired_mods:
+                        desired_mods.insert(0, "rental-makeover")
                 if generation.get("styleId") == "aging_care" and "aging-friendly" in valid_mods:
                     if "aging-friendly" not in desired_mods:
                         desired_mods.insert(0, "aging-friendly")

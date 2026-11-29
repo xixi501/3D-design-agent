@@ -17,6 +17,7 @@ export interface SeismicDrillStatus {
   durationSec: number;
   intensity: 6 | 7 | 8;
   pgaG: number;
+  waveAccelG: number;
   events: SeismicDrillEvent[];
 }
 
@@ -157,7 +158,7 @@ export class SeismicWaveDrillController {
           furnitureId: f.id,
           furnitureName: f.name,
           kind: "anchored_safe",
-          message: `🔩 ${f.name} 已启用 L 型防震墙锚（wallAnchored），墙体拉结约束生效`,
+          message: `${f.name} 已启用 L 型防震墙锚（wallAnchored），墙体拉结约束生效`,
         });
       }
 
@@ -321,7 +322,7 @@ export class SeismicWaveDrillController {
             furnitureId: b.f.id,
             furnitureName: b.f.name,
             kind: "rocking",
-            message: `t=${elapsedSec.toFixed(1)}s ⚠️ ${b.f.name} 高重心（0.62H）失稳开始剧烈摇摆`,
+            message: `t=${elapsedSec.toFixed(1)}s ${b.f.name} 高重心（0.62H）失稳开始剧烈摇摆`,
           });
         }
 
@@ -339,10 +340,10 @@ export class SeismicWaveDrillController {
                   : "toppled_floor";
             const msg =
               b.hazardKind === "bed"
-                ? `t=${elapsedSec.toFixed(1)}s 🚨 严重震害：${b.f.name} 倾覆直接砸中 ${b.targetName}！`
+                ? `t=${elapsedSec.toFixed(1)}s 严重震害：${b.f.name} 倾覆直接砸中 ${b.targetName}！`
                 : b.hazardKind === "exit"
-                  ? `t=${elapsedSec.toFixed(1)}s 🚨 严重震害：${b.f.name} 倾覆彻底封堵 ${b.targetName}！`
-                  : `t=${elapsedSec.toFixed(1)}s ⚠️ ${b.f.name} 未锚固发生整体翻倒！`;
+                  ? `t=${elapsedSec.toFixed(1)}s 严重震害：${b.f.name} 倾覆彻底封堵 ${b.targetName}！`
+                  : `t=${elapsedSec.toFixed(1)}s ${b.f.name} 未锚固发生整体翻倒！`;
             this.events.push({
               timeSec: Number(elapsedSec.toFixed(1)),
               furnitureId: b.f.id,
@@ -385,11 +386,11 @@ export class SeismicWaveDrillController {
       return;
     }
 
-    this.emitStatus(elapsedSec);
+    this.emitStatus(elapsedSec, Number((ax / g).toFixed(3)));
     this.rafId = requestAnimationFrame((now) => this.step(now));
   }
 
-  private emitStatus(elapsedSec: number) {
+  private emitStatus(elapsedSec: number, waveAccelG = 0) {
     if (!this.onUpdate) return;
     const pgaG =
       this.intensity >= 8 ? 0.48 : this.intensity === 7 ? 0.34 : 0.18;
@@ -400,6 +401,7 @@ export class SeismicWaveDrillController {
       durationSec: this.durationSec,
       intensity: this.intensity,
       pgaG,
+      waveAccelG,
       events: [...this.events],
     });
   }

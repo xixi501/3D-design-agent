@@ -104,7 +104,19 @@ export function compileRectangular(brief: RectangularBrief, seed: string) {
     invalid("房间类型缺失或无效", "roomType");
   const roomName = brief.roomName ?? roomType;
   if (roomName.length > 100) invalid("房间名称最多 100 字", "roomName");
-  const floorMaterial = brief.floorMaterial || "oak";
+  const defaultFloorForRoom =
+    roomType === "kitchen" || roomType === "bathroom"
+      ? "tile"
+      : roomType === "gaming_room"
+        ? "darkWood"
+        : roomType === "home_gym"
+          ? "gymRubber"
+          : roomType === "nursery"
+            ? "softOak"
+            : roomType === "balcony" || roomType === "utility"
+              ? "matteTile"
+              : "oak";
+  const floorMaterial = brief.floorMaterial || defaultFloorForRoom;
   const wallMaterial = brief.wallMaterial || "latexWhite";
   if (
     brief.name !== undefined &&

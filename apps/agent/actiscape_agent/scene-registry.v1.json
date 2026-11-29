@@ -30,6 +30,10 @@
           "count": 1
         },
         {
+          "query": "边几",
+          "count": 1
+        },
+        {
           "query": "电视柜",
           "count": 1
         },
@@ -42,7 +46,31 @@
           "count": 4
         },
         {
+          "query": "地毯",
+          "count": 1
+        },
+        {
+          "query": "落地窗帘",
+          "count": 1
+        },
+        {
           "query": "落地灯",
+          "count": 1
+        },
+        {
+          "query": "大型绿植",
+          "count": 1
+        },
+        {
+          "query": "装饰画",
+          "count": 1
+        },
+        {
+          "query": "书摆",
+          "count": 1
+        },
+        {
+          "query": "花瓶",
           "count": 1
         }
       ]
@@ -112,6 +140,22 @@
         {
           "query": "衣柜",
           "count": 1
+        },
+        {
+          "query": "地毯",
+          "count": 1
+        },
+        {
+          "query": "落地窗帘",
+          "count": 1
+        },
+        {
+          "query": "台灯",
+          "count": 1
+        },
+        {
+          "query": "装饰画",
+          "count": 1
         }
       ]
     },
@@ -142,6 +186,22 @@
         },
         {
           "query": "衣柜",
+          "count": 1
+        },
+        {
+          "query": "地毯",
+          "count": 1
+        },
+        {
+          "query": "落地窗帘",
+          "count": 1
+        },
+        {
+          "query": "台灯",
+          "count": 1
+        },
+        {
+          "query": "装饰画",
           "count": 1
         }
       ]
@@ -180,7 +240,7 @@
     {
       "id": "nursery",
       "label": "婴儿房",
-      "status": "reserved",
+      "status": "active",
       "skillRoomKind": "bedroom",
       "skillIds": [
         "nursery"
@@ -199,11 +259,31 @@
           "count": 1
         },
         {
-          "query": "五斗柜",
+          "query": "婴儿尿布护理台",
           "count": 1
         },
         {
-          "query": "单人沙发",
+          "query": "摇椅",
+          "count": 1
+        },
+        {
+          "query": "衣柜",
+          "count": 1
+        },
+        {
+          "query": "阶梯儿童玩具收纳架",
+          "count": 1
+        },
+        {
+          "query": "婴儿爬行软垫",
+          "count": 1
+        },
+        {
+          "query": "落地窗帘",
+          "count": 1
+        },
+        {
+          "query": "台灯",
           "count": 1
         }
       ]
@@ -230,11 +310,35 @@
           "count": 1
         },
         {
-          "query": "办公椅",
+          "query": "人体工学办公椅",
+          "count": 1
+        },
+        {
+          "query": "笔记本电脑",
           "count": 1
         },
         {
           "query": "书柜",
+          "count": 1
+        },
+        {
+          "query": "台灯",
+          "count": 1
+        },
+        {
+          "query": "书摆",
+          "count": 1
+        },
+        {
+          "query": "地毯",
+          "count": 1
+        },
+        {
+          "query": "落地窗帘",
+          "count": 1
+        },
+        {
+          "query": "绿植",
           "count": 1
         }
       ]
@@ -263,6 +367,18 @@
         },
         {
           "query": "冰箱",
+          "count": 1
+        },
+        {
+          "query": "吊柜",
+          "count": 1
+        },
+        {
+          "query": "油烟机",
+          "count": 1
+        },
+        {
+          "query": "咖啡机",
           "count": 1
         }
       ]
@@ -295,6 +411,18 @@
         },
         {
           "query": "淋浴房",
+          "count": 1
+        },
+        {
+          "query": "镜柜",
+          "count": 1
+        },
+        {
+          "query": "电热毛巾架",
+          "count": 1
+        },
+        {
+          "query": "门口地垫",
           "count": 1
         }
       ]
@@ -329,7 +457,7 @@
     {
       "id": "balcony",
       "label": "生活阳台",
-      "status": "reserved",
+      "status": "active",
       "skillRoomKind": "balcony",
       "skillIds": [
         "balcony-laundry"
@@ -344,11 +472,23 @@
       },
       "defaultFurniture": [
         {
-          "query": "洗衣机",
+          "query": "洗烘一体叠加套装",
           "count": 1
         },
         {
-          "query": "晾衣架",
+          "query": "阳台洗衣伴侣柜",
+          "count": 1
+        },
+        {
+          "query": "折叠落地晾衣架",
+          "count": 1
+        },
+        {
+          "query": "绿植",
+          "count": 1
+        },
+        {
+          "query": "落地窗帘",
           "count": 1
         }
       ]
@@ -356,7 +496,7 @@
     {
       "id": "utility",
       "label": "家政与储藏",
-      "status": "reserved",
+      "status": "active",
       "skillRoomKind": "utility",
       "skillIds": [
         "utility-storage"
@@ -369,7 +509,28 @@
           "storage_access"
         ]
       },
-      "defaultFurniture": []
+      "defaultFurniture": [
+        {
+          "query": "家政清洁工具高柜",
+          "count": 1
+        },
+        {
+          "query": "重型钢木储物货架",
+          "count": 1
+        },
+        {
+          "query": "洗烘一体叠加套装",
+          "count": 1
+        },
+        {
+          "query": "扫地机器人基站",
+          "count": 1
+        },
+        {
+          "query": "洞洞板收纳墙",
+          "count": 1
+        }
+      ]
     },
     {
       "id": "multipurpose",
@@ -634,6 +795,166 @@
         },
         {
           "query": "储物柜",
+          "count": 1
+        }
+      ]
+    },
+    {
+      "id": "gaming_room",
+      "label": "电竞房",
+      "status": "active",
+      "skillRoomKind": "gaming_room",
+      "skillIds": [
+        "gaming-room"
+      ],
+      "floorMaterial": "walnut",
+      "wallMaterial": "latexGrey",
+      "policy": {
+        "geometry": "rectangular_v1",
+        "checks": [
+          "desk_clearance",
+          "door_clearance"
+        ]
+      },
+      "defaultFurniture": [
+        {
+          "query": "电竞桌",
+          "count": 1
+        },
+        {
+          "query": "电竞椅",
+          "count": 1
+        },
+        {
+          "query": "双屏电脑键鼠套装",
+          "count": 1
+        },
+        {
+          "query": "侧透电竞主机箱",
+          "count": 1
+        },
+        {
+          "query": "桌面监听音箱",
+          "count": 1
+        },
+        {
+          "query": "手办玻璃展示柜",
+          "count": 1
+        },
+        {
+          "query": "洞洞板收纳墙",
+          "count": 1
+        },
+        {
+          "query": "氛围灯柱",
+          "count": 1
+        },
+        {
+          "query": "落地窗帘",
+          "count": 1
+        },
+        {
+          "query": "地毯",
+          "count": 1
+        }
+      ]
+    },
+    {
+      "id": "home_gym",
+      "label": "家庭健身房",
+      "status": "active",
+      "skillRoomKind": "gym",
+      "skillIds": [
+        "home-gym"
+      ],
+      "floorMaterial": "oak",
+      "wallMaterial": "latexWhite",
+      "policy": {
+        "geometry": "rectangular_v1",
+        "checks": [
+          "room_bounds",
+          "door_clearance"
+        ]
+      },
+      "defaultFurniture": [
+        {
+          "query": "动感单车",
+          "count": 1
+        },
+        {
+          "query": "双层哑铃架",
+          "count": 1
+        },
+        {
+          "query": "多功能卧推凳",
+          "count": 1
+        },
+        {
+          "query": "瑜伽垫",
+          "count": 1
+        },
+        {
+          "query": "穿衣镜",
+          "count": 1
+        },
+        {
+          "query": "空气净化器",
+          "count": 1
+        },
+        {
+          "query": "落地窗帘",
+          "count": 1
+        },
+        {
+          "query": "绿植",
+          "count": 1
+        }
+      ]
+    },
+    {
+      "id": "office_workstation",
+      "label": "办公工作室",
+      "status": "active",
+      "skillRoomKind": "office",
+      "skillIds": [
+        "office-workstation"
+      ],
+      "floorMaterial": "oak",
+      "wallMaterial": "latexWhite",
+      "policy": {
+        "geometry": "rectangular_v1",
+        "checks": [
+          "desk_clearance",
+          "door_clearance"
+        ]
+      },
+      "defaultFurniture": [
+        {
+          "query": "书桌",
+          "count": 2
+        },
+        {
+          "query": "人体工学办公椅",
+          "count": 2
+        },
+        {
+          "query": "单屏显示器键鼠套装",
+          "count": 2
+        },
+        {
+          "query": "书柜",
+          "count": 1
+        },
+        {
+          "query": "会议桌",
+          "count": 1
+        },
+        {
+          "query": "绿植",
+          "count": 1
+        },
+        {
+          "query": "落地窗帘",
           "count": 1
         }
       ]
@@ -973,6 +1294,76 @@
       "label": "未分类对象",
       "parent": null,
       "catalogKeys": []
+    },
+    {
+      "id": "gamingSetup",
+      "label": "电竞与电脑设备",
+      "parent": "decor",
+      "catalogKeys": [
+        "gamingDesk",
+        "dualMonitorSetup",
+        "ultrawideMonitor",
+        "desktopMonitor",
+        "pcTower",
+        "laptop",
+        "studioSpeaker",
+        "streamingMic",
+        "wallPegboard",
+        "rgbLightBar",
+        "acousticPanel",
+        "consoleDock"
+      ]
+    },
+    {
+      "id": "gymEquipment",
+      "label": "健身器械",
+      "parent": null,
+      "catalogKeys": [
+        "treadmill",
+        "bike",
+        "dumbbellRack",
+        "weightBench",
+        "kettlebellRack",
+        "pullUpStation",
+        "yogaMat"
+      ]
+    },
+    {
+      "id": "petCare",
+      "label": "宠物家居",
+      "parent": "decor",
+      "catalogKeys": [
+        "catTree",
+        "petBed",
+        "catLitterBox",
+        "petFeeder",
+        "petStorageCabinet"
+      ]
+    },
+    {
+      "id": "nurseryCare",
+      "label": "母婴家具",
+      "parent": "bed",
+      "catalogKeys": [
+        "crib",
+        "changingTable",
+        "nursingCart",
+        "babyPlayMat",
+        "toyStorageRack"
+      ]
+    },
+    {
+      "id": "laundryUtility",
+      "label": "洗烘家政",
+      "parent": "storage",
+      "catalogKeys": [
+        "washerDryerStack",
+        "laundryCabinet",
+        "dryingRack",
+        "utilityCabinet",
+        "storageShelf",
+        "robotVacuumDock"
+      ]
     }
   ]
 }

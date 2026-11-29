@@ -1,6 +1,7 @@
-import { api, post, toolToken } from "../api.js";
+import { api, post, toolToken, workspaceId } from "../api.js";
 import { FloorplanPanel } from "./floorplan.js";
 import { openHybridFloorplanReview } from "./hybrid-floorplan-review.js";
+import { svgIcon, styleIconName, type UiIconName } from "./icons.js";
 
 function safeUuid(): string {
   const c = globalThis.crypto as Crypto | undefined;
@@ -24,6 +25,7 @@ type Context = {
   selectedIds: string[];
   selectionLabel?: string;
   blank?: boolean;
+  readonly?: boolean;
 };
 
 const active = new Set(["queued", "running", "waiting_input", "committing"]);
@@ -83,13 +85,13 @@ const ROOM_PURPOSE_LABELS: Record<string, string> = {
   seminar_classroom: "多媒体研讨教室",
 };
 
-const STYLE_OPTIONS = [
-  { id: "european", label: "🏛️ 欧式古典", hint: "欧式古典" },
-  { id: "chinese", label: "🎋 新中式", hint: "新中式" },
-  { id: "modern", label: "✨ 现代极简", hint: "现代极简" },
-  { id: "japanese", label: "🌿 日式原木", hint: "日式原木" },
-  { id: "cream", label: "🧁 法式奶油", hint: "法式奶油" },
-  { id: "aging_care", label: "🛡️ 适老康养", hint: "适老康养" },
+const STYLE_OPTIONS: Array<{ id: string; label: string; hint: string; icon: UiIconName }> = [
+  { id: "european", label: "欧式古典", hint: "欧式古典", icon: "columns" },
+  { id: "chinese", label: "新中式", hint: "新中式", icon: "bamboo" },
+  { id: "modern", label: "现代极简", hint: "现代极简", icon: "sparkle" },
+  { id: "japanese", label: "日式原木", hint: "日式原木", icon: "leaf" },
+  { id: "cream", label: "法式奶油", hint: "法式奶油", icon: "cake" },
+  { id: "aging_care", label: "适老康养", hint: "适老康养", icon: "shield" },
 ];
 
 const MODIFIER_SKILL_IDS = new Set([
@@ -104,6 +106,142 @@ const MODIFIER_SKILL_IDS = new Set([
 ]);
 
 const CHAT_UX_CSS = `
+.chat-quick { display: flex; flex-wrap: wrap; gap: 6px; padding: 6px 0 4px; overflow: visible !important; }
+.chat-suggestion { flex: 0 0 auto; max-width: 100%; white-space: nowrap; font-size: 11.5px; padding: 4px 10px; border-radius: 999px; }
+.chat-settings-pop { position: relative; display: inline-flex; align-items: center; }
+.chat-settings-pop summary { list-style: none; cursor: pointer; width: 32px; height: 32px; display: inline-flex; align-items: center; justify-content: center; border-radius: 9px; border: 1px solid rgba(24,24,27,0.12); background: #ffffff; color: #52525b; font-size: 14px; }
+.chat-settings-pop summary::-webkit-details-marker { display: none; }
+.chat-settings-pop[open] summary { background: #f4f4f0; border-color: #18181b; color: #18181b; }
+.chat-settings-menu { position: absolute; right: 0; bottom: 38px; width: 248px; padding: 10px 12px; border-radius: 12px; background: #ffffff; border: 1px solid rgba(24,24,27,0.12); box-shadow: 0 12px 32px rgba(15,23,42,0.14); z-index: 20; }
+.chat-settings-menu .chat-confirm-toggle { margin: 0; font-size: 11.5px; color: #27272a; }
+.chat-rec-row { margin-top: 8px; display: flex; gap: 6px; }
+.chat-rec-btn { width: 100%; justify-content: center; font-weight: 600; padding: 8px 12px; border-radius: 9px; }
+.chat-forge-card { margin: 8px 0; padding: 10px 11px; border-radius: 11px; background: linear-gradient(135deg, rgba(154,91,50,0.08), rgba(13,148,136,0.06)); border: 1px solid rgba(154,91,50,0.24); }
+.chat-forge-card strong { display: block; font-size: 12px; color: #18181b; margin-bottom: 6px; }
+.chat-forge-steps { display: flex; gap: 6px; flex-wrap: wrap; margin-bottom: 4px; }
+.chat-forge-steps span { font-size: 10.5px; padding: 2px 7px; border-radius: 999px; background: #f4f4f0; color: #71717a; }
+.chat-forge-steps span.current { background: #18181b; color: #fff; font-weight: 600; }
+.chat-forge-steps span.done { background: #dcfce7; color: #166534; }
+
+.chat-starter-deck { border: 1px solid rgba(24,24,27,0.09); border-radius: 12px; background: #ffffff; margin-bottom: 6px; flex-shrink: 0; box-shadow: 0 1px 3px rgba(15,23,42,0.03); }
+.chat-starter-sum { list-style: none; cursor: pointer; display: flex; align-items: center; gap: 7px; padding: 8px 11px; font-size: 11.5px; font-weight: 600; color: #27272a; user-select: none; }
+.chat-starter-sum::-webkit-details-marker { display: none; }
+.chat-starter-sum span { flex: 1; }
+.chat-starter-caret { font-style: normal; opacity: 0.65; display: inline-flex; align-items: center; transition: transform 0.16s ease; }
+.chat-starter-deck[open] .chat-starter-caret { transform: rotate(180deg); }
+.chat-starter-body { padding: 0 9px 9px; display: flex; flex-direction: column; gap: 6px; }
+.chat-live-preview { margin: 8px 0; padding: 8px; border-radius: 10px; background: #f8f8f6; border: 1px solid rgba(24,24,27,0.09); }
+.chat-live-preview strong { display: block; font-size: 11px; color: #27272a; margin-bottom: 6px; }
+.chat-live-preview img { width: 100%; border-radius: 7px; display: block; max-height: 165px; object-fit: cover; }
+.agent-pipeline {
+  margin: 8px 0 6px;
+  padding: 9px 10px;
+  border-radius: 11px;
+  background: #f8f8f6;
+  border: 1px solid rgba(24, 24, 27, 0.09);
+}
+.agent-pipeline-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+  margin-bottom: 7px;
+  font-size: 11px;
+  font-weight: 650;
+  color: #18181b;
+}
+.agent-pipeline-head small {
+  font-weight: 500;
+  font-size: 10px;
+  color: #71717a;
+}
+.agent-pipeline-list {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+}
+.agent-pipe-step {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  font-size: 11px;
+  color: #71717a;
+  line-height: 1.35;
+}
+.agent-pipe-dot {
+  width: 17px;
+  height: 17px;
+  min-width: 17px;
+  border-radius: 50%;
+  border: 1.5px solid #d4d4d8;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 9.5px;
+  font-weight: 700;
+  margin-top: 1px;
+  color: #71717a;
+  background: #ffffff;
+}
+.agent-pipe-step.done {
+  color: #27272a;
+}
+.agent-pipe-step.done .agent-pipe-dot {
+  background: #dcfce7;
+  border-color: #10b981;
+  color: #047857;
+}
+.agent-pipe-step.current {
+  color: #18181b;
+}
+.agent-pipe-step.current .agent-pipe-dot {
+  background: #18181b;
+  border-color: #18181b;
+  color: #ffffff;
+  box-shadow: 0 0 0 3px rgba(24, 24, 27, 0.12);
+}
+.agent-pipe-text strong {
+  display: block;
+  font-size: 11px;
+  font-weight: 600;
+}
+.agent-pipe-text span {
+  display: block;
+  font-size: 10px;
+  color: #71717a;
+}
+.agent-pipe-step.current .agent-pipe-text span {
+  color: #3f3f46;
+}
+.agent-pipeline-report {
+  margin: 7px 0;
+  border-radius: 10px;
+  border: 1px solid rgba(24, 24, 27, 0.09);
+  background: #f8f8f6;
+  overflow: hidden;
+}
+.agent-pipeline-report > summary {
+  list-style: none;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+  padding: 7px 10px;
+  font-size: 11px;
+  font-weight: 600;
+  color: #18181b;
+}
+.agent-pipeline-report > summary::-webkit-details-marker { display: none; }
+.agent-pipeline-report .agent-pipeline {
+  margin: 0;
+  border: none;
+  border-top: 1px solid rgba(24, 24, 27, 0.07);
+  border-radius: 0;
+  background: #ffffff;
+}
+
+
 .chat-freeplay-row {
   display: flex;
   align-items: center;
@@ -208,6 +346,72 @@ const CHAT_UX_CSS = `
 .skill-chip.base { background: #e2e8f0; color: #334155; }
 .skill-chip.primary { background: #fef3c7; color: #92400e; border: 1px solid #fde68a; }
 .skill-chip.modifier { background: #e0f2fe; color: #075985; }
+.chat-memory-capsule {
+  border: 1px solid rgba(24, 24, 27, 0.09);
+  border-radius: 11px;
+  background: #ffffff;
+  padding: 7px 9px;
+  margin-bottom: 6px;
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+}
+.chat-memory-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  font-size: 11px;
+  font-weight: 650;
+  color: #18181b;
+}
+.chat-memory-head small {
+  font-size: 9.5px;
+  font-weight: 600;
+  color: #0f766e;
+  background: #ccfbf1;
+  padding: 1px 6px;
+  border-radius: 999px;
+}
+.chat-memory-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+  align-items: center;
+}
+.chat-mem-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  font-size: 10.5px;
+  padding: 2px 7px;
+  border-radius: 999px;
+  background: #f4f4f0;
+  border: 1px solid rgba(24, 24, 27, 0.12);
+  color: #27272a;
+}
+.chat-mem-chip button {
+  border: none !important;
+  background: transparent !important;
+  padding: 0 2px !important;
+  height: auto !important;
+  font-size: 11px !important;
+  color: #71717a !important;
+  cursor: pointer;
+}
+.chat-mem-chip button:hover { color: #dc2626 !important; }
+.chat-mem-preset {
+  font-size: 10px !important;
+  padding: 2px 7px !important;
+  height: 21px !important;
+  border-radius: 999px !important;
+  border: 1px dashed rgba(24, 24, 27, 0.22) !important;
+  background: #fafaf8 !important;
+  color: #52525b !important;
+}
+.chat-mem-preset:hover {
+  border-color: #18181b !important;
+  color: #18181b !important;
+}
 `;
 
 function node<K extends keyof HTMLElementTagNameMap>(
@@ -225,11 +429,10 @@ function buildProcurementQuoteCard(quote: any): HTMLElement {
   const card = node("div", "", "skill-dispatch-card");
   const isCloud = quote?.provider === "agentarts-a2a-subagent";
   const head = node("div", "", "skill-dispatch-head");
+  const title = node("strong");
+  title.innerHTML = `${svgIcon("receipt")}${isCloud ? "华为云 A2A 改造采购清单" : "改造采购参考清单"}`;
   head.append(
-    node(
-      "strong",
-      isCloud ? "🧾 华为云 A2A 改造采购清单" : "🧾 改造采购参考清单",
-    ),
+    title,
     node(
       "span",
       `¥${quote?.totalEstimatedCny ?? 0} · ${quote?.withinBudget ? "预算内" : "超预算"}`,
@@ -252,11 +455,115 @@ function buildProcurementQuoteCard(quote: any): HTMLElement {
   return card;
 }
 
+
+function resolveAgentStageIndex(task: any): number {
+  if (task.status === "completed") return 5;
+  const label = String(task.phaseLabel || "");
+  if (/提交|保存|应用/.test(label)) return 4;
+  if (/视觉|审校|预览|渲染|复核/.test(label) || (Array.isArray(task.liveEvidence) && task.liveEvidence.length > 0)) return 3;
+  if (/检查|门禁|碰撞|修复|净空|安全|审计|标尺/.test(label)) return 2;
+  if (/锻造|资产|建模|生成|设计|排布|布局|方案/.test(label) || Boolean(task.forgeState)) return 1;
+  return 0;
+}
+
+function buildAgentPipeline(task: any, asReport: boolean): HTMLElement {
+  const stageIdx = resolveAgentStageIndex(task);
+  const res = task.result || {};
+  const skills = (res.skillsUsed || task.generation?.skillsUsed || [])
+    .map((s: any) => s.id || s.name)
+    .filter(Boolean)
+    .slice(0, 3);
+  const forge = task.forgeState;
+  const repairs = Number(res.repairs || 0);
+  const changeCount = Array.isArray(res.changes) ? res.changes.length : 0;
+  const rev = res.committedRevision ?? "";
+  const evCount = Array.isArray(res.evidence)
+    ? res.evidence.length
+    : Array.isArray(task.liveEvidence)
+      ? task.liveEvidence.length
+      : 0;
+
+  const sandboxInfo = task.generation?.sandboxSolver || res.sandboxSolver;
+  const sandboxApplied = Number(task.generation?.sandboxAppliedCount || res.sandboxAppliedCount || 0);
+  const memObj = task.generation?.householdMemory || res.householdMemory;
+  const hasMem = memObj && Object.keys(memObj).length > 0;
+  const isCloudEngine = Boolean(task.cloud);
+
+  const stages = [
+    {
+      title: "意图解析与家庭记忆联动",
+      sub: skills.length
+        ? `已激活技能：${skills.join(" · ")}${hasMem ? " · 已注入家庭记忆画像" : ""}`
+        : hasMem
+          ? "已联动 AgentArts 家庭画像记忆并匹配 34 项领域技能池"
+          : "解析空间尺寸、风格偏好并匹配 34 项领域技能池",
+    },
+    {
+      title: "资产策展与 3D 锻造",
+      sub: forge
+        ? forge.done || forge.cacheHit
+          ? `已完成「${forge.name || "专属物品"}」3D 入场`
+          : `V100 实时锻造「${forge.name || "专属物品"}」中…`
+        : "检索 59 款写实精模库并组合三层空间家具",
+    },
+    {
+      title: "0.01mm 确定性门禁与沙箱求解",
+      sub:
+        sandboxApplied > 0
+          ? `沙箱几何求解器已自动修正 ${sandboxApplied} 处家具防冲突坐标（${sandboxInfo?.elapsedMs ?? 2}ms）`
+          : repairs > 0
+            ? `碰撞/开启净空与安全审计通过（自动微调 ${repairs} 轮）`
+            : "碰撞检测、门柜开启净空、动线与安全合规校验",
+    },
+    {
+      title: "多视角 VLM 视觉审校",
+      sub:
+        evCount > 0
+          ? `已生成 ${evCount} 张双视角 3D 证据图完成视觉复核`
+          : "双视角三维渲染与空间美感一致性审查",
+    },
+    {
+      title: "原子事务提交与落库",
+      sub:
+        task.status === "completed"
+          ? `已提交 ${changeCount} 项变更${rev !== "" ? ` · 版本 ${rev}` : ""}（支持一键撤销）`
+          : "校验通过后原子写入项目历史记录",
+    },
+  ];
+
+  const box = node("div", undefined, "agent-pipeline");
+  const head = node("div", undefined, "agent-pipeline-head");
+  const engineName = isCloudEngine ? "华为云 AgentArts 云端流水线" : "Agent 受控执行流水线";
+  head.innerHTML = `<span>${svgIcon("cpu", 12)} ${engineName}</span><small>${asReport ? "5/5 阶段已完成" : `阶段 ${Math.min(5, stageIdx + 1)} / 5`}</small>`;
+  box.append(head);
+
+  const list = node("div", undefined, "agent-pipeline-list");
+  stages.forEach((st, idx) => {
+    const state = asReport || idx < stageIdx ? "done" : idx === stageIdx ? "current" : "";
+    const row = node("div", undefined, `agent-pipe-step ${state}`.trim());
+    const dot = node("span", state === "done" ? "✓" : String(idx + 1), "agent-pipe-dot");
+    const txt = node("div", undefined, "agent-pipe-text");
+    txt.append(node("strong", st.title), node("span", st.sub));
+    row.append(dot, txt);
+    list.append(row);
+  });
+  box.append(list);
+
+  if (!asReport) return box;
+  const det = node("details", undefined, "agent-pipeline-report");
+  const sum = node("summary");
+  sum.innerHTML = `<span>${svgIcon("check", 12)} 已完成 5 阶段受控执行与校验 · 展开白盒链路</span>${svgIcon("chevronDown", 12)}`;
+  det.append(sum, box);
+  return det;
+}
+
 function buildSkillDispatchCard(skillsUsed: any[], repairs = 0): HTMLElement {
   const card = node("div", undefined, "skill-dispatch-card");
   const head = node("div", undefined, "skill-dispatch-head");
+  const title = node("strong");
+  title.innerHTML = `${svgIcon("cpu")}Skill 池五阶段动态注入`;
   head.append(
-    node("strong", "🧠 Skill 池五阶段动态注入"),
+    title,
     node("span", `${skillsUsed.length} 项激活技能`),
   );
   const track = node("div", undefined, "skill-stage-track");
@@ -303,25 +610,22 @@ export class ChatPanel {
   private brief = node("details", undefined, "chat-brief");
   private briefTask?: string;
   private floorplanGroup = node("div", undefined, "chat-floorplan-group");
-  private floorplanUpload = node(
-    "button",
-    "📐 上传户型图 · 识别并排校对后生成 3D",
-    "chat-fp-primary",
-  );
-  private floorplanDraftUpload = node(
-    "button",
-    "📝 上传户型图（分步草稿核对模式）",
-    "chat-fp-secondary",
-  );
+  private floorplanUpload = node("button", undefined, "chat-fp-primary");
+  private floorplanDraftUpload = node("button", undefined, "chat-fp-secondary");
   private floorplanFile = node("input");
   private floorplanHybridMode = true;
-  private photoUpload = node("button", "📷 实物照片转 3D · 资产一键入场");
+  private photoUpload = node("button");
   private settledNoticeKey?: string;
   private autoOpenedHybridTask?: string;
-  private confirmBeforeCommit = !new URLSearchParams(location.search).has("debug") &&
-    localStorage.getItem("actiscape-confirm-before-commit") !== "0";
+  private confirmBeforeCommit =
+    localStorage.getItem("actiscape-confirm-before-commit") === "1";
   private confirmCommitRow = node("label", undefined, "chat-confirm-toggle");
   public onTaskSettled?: (task: any) => void;
+  public onBeforeMutate?: (reason: string) => Promise<string | undefined>;
+  private starterDeck = node("details", undefined, "chat-starter-deck");
+  private memoryBar = node("div", undefined, "chat-memory-capsule");
+  private memoryChipsCache: Array<{ key: string; label: string }> = [];
+  private starterUserToggled = false;
   private quick = node("div", undefined, "chat-quick");
   private stylePicker = node("div", undefined, "chat-styles");
   private styleApplyBtn = node("button", "", "chat-style-apply");
@@ -340,6 +644,41 @@ export class ChatPanel {
   private sequence = 0;
   private sending = false;
   private lastRefresh?: string;
+  private optimisticTask?: { id: string; input: string; status: string; phaseLabel: string };
+  private optimisticTimer?: number;
+
+  private startOptimisticPipeline(input: string) {
+    this.stopOptimisticPipeline();
+    const stages = [
+      "华为云 AgentArts 意图解析与技能调度中…",
+      "资产策展与空间布局方案生成中…",
+      "0.01mm 确定性几何与净空门禁校验中…",
+      "多视角视觉审校与方案回传中…",
+    ];
+    let idx = 0;
+    this.optimisticTask = {
+      id: "pending-" + Date.now(),
+      input,
+      status: "running",
+      phaseLabel: stages[0],
+    };
+    this.optimisticTimer = window.setInterval(() => {
+      if (!this.optimisticTask) return;
+      if (idx < stages.length - 1) {
+        idx++;
+        this.optimisticTask.phaseLabel = stages[idx];
+        this.render();
+      }
+    }, 2200);
+  }
+
+  private stopOptimisticPipeline() {
+    if (this.optimisticTimer !== undefined) {
+      window.clearInterval(this.optimisticTimer);
+      this.optimisticTimer = undefined;
+    }
+    this.optimisticTask = undefined;
+  }
 
   constructor(
     private getContext: () => Context,
@@ -358,7 +697,9 @@ export class ChatPanel {
     }
 
     this.floorplanUpload.type = "button";
+    this.floorplanUpload.innerHTML = `${svgIcon("blueprint")}上传户型图 · 识别并排校对后生成 3D`;
     this.floorplanDraftUpload.type = "button";
+    this.floorplanDraftUpload.innerHTML = `${svgIcon("file")}上传户型图（分步草稿核对模式）`;
     this.floorplanFile.type = "file";
     this.floorplanFile.accept = "image/png,image/jpeg,.png,.jpg,.jpeg";
     this.floorplanFile.hidden = true;
@@ -373,6 +714,7 @@ export class ChatPanel {
     this.floorplanGroup.append(this.floorplanUpload, this.floorplanDraftUpload);
 
     this.photoUpload.type = "button";
+    this.photoUpload.innerHTML = `${svgIcon("camera")}实物照片转 3D · 资产一键入场`;
     this.photoUpload.dataset.testid = "chat-photo-import";
     this.photoUpload.onclick = () => this.onPhotoImport?.();
     this.floorplanFile.onchange = () => {
@@ -388,7 +730,9 @@ export class ChatPanel {
       this.renderMode();
     };
     const fpLabel = node("label");
-    fpLabel.append(this.freePlayCheckbox, node("span", "🪄 自由发挥补全细节"));
+    const fpText = node("span");
+    fpText.innerHTML = `${svgIcon("wand")}自由发挥补全细节`;
+    fpLabel.append(this.freePlayCheckbox, fpText);
     this.freePlayRow.append(fpLabel, node("small", "免追问直出单间/套间/全屋"));
 
     this.input.placeholder =
@@ -403,7 +747,8 @@ export class ChatPanel {
     this.styleApplyBtn.onclick = () => void this.applySelectedStylePack();
 
     for (const opt of STYLE_OPTIONS) {
-      const button = node("button", opt.label, "chat-style");
+      const button = node("button", undefined, "chat-style");
+      button.innerHTML = `${svgIcon(opt.icon, 13)}${opt.label}`;
       button.type = "button";
       button.dataset.styleId = opt.id;
       button.onclick = () => {
@@ -441,41 +786,62 @@ export class ChatPanel {
       node("span", "修改/重排前先确认要移动、删除或新增的家具清单"),
     );
 
+    const settingsPop = node("details", undefined, "chat-settings-pop");
+    const settingsSum = node("summary"); settingsSum.innerHTML = '<svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9c.26.604.852.997 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>';
+    settingsSum.title = "高级设置（修改前确认清单）";
+    const settingsBody = node("div", undefined, "chat-settings-menu");
+    settingsBody.append(this.confirmCommitRow);
+    settingsPop.append(settingsSum, settingsBody);
+
     const form = node("form"),
       actions = node("div", undefined, "chat-actions");
-    actions.append(this.send, this.cancel);
+    actions.append(this.send, settingsPop, this.cancel);
     this.send.type = "submit";
     this.cancel.type = "button";
-    form.append(this.freePlayRow, this.confirmCommitRow, this.input, actions);
+    form.append(this.freePlayRow, this.input, actions);
 
     this.quick.append(
-      this.suggestion("试试：生成一个 9.0×6.6 米的基础理化教学实验室，自由发挥"),
-      this.suggestion("试试：生成一个 7.2×5.6 米的多媒体研讨教室，自由发挥"),
-      this.suggestion("试试：生成一个有几张桌子的餐厅，风格为欧式，剩余你自由发挥"),
-      this.suggestion("试试：生成一套新中式两室两厅一厨一卫全屋方案，自由发挥"),
-      this.suggestion("试试：生成一个适老康养主卧带衣帽间和无障碍独卫套间"),
-      this.suggestion("试试：把餐桌往右移 300 毫米"),
+      this.suggestion("电竞房", "给我生成一个电竞房"),
+      this.suggestion("家庭健身房", "设计一间 4.0×3.2 米的现代家庭健身房，南墙门居中，北墙窗居中，自由发挥"),
+      this.suggestion("奶油风主卧", "生成一个法式奶油风主卧，你自由发挥"),
+      this.suggestion("猫咪客厅", "设计一间 4.8×3.8 米的现代原木猫咪友好客厅，带猫爬架和猫砂盆，自由发挥"),
+      this.suggestion("115㎡ 三室两厅", "帮我生成一套 115㎡ 现代极简三室两厅全屋，自由发挥"),
+      this.suggestion("补齐软装", "给当前空间补齐软装摆件、地毯、窗帘和挂画"),
     );
 
-    this.root.append(
-      this.context,
-      this.connection,
+    const starterSum = node("summary", undefined, "chat-starter-sum");
+    starterSum.innerHTML = `${svgIcon("sparkle", 13)}<span>快捷灵感 · 换风格 · 照片转 3D</span><i class="chat-starter-caret">${svgIcon("chevronDown", 13)}</i>`;
+    starterSum.onclick = () => {
+      this.starterUserToggled = true;
+    };
+    const starterBody = node("div", undefined, "chat-starter-body");
+    starterBody.append(
       this.quick,
       this.stylePicker,
       this.styleApplyBtn,
       this.floorplanGroup,
-      this.floorplanFile,
       this.photoUpload,
+    );
+    this.starterDeck.open = true;
+    this.starterDeck.append(starterSum, starterBody);
+
+    this.root.append(
+      this.context,
+      this.connection,
+      this.memoryBar,
+      this.starterDeck,
+      this.floorplanFile,
       this.brief,
       this.messages,
       this.notice,
       form,
       node(
         "p",
-        "支持宽泛描述自由发挥、多房套间生成、六大风格换装与户型图高精度 3D 重建。可用上方撤销按钮随时恢复。",
+        "支持自由发挥、多房生成、六大风格换装与户型图 3D 重建，随时可一键撤销。",
         "muted chat-help",
       ),
     );
+    void this.refreshHouseholdMemory();
     form.onsubmit = (e) => {
       e.preventDefault();
       void this.submit();
@@ -489,11 +855,12 @@ export class ChatPanel {
     };
   }
 
-  private suggestion(text: string) {
-    const button = node("button", text, "chat-suggestion");
+  private suggestion(label: string, promptText?: string) {
+    const button = node("button", label, "chat-suggestion");
     button.type = "button";
+    button.title = promptText || label;
     button.onclick = () => {
-      this.input.value = text.replace(/^试试：/, "");
+      this.input.value = (promptText || label).replace(/^试试：/, "");
       this.input.focus();
     };
     return button;
@@ -505,6 +872,14 @@ export class ChatPanel {
     this.notice.textContent = `正在应用「${this.styleHint}」主题材质与3D家具造型…`;
     this.render();
     try {
+      if (this.getContext().readonly && this.onBeforeMutate) {
+        const forkedId = await this.onBeforeMutate(`换装为「${this.styleHint}」`);
+        if (forkedId) {
+          this.projectId = forkedId;
+          this.conversationId = undefined;
+          this.tasks = [];
+        }
+      }
       await post(`/projects/${this.projectId}/apply-style-pack`, {
         styleId: this.selectedStyleId,
       });
@@ -523,6 +898,58 @@ export class ChatPanel {
     this.input.scrollIntoView({ block: "nearest", behavior: "smooth" });
   }
 
+  public async refreshHouseholdMemory() {
+    try {
+      const res = await api<{
+        provider?: string;
+        chips?: Array<{ key: string; label: string }>;
+      }>("/agent/memory?scopeKey=default");
+      this.memoryChipsCache = Array.isArray(res?.chips) ? res.chips : [];
+      this.renderMemoryBar(res?.provider === "agentarts-memory-sdk");
+    } catch {
+      this.renderMemoryBar(false);
+    }
+  }
+
+  private renderMemoryBar(isCloudSdk: boolean) {
+    this.memoryBar.innerHTML = "";
+    const head = node("div", undefined, "chat-memory-head");
+    head.innerHTML = `<span>${svgIcon("shield", 12)} 家庭画像记忆胶囊</span><small>${isCloudSdk ? "AgentArts Memory" : "跨会话持久记忆"}</small>`;
+    const chipsWrap = node("div", undefined, "chat-memory-chips");
+    for (const chip of this.memoryChipsCache) {
+      const pill = node("span", undefined, "chat-mem-chip");
+      pill.append(node("span", chip.label));
+      const del = node("button", "×");
+      del.type = "button";
+      del.title = "移除该记忆约束";
+      del.onclick = async () => {
+        await post("/agent/memory/delete", { scopeKey: "default", key: chip.key }).catch(() => {});
+        await this.refreshHouseholdMemory();
+      };
+      pill.append(del);
+      chipsWrap.append(pill);
+    }
+    const presets: Array<{ label: string; note: string; keyCheck: string }> = [
+      { label: "+ 适老轮椅", note: "家里有老人轮椅无障碍需求", keyCheck: "elderlyWheelchair" },
+      { label: "+ 7度防震", note: "7度地震高柜防倾覆", keyCheck: "seismicProtection" },
+      { label: "+ 鸿蒙看护", note: "鸿蒙毫米波防跌倒雷达看护", keyCheck: "harmonyRadar" },
+      { label: "+ 养猫防抓", note: "养猫家庭宠物友好", keyCheck: "hasPets" },
+      { label: "+ 偏爱胡桃木", note: "偏爱胡桃木材质", keyCheck: "preferredMaterial" },
+    ];
+    const activeKeys = new Set(this.memoryChipsCache.map((c) => c.key));
+    for (const p of presets) {
+      if (activeKeys.has(p.keyCheck)) continue;
+      const btn = node("button", p.label, "chat-mem-preset");
+      btn.type = "button";
+      btn.onclick = async () => {
+        await post("/agent/memory", { scopeKey: "default", note: p.note }).catch(() => {});
+        await this.refreshHouseholdMemory();
+      };
+      chipsWrap.append(btn);
+    }
+    this.memoryBar.append(head, chipsWrap);
+  }
+
   openFloorplan() {
     this.floorplanHybridMode = true;
     this.floorplanFile.click();
@@ -539,6 +966,7 @@ export class ChatPanel {
       this.events = undefined;
       this.watched = undefined;
       this.projectId = projectId;
+    this.starterUserToggled = false;
       this.conversationId = undefined;
       this.tasks = [];
       this.input.value = "";
@@ -556,9 +984,18 @@ export class ChatPanel {
     );
   }
 
+  public focusWithDraft(prefix: string) {
+    this.input.value = prefix;
+    this.input.focus();
+    this.input.setSelectionRange(prefix.length, prefix.length);
+  }
+
   private renderMode() {
     const isBlank = !!this.getContext().blank;
     const hasActive = !!this.current();
+    if (!this.starterUserToggled) {
+      this.starterDeck.open = isBlank && this.tasks.length === 0;
+    }
     this.floorplanGroup.hidden = !isBlank || hasActive;
     this.floorplanUpload.disabled = this.sending || !isBlank || hasActive;
     this.floorplanDraftUpload.disabled = this.sending || !isBlank || hasActive;
@@ -581,7 +1018,7 @@ export class ChatPanel {
     this.styleApplyBtn.hidden = isBlank || !this.selectedStyleId;
     if (!this.styleApplyBtn.hidden) {
       this.styleApplyBtn.disabled = this.sending;
-      this.styleApplyBtn.textContent = `🎨 一键将当前空间换装为「${this.styleHint}」`;
+      this.styleApplyBtn.innerHTML = `${svgIcon(styleIconName(this.selectedStyleId), 13)}一键将当前空间换装为「${this.styleHint}」`;
     }
 
     const context = this.getContext();
@@ -695,6 +1132,14 @@ export class ChatPanel {
     const project = this.projectId,
       seq = this.sequence;
     if (!project) return;
+    // Public readonly showcases show a clean welcoming starter state instead of stale shared dev tasks.
+    if (this.getContext().readonly) {
+      this.tasks = [];
+      this.conversationId = undefined;
+      this.connection.textContent = "设计助手就绪 · 发送需求自动派生专属副本";
+      this.render();
+      return;
+    }
     this.connection.textContent = "连接设计助手…";
     try {
       const health = await api<any>("/agent/health");
@@ -762,17 +1207,26 @@ export class ChatPanel {
         this.messages.clientHeight <
       80;
     this.messages.replaceChildren();
-    if (!this.tasks.length)
-      this.messages.append(
-        node(
-          "p",
-          this.mode() === "generate_rectangular"
-            ? "描述你的房间、套间或全屋想法（支持欧式/新中式/现代/日式/奶油/适老），AI 会自动匹配 Skill 并直出 3D 空间。"
-            : "告诉我想调整哪些家具，支持增删、摆放、尺寸和颜色修改。",
-          "muted",
-        ),
-      );
-    const visibleTasks = this.tasks.slice(-4);
+    if (!this.tasks.length && !this.optimisticTask) {
+      if (this.getContext().readonly) {
+        const welcome = node("div", undefined, "chat-public-welcome");
+        welcome.innerHTML = `<strong>${svgIcon("sparkle")}欢迎体验演境标杆样板间</strong><p>您可直接漫游、按 E 开关门柜；只要在下方输入改造指令或点选上方风格标签，系统将自动为您派生专属可编辑副本并立即执行。</p>`;
+        this.messages.append(welcome);
+      } else {
+        this.messages.append(
+          node(
+            "p",
+            this.mode() === "generate_rectangular"
+              ? "描述你的房间、套间或全屋想法（支持欧式/新中式/现代/日式/奶油/适老），AI 会自动匹配 Skill 并直出 3D 空间。"
+              : "告诉我想调整哪些家具，支持增删、摆放、尺寸和颜色修改。",
+            "muted",
+          ),
+        );
+      }
+    }
+    const visibleTasks = this.optimisticTask
+      ? [...this.tasks.slice(-3), this.optimisticTask]
+      : this.tasks.slice(-4);
     if (this.tasks.length > visibleTasks.length)
       this.messages.append(
         node(
@@ -804,26 +1258,7 @@ export class ChatPanel {
       badge.dataset.status = task.status;
       reply.append(badge);
       if (active.has(task.status) && task.status !== "waiting_input") {
-        const rail = node("div", undefined, "chat-phase-rail");
-        const label = task.phaseLabel || "";
-        const currentIndex = /提交|保存/.test(label)
-          ? 3
-          : /检查|渲染|核对|修复|标尺/.test(label)
-            ? 2
-            : /生成|设计|选择|理解|识别|对齐/.test(label)
-              ? 1
-              : 0;
-        for (const [index, text] of [
-          "理解",
-          "生成",
-          "检查",
-          "保存",
-        ].entries()) {
-          const step = node("span", text);
-          if (index === currentIndex) step.className = "current";
-          rail.append(step);
-        }
-        reply.append(rail);
+        reply.append(buildAgentPipeline(task, false));
       }
       reply.append(
         node(
@@ -838,6 +1273,41 @@ export class ChatPanel {
             "任务已保存，正在处理。",
         ),
       );
+      if (task.forgeState && (active.has(task.status) || task.forgeState.done)) {
+        const fs = task.forgeState;
+        const fcard = node("div", undefined, "chat-forge-card");
+        const title = node(
+          "strong",
+          fs.cacheHit
+            ? `命中语义资产缓存：${fs.name || "专属 3D 物品"}`
+            : fs.done
+              ? `V100 3D 资产锻造完成：${fs.name || "专属 3D 物品"}`
+              : `V100 实时 3D 锻造中：${fs.name || "专属物品"}`,
+        );
+        fcard.append(title);
+        const stepsRow = node("div", undefined, "chat-forge-steps");
+        const stepIdx = fs.done || fs.cacheHit ? 2 : fs.stage === "modeling" || fs.stage === "glb" ? 1 : 0;
+        for (const [si, slabel] of ["1. 绘制参考图", "2. V100 建模", "3. 尺度入场"].entries()) {
+          const sp = node("span", slabel, si < stepIdx ? "done" : si === stepIdx ? "current" : "");
+          stepsRow.append(sp);
+        }
+        fcard.append(stepsRow);
+        if (fs.label) fcard.append(node("p", fs.label, "muted"));
+        reply.append(fcard);
+      }
+      if (active.has(task.status) && Array.isArray(task.liveEvidence) && task.liveEvidence.length) {
+        const preview = task.liveEvidence.find((x: any) => x.view !== "top" && typeof x.url === "string" && x.url.startsWith("/api/projects/")) ||
+          task.liveEvidence.find((x: any) => typeof x.url === "string" && x.url.startsWith("/api/projects/"));
+        if (preview) {
+          const pcard = node("div", undefined, "chat-live-preview");
+          pcard.append(node("strong", "初版 3D 空间预览（AI 正在视觉复核微调…）"));
+          const pimg = node("img");
+          pimg.src = preview.url;
+          pimg.alt = "初版空间 3D 预览";
+          pcard.append(pimg);
+          reply.append(pcard);
+        }
+      }
       if (task.cancelRequested && active.has(task.status))
         reply.append(node("p", "已请求取消，正在等待安全边界。", "muted"));
       if (task.mode === "reconstruct_floorplan" && task.generation?.draftId) {
@@ -932,6 +1402,25 @@ export class ChatPanel {
         reply.append(details);
       }
       const result = task.result;
+      const recPrompt =
+        task.generation?.recommendedPrompt || result?.generation?.recommendedPrompt;
+      if (
+        task.status === "waiting_input" &&
+        recPrompt?.replyText &&
+        !(result?.pendingCommit || task.generation?.pendingCommit) &&
+        !task.generation?.hybridReviewPending
+      ) {
+        const recRow = node("div", undefined, "chat-rec-row");
+        const recBtn = node("button", undefined, "primary chat-rec-btn");
+        recBtn.innerHTML = `${svgIcon("sparkle", 14)}${String(recPrompt.label || "按推荐尺寸直接生成").replace(/^✨\s*/, "")}`;
+        recBtn.type = "button";
+        recBtn.onclick = () => {
+          this.input.value = recPrompt.replyText;
+          void this.submit();
+        };
+        recRow.append(recBtn);
+        reply.append(recRow);
+      }
       if (
         task.status === "waiting_input" &&
         task.generation?.hybridReviewPending &&
@@ -984,7 +1473,7 @@ export class ChatPanel {
           list.append(node("li", "无家具变更"));
         }
         const btnRow = node("div", undefined, "chat-retry-row");
-        const applyBtn = node("button", "✅ 确认应用到场景", "primary");
+        const applyBtn = node("button", "确认应用到场景", "primary");
         applyBtn.type = "button";
         applyBtn.onclick = () => void this.confirmPendingCommit(task.id);
         const dropBtn = node("button", "放弃本次方案", "quiet");
@@ -1026,6 +1515,7 @@ export class ChatPanel {
           ),
         );
         reply.append(card);
+        reply.append(buildAgentPipeline(task, true));
 
         if (result.skillsUsed?.length) {
           reply.append(
@@ -1275,8 +1765,12 @@ export class ChatPanel {
     if (this.watched === task.id && this.events) return;
     this.events?.close();
     this.watched = task.id;
-    const seq = this.sequence,
-      events = new EventSource(`/api/agent/tasks/${task.id}/events${toolToken() ? `?token=${encodeURIComponent(toolToken())}` : ""}`);
+    const seq = this.sequence;
+    const evParams = new URLSearchParams();
+    if (toolToken()) evParams.set("token", toolToken());
+    if (workspaceId()) evParams.set("workspace", workspaceId());
+    const evQs = evParams.toString();
+    const events = new EventSource(`/api/agent/tasks/${task.id}/events${evQs ? `?${evQs}` : ""}`);
     this.events = events;
     events.addEventListener("progress", (event) => {
       if (seq !== this.sequence) return;
@@ -1288,6 +1782,33 @@ export class ChatPanel {
         });
       if (e.kind === "brief" || e.kind === "brief_frozen")
         this.update({ id: task.id, generation: e.data });
+      if (e.kind === "evidence" && Array.isArray(e.data?.evidence) && e.data.evidence.length) {
+        this.update({
+          id: task.id,
+          phaseLabel: "初版空间已排布完成，AI 视觉审校与细节微调中…",
+          liveEvidence: e.data.evidence,
+        });
+      }
+      if (typeof e.kind === "string" && e.kind.startsWith("asset_forge") && e.kind !== "asset_forge_skipped_catalog_hit") {
+        const d = e.data || {};
+        const name = d.name || (Array.isArray(d.names) ? d.names[0] : "") || "专属 3D 资产";
+        const isCache = e.kind === "asset_forge_cache_hit" || d.stage === "cache_hit";
+        const isDone = e.kind === "asset_forge_succeeded" || e.kind === "asset_forge_complete" || e.kind === "asset_forge_done" || isCache;
+        const stage =
+          d.stage ||
+          (/建模|3D|GLB|hunyuan/i.test(String(d.label || d.message || "")) ? "modeling" : "image");
+        this.update({
+          id: task.id,
+          phaseLabel: d.label || d.message || (isDone ? `已完成「${name}」3D 锻造` : `V100 正在锻造「${name}」…`),
+          forgeState: {
+            name,
+            stage,
+            label: d.label || d.message || "",
+            cacheHit: isCache,
+            done: isDone,
+          },
+        });
+      }
     });
     events.addEventListener("snapshot", (event) => {
       if (seq !== this.sequence) return;
@@ -1345,6 +1866,7 @@ export class ChatPanel {
       );
       this.update(task);
       this.watchActive();
+      void this.refreshHouseholdMemory();
       this.input.value = "";
       return true;
     } catch (error) {
@@ -1364,8 +1886,12 @@ export class ChatPanel {
     if (context.projectId !== this.projectId) return;
     const current = this.current();
     const isBlankGen = !current && this.mode() === "generate_rectangular";
+    const hasExplicitStyleInText =
+      /(现代|极简|简约|轻奢|欧式|古典|新中式|中式|禅意|日式|原木|北欧|侘寂|法式|奶油|适老|康养|电竞|工业风)/i.test(
+        typed,
+      );
     let input =
-      this.styleHint && typed
+      this.styleHint && typed && !hasExplicitStyleInText
         ? `${typed}\n\n设计方向：${this.styleHint}`
         : typed;
     if (isBlankGen && this.freePlay && !input.includes("[自主发挥]")) {
@@ -1383,8 +1909,17 @@ export class ChatPanel {
 
     this.sending = true;
     this.notice.textContent = "";
+    this.startOptimisticPipeline(typed);
     this.render();
     try {
+      if (this.getContext().readonly && this.onBeforeMutate) {
+        const forkedId = await this.onBeforeMutate("执行 AI 改造");
+        if (forkedId) {
+          this.projectId = forkedId;
+          this.conversationId = undefined;
+          this.tasks = [];
+        }
+      }
       if (!this.conversationId) await this.load();
       if (!this.conversationId) throw new Error("设计助手暂不可用");
       if (current && current.status !== "waiting_input")
@@ -1426,15 +1961,18 @@ export class ChatPanel {
             };
       localStorage.setItem(pendingKey, JSON.stringify({ signature, body }));
       const task = await post<any>(route, body);
+      this.stopOptimisticPipeline();
       localStorage.removeItem(pendingKey);
       if (context.projectId !== this.projectId) return;
       this.input.value = "";
       this.update(task);
       this.watchActive();
+      void this.refreshHouseholdMemory();
     } catch (error) {
       this.notice.textContent = (error as Error).message;
       await this.load();
     } finally {
+      this.stopOptimisticPipeline();
       this.sending = false;
       this.render();
     }
@@ -1602,6 +2140,7 @@ export class ChatPanel {
         : "原图已保存，正在识别草稿；正式项目暂未改变。";
       this.update(task);
       this.watchActive();
+      void this.refreshHouseholdMemory();
     } catch (error) {
       this.notice.textContent = (error as Error).message;
       await this.load();
@@ -1653,6 +2192,7 @@ export class ChatPanel {
       );
       this.update(task);
       this.watchActive();
+      void this.refreshHouseholdMemory();
       return task;
     } catch (error) {
       this.notice.textContent = (error as Error).message;

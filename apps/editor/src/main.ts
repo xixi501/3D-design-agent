@@ -12,6 +12,7 @@ import {
   type AssetRecord,
   type Plan,
   allDoorCabinetCommands,
+  applyCommands,
   isSurfaceHost,
   isOpenableFurniture,
   isTogglableFurniture,
@@ -32,55 +33,114 @@ import * as THREE from "three";
 import { GLTFExporter } from "three/examples/jsm/exporters/GLTFExporter.js";
 import { initSafetyTwinPlugin } from "./plugins/safety-twin-plugin.js";
 import { initSceneGalleryPlugin } from "./plugins/scene-gallery-plugin.js";
+import { svgIcon } from "./ui/icons.js";
+import { exportPlanToDxf } from "./export-dxf.js";
+import { heroVariantsFor, preloadHeroManifest, hasHeroAsset, heroPreviewUrlFor } from "./modeling/hero-assets.js";
 const root = document.querySelector("#app")!;
 root.innerHTML = `<header class="app-bar">
-  <div class="brand-block">
-    <span class="brand-mark" aria-hidden="true"><svg viewBox="0 0 40 40"><path d="M6 8h17v5H11v19h18v-9h5v14H6z"/><path d="M23 4h11v11h-5V9h-6z"/><path d="M18 18h10v4H18z"/></svg></span>
-    <div><b>演境</b><small>ACTISCAPE · AI STUDIO</small></div>
-  </div>
-  <div class="project-block">
-    <span class="eyebrow">当前空间</span>
-    <input id="project-name" aria-label="项目名称">
-    <span id="save-state" role="status">连接项目服务…</span>
+  <div class="brand-project-island">
+    <button id="toggle-left-rail" class="rail-toggle-btn" type="button" title="收起或展开左侧 AI 设计浮岛">${svgIcon("panelLeft", 15)}</button>
+    <div class="brand-block">
+      <span class="brand-mark" aria-hidden="true"><svg viewBox="0 0 40 40"><path d="M6 8h17v5H11v19h18v-9h5v14H6z"/><path d="M23 4h11v11h-5V9h-6z"/><path d="M18 18h10v4H18z"/></svg></span>
+      <div><b>演境</b><small>ACTISCAPE · AI STUDIO</small></div>
+    </div>
+    <div class="project-block">
+      <span class="eyebrow">当前空间</span>
+      <input id="project-name" aria-label="项目名称">
+      <button id="readonly-pill" class="readonly-pill" type="button" hidden title="编辑或发送 AI 指令时将自动创建可编辑副本，点此也可立即创建"></button>
+      <span id="save-state" role="status">连接项目服务…</span>
+    </div>
   </div>
   <div class="bar-actions">
     <button id="new-project" class="quiet">新建空间</button>
     <button id="open-project" class="quiet">打开项目</button>
-    <details class="export-actions"><summary>导出 <span aria-hidden="true">⌄</span></summary><button id="export-image">导出完整平面图 PNG</button><button id="export-image-3d">导出当前 3D 视图 PNG</button><button id="export-glb">导出 3D 场景 GLB（VR）</button><button id="export-pdf">打印 / 保存为 PDF</button><button id="export-project">导出项目 JSON</button></details>
-    <details class="more-actions"><summary aria-label="更多项目操作">•••</summary><button id="open-structure">结构编辑（高级）</button><button id="import-project">导入 JSON</button></details>
+    <details class="export-actions"><summary>导出${svgIcon("chevronDown", 13)}</summary><button id="export-dxf">导出 CAD 平面图 (.dxf)</button><button id="export-image">导出完整平面图 PNG</button><button id="export-image-3d">导出当前 3D 视图 PNG</button><button id="export-glb">导出 3D 场景 GLB（VR）</button><button id="export-pdf">打印 / 保存为 PDF</button><button id="export-project">导出项目 JSON</button></details>
+    <details class="more-actions"><summary aria-label="更多项目操作">•••</summary><button id="open-structure">结构编辑（2D 建墙）</button><button id="import-project">导入 JSON</button></details>
     <button id="mobile-agent" class="mobile-only" title="打开 AI 设计搭档">AI</button>
     <button id="context-toggle" class="mobile-only" title="打开项目上下文">属性</button>
     <button id="save-project" class="primary">保存</button>
+    <button id="toggle-right-rail" class="rail-toggle-btn active" type="button" title="展开或收起右侧检视与孪生栏">${svgIcon("panelRight", 15)}</button>
   </div>
 </header>
-<div class="workbench">
+<div id="pathtrace-hud" class="pathtrace-hud" hidden>
+  <span id="pathtrace-samples">影棚光追采样中 · 1 SPP</span>
+  <button type="button" class="pt-save" id="pathtrace-save">保存高清 PNG</button>
+  <button type="button" id="pathtrace-exit">退出光追</button>
+</div>
+<div class="workbench right-collapsed" id="workbench">
   <aside class="agent-rail" id="agent-rail">
     <div class="agent-rail-head">
       <span class="agent-orb">AI</span>
-      <div class="agent-rail-title"><strong>AI 设计搭档</strong><span id="agent-live-status">在线 · 等你的第一个想法</span></div>
+      <div class="agent-rail-title"><strong>AI 空间设计搭档</strong><span id="agent-live-status">在线 · 等你的第一个想法</span></div>
       <span class="live-dot" aria-hidden="true"></span>
     </div>
     <div id="agent-host" class="agent-host"></div>
   </aside>
   <section class="stage-shell">
     <div class="stage-toolbar">
-      <div class="stage-title"><span class="eyebrow">空间画布</span><strong id="stage-room-label">未命名空间</strong></div>
-      <div class="stage-space-nav" id="space-nav" hidden></div>
+      <button id="quick-structure-btn" class="studio-tool-pill" type="button" title="自由绘制矩形/L型/多边形墙体与门窗">${svgIcon("cutaway", 13)}户型建墙</button>
+      <button id="quick-catalog-btn" class="studio-tool-pill" type="button" title="打开 298 款家具精模库与拖入 GLB">＋ 家具库</button>
+      <span class="toolbar-sep" aria-hidden="true"></span>
+      <div class="stage-title" hidden><span class="eyebrow">空间画布</span><strong id="stage-room-label">未命名空间</strong></div>
       <div class="stage-view"><button data-view="2d" class="active">2D</button><button data-view="split">分屏</button><button data-view="3d">3D</button></div>
+      <div class="stage-space-nav" id="space-nav" hidden></div>
       <div class="stage-actions">
-        <button id="frame" title="适应视图">适应</button>
+        <button id="toggle-cutaway" class="active" title="3D 俯视时自动剖切背向镜头的外墙，便于看清室内全貌">${svgIcon("cutaway", 13)}剖切墙</button>
+        <button id="toggle-mood" title="切换晴朗日光 / 傍晚暖居光影氛围">${svgIcon("sun", 13)}日光</button>
+        <button id="toggle-camera-preset" title="切换 3D 俯视鸟瞰 / 1.52m 室内平视摄影视角">${svgIcon("camera", 13)}鸟瞰</button>
+        <button id="toggle-quality" title="切换 3D 渲染档位：流畅（核显推荐）/ 精绘（独显推荐）">流畅</button>
+        <span id="hero-load-pill" class="hero-load-pill" hidden>精模加载中…</span>
         <button id="source-image" hidden>原图</button>
-        <button id="walk" title="第一人称漫游">漫游</button><button id="photoreal" title="在当前机位累积采样，生成高质量效果图">拍大片</button>
-        <button id="open-all" data-testid="open-all">一键全开</button>
+        <button id="walk" title="第一人称漫游">漫游</button>
+        <span class="toolbar-sep" aria-hidden="true"></span>
         <button id="undo" title="Ctrl Z">撤销</button>
         <button id="redo" title="Ctrl Shift Z">重做</button>
+        <details class="stage-more" id="stage-more">
+          <summary title="更多视图与检验工具">工具${svgIcon("chevronDown", 12)}</summary>
+          <div class="stage-more-menu">
+            <button id="photoreal" title="在当前视口实时累积路径追踪采样（不刷新页面）">影棚光追出图</button>
+            <button id="frame" title="居中视图">居中视图</button>
+            <button id="toggle-labels" class="active" title="显示或隐藏 3D 房间名称标签">房间名标签</button>
+            <button id="open-all" data-testid="open-all">一键全开检验</button>
+          </div>
+        </details>
       </div>
     </div>
     <div id="viewport" data-mode="2d">
       <div id="plan-view"></div>
       <div id="three-view"></div>
-      <div id="selection-actions" hidden><span id="selection-name"></span><button id="selection-toggle" hidden>打开柜门</button></div>
-      <div id="walk-hud" hidden><div class="walk-crosshair"></div><div class="walk-tip">WASD 移动 · 方向键转向 · 拖动环顾 · E 交互 · Esc 退出</div><div id="walk-target" class="walk-target" hidden><kbd>E</kbd><span id="walk-target-text"></span></div><div id="walk-toast" class="walk-toast" hidden></div><div id="walk-map" class="walk-map"><div class="walk-map-head"><span>俯视导航</span><small>点击房间</small></div><canvas id="walk-map-canvas" width="240" height="180"></canvas></div><div class="walk-marker-hint">场景中的 <b>E</b> 标记表示可开关的门/柜门/抽屉/电器</div></div>
+      <div id="selection-actions" hidden>
+        <span id="selection-name"></span>
+        <span class="sel-sep" aria-hidden="true"></span>
+        <span id="sel-gizmo-modes" class="sel-gizmo-modes" hidden>
+          <button type="button" data-gizmo="translate" class="active" title="三维平移坐标轴">平移</button>
+          <button type="button" data-gizmo="rotate" title="360° 自由旋转环">旋转环</button>
+          <button type="button" data-gizmo="elevate" title="Z 轴离地高度调整">高度</button>
+        </span>
+        <span id="sel-wall-accents" class="sel-wall-accents" hidden>
+          <button type="button" data-wall-accent="walnutSlats">胡桃木格栅</button>
+          <button type="button" data-wall-accent="sinteredStone">暖灰岩板</button>
+          <button type="button" data-wall-accent="microcement">微水泥</button>
+          <button type="button" data-wall-accent="sagePanel">法式护墙</button>
+          <button type="button" data-wall-accent="obsidianStone">曜石奢石</button>
+          <button type="button" data-wall-accent="">还原白墙</button>
+        </span>
+        <button id="sel-rot-45" type="button" title="逆时针旋转 45°">${svgIcon("rotateCcw", 13)}45°</button>
+        <button id="sel-rot-90" type="button" title="顺时针旋转 90° (快捷键 R)">${svgIcon("rotateCw", 13)}90°</button>
+        <button id="sel-swap-variant" type="button" hidden title="切换同品类精选 3D 造型">${svgIcon("swap", 13)}换造型</button>
+        <button id="selection-toggle" type="button" hidden>打开柜门</button>
+        <span id="sel-swatches" class="sel-swatches" hidden aria-label="快捷配色">
+          <button type="button" class="sel-swatch" data-color="#353942" style="--sw:#353942" title="炭黑岩灰"></button>
+          <button type="button" class="sel-swatch" data-color="#6f4e37" style="--sw:#6f4e37" title="深胡桃木"></button>
+          <button type="button" class="sel-swatch" data-color="#c8a982" style="--sw:#c8a982" title="暖原木"></button>
+          <button type="button" class="sel-swatch" data-color="#ece6dc" style="--sw:#ece6dc" title="奶白米灰"></button>
+          <button type="button" class="sel-swatch" data-color="#8c9e8a" style="--sw:#8c9e8a" title="鼠尾草绿"></button>
+        </span>
+        <button id="sel-ai-edit" type="button" hidden title="针对当前家具发送 AI 微调指令">${svgIcon("sparkle", 13)}AI 微调</button>
+        <button id="sel-focus" type="button" title="平滑拉近镜头聚焦观察">${svgIcon("focus", 13)}聚焦</button>
+        <button id="sel-delete" type="button" class="sel-danger" title="删除对象 (Delete)">${svgIcon("trash", 13)}</button>
+      </div>
+      <div id="walk-hud" hidden><div class="walk-crosshair"></div><div class="walk-tip">WASD 移动 · 拖动环顾 · E 交互 · Esc 退出</div><div id="walk-target" class="walk-target" hidden><kbd>E</kbd><span id="walk-target-text"></span></div><div id="walk-toast" class="walk-toast" hidden></div><div id="walk-map" class="walk-map"><div class="walk-map-head"><span>俯视导航</span><small>点击传送</small><button id="walk-map-toggle" class="walk-map-toggle" type="button" title="收起或展开小地图">收起</button></div><canvas id="walk-map-canvas" width="240" height="180"></canvas></div></div>
       <div id="stage-busy" class="stage-busy" hidden><div class="stage-busy-card"><span class="agent-orb mini">AI</span><div><strong>AI 正在构建空间</strong><span id="stage-busy-label">理解空间与需求…</span></div><i aria-hidden="true"></i></div></div>
       <div id="empty-state" class="empty-state">
         <div class="empty-kicker">A NEW SPACE · 01</div>
@@ -95,16 +155,17 @@ root.innerHTML = `<header class="app-bar">
       <div class="view-caption">单层设计 · mm</div>
     </div>
     <div class="stage-footer">
-      <div class="tools"><button data-tool="select" class="active">选择</button><button id="structural-toggle" title="墙体、门窗、柱梁等结构工具">结构工具</button><span id="structural-tools"><button data-tool="wall">墙体</button><button data-tool="opening:door">门</button><button data-tool="opening:window">窗</button><button data-tool="struct:column">柱</button><button data-tool="beam">梁</button><button data-tool="room">房间</button><button data-tool="measure">尺寸</button></span></div>
+      <div class="tools"><button data-tool="select" class="active">选择</button><button id="structural-toggle" title="墙体、门窗、柱梁等结构工具">结构工具</button><span id="structural-tools"><button data-tool="select" class="active">选择</button><button data-tool="wall">自由画墙</button><button id="preset-l-room" type="button" title="一键生成标准可编辑 L 型大空间草图">＋L型户型</button><button data-tool="opening:door">加门</button><button data-tool="opening:window">加窗</button><button data-tool="struct:column">柱</button><button data-tool="beam">梁</button><button data-tool="room">标注房间</button><button data-tool="measure">标尺</button></span></div>
       <select id="openable-jump" title="定位可开启家具" aria-label="定位可开启家具"><option value="">可开启家具…</option></select>
       <button id="open-catalog" class="catalog-trigger">＋ 添加家具</button>
       <span class="stage-help">空格拖动画布 · 滚轮缩放 · E 开关柜门</span>
     </div>
   </section>
   <aside class="context-panel" id="context-panel">
-    <div class="context-head"><span class="eyebrow">CONTEXT</span><span>项目上下文</span><button id="context-close" class="icon-button" aria-label="关闭上下文">×</button></div>
-    <nav class="context-tabs"><button data-panel="overview" class="active">概览</button><button data-panel="properties">属性</button><button data-panel="checks">检查</button><button data-panel="history">历史</button><button data-panel="chat">AI</button></nav>
+    <div class="context-head"><span class="eyebrow">INSPECTOR</span><span>空间与孪生检视</span><button id="context-close" class="icon-button" aria-label="关闭上下文">×</button></div>
+    <nav class="context-tabs"><button data-panel="overview" class="active">概览</button><button data-panel="properties">属性材质</button><button data-panel="checks">合规检查</button><button data-panel="twin" id="context-tab-twin">物理与鸿蒙</button><button data-panel="history">历史</button><button data-panel="chat">AI</button></nav>
     <div id="inspector-body"></div>
+    <div id="twin-panel-host" class="twin-panel-host" hidden></div>
   </aside>
 </div>
 <footer><span id="message" role="status">正在载入…</span><span class="footer-shortcuts">⌘K AI 指令 · ⌘Z 撤销 · E 开关</span><span id="revision"></span></footer>
@@ -112,13 +173,14 @@ root.innerHTML = `<header class="app-bar">
   <button class="drawer-scrim" id="close-catalog-scrim" aria-label="关闭家具目录"></button>
   <aside class="drawer-panel" aria-label="家具目录">
     <div class="drawer-head"><div><span class="eyebrow">ASSET LIBRARY</span><h2>添加家具</h2></div><button id="close-catalog" class="icon-button" aria-label="关闭">×</button></div>
-    <aside class="library"><div class="side-heading">家具与模型 <span id="catalog-count"></span></div><input id="catalog-search" placeholder="搜索家具 / 造型" aria-label="搜索家具"><button id="upload-model" class="wide subtle">＋ 导入 GLB 模型</button><button id="upload-photo" class="wide subtle" data-testid="upload-photo">＋ 上传物品照片转 3D</button><div id="catalog"></div></aside>
+    <aside class="library"><div class="side-heading">家具与模型 <span id="catalog-count"></span></div><input id="catalog-search" placeholder="搜索 298 件家具（如 电竞桌 / 哑铃架 / 猫爬架）" aria-label="搜索家具"><div id="catalog-filters" class="catalog-filters"></div><button id="upload-model" class="wide subtle">＋ 导入 GLB 模型</button><button id="upload-photo" class="wide subtle" data-testid="upload-photo">＋ 上传物品照片转 3D</button><div id="catalog"></div></aside>
   </aside>
 </div>
 <input id="json-file" type="file" accept=".json,application/json" hidden><input id="glb-file" type="file" accept=".glb" hidden><input id="photo-file" type="file" accept="image/png,image/jpeg,image/webp" hidden><dialog id="dialog"><div id="dialog-body"></div><button id="close-dialog">关闭</button></dialog><dialog id="repair-confirm" class="repair-confirm"><div id="repair-confirm-body"></div></dialog>`;
 const $ = <T extends HTMLElement = HTMLElement>(selector: string) =>
   document.querySelector<T>(selector)!;
 document.body.dataset.mode = "ai";
+document.body.classList.add("is-empty-stage");
 let project: Project | undefined,
   selection: Selection | undefined,
   busy = false,
@@ -145,6 +207,42 @@ const showWalkToast = (text: string) => {
   clearTimeout((toast as any)._timer);
   (toast as any)._timer = setTimeout(() => (toast.hidden = true), 1800);
 };
+function isOccludedBySolidWall(
+  px: number,
+  py: number,
+  tx: number,
+  ty: number,
+  geo: ReturnType<typeof wallGeometry>,
+  ignoreOpeningId?: string,
+) {
+  const dx = tx - px,
+    dy = ty - py;
+  const segLen = Math.hypot(dx, dy);
+  if (segLen < 1) return false;
+  for (const wall of geo.active) {
+    const wx = wall.b.x - wall.a.x,
+      wy = wall.b.y - wall.a.y;
+    const denom = dx * wy - dy * wx;
+    if (Math.abs(denom) < 1e-6) continue;
+    const rx = wall.a.x - px,
+      ry = wall.a.y - py;
+    const t = (rx * wy - ry * wx) / denom;
+    const u = (rx * dy - ry * dx) / denom;
+    // Ignore intersections right at target (t >= 0.96) or camera (t <= 0.02)
+    if (t <= 0.02 || t >= 0.96 || u < 0 || u > 1) continue;
+    const hitPos = u * wall.len;
+    const passable = wall.ops.some((op: any) => {
+      const o = op.o;
+      const half = (o.width || 900) / 2 + 40;
+      if (Math.abs(hitPos - o.pos) > half) return false;
+      if (ignoreOpeningId && o.id === ignoreOpeningId) return true;
+      return o.open === true || o.type === "sliding" || o.type === "arch";
+    });
+    if (!passable) return true;
+  }
+  return false;
+}
+
 function findNearestWalkInteractive(
   plan: Plan,
   camPos: THREE.Vector3,
@@ -174,36 +272,35 @@ function findNearestWalkInteractive(
     if (!wall) continue;
     const cx = wall.a.x + wall.u.x * opening.pos,
       cy = wall.a.y + wall.u.y * opening.pos,
-      half = (opening.width || 900) * 0.42,
+      half = (opening.width || 900) * 0.35,
       pts: [number, number][] = [
         [cx, cy],
         [cx - wall.u.x * half, cy - wall.u.y * half],
         [cx + wall.u.x * half, cy + wall.u.y * half],
       ];
-    if (opening.open) {
-      pts.push([
-        cx + wall.n.x * (opening.side || 1) * (opening.width || 900) * 0.5,
-        cy + wall.n.y * (opening.side || 1) * (opening.width || 900) * 0.5,
-      ]);
-    }
     let minEff = Infinity;
     for (const [tx, ty] of pts) {
       const vx = tx - px,
         vy = ty - py,
         dist = Math.hypot(vx, vy);
-      if (dist > 3100) continue;
+      if (dist > 2300) continue;
       const dot = dist > 1 ? (vx * fx + vy * fy) / dist : 1;
-      if (dot >= 0.38 || (dist <= 1100 && dot >= 0.05)) {
-        const eff = dist / Math.max(0.35, dot);
+      if (dot >= 0.84 && !isOccludedBySolidWall(px, py, tx, ty, geo, opening.id)) {
+        const eff = dist / Math.max(0.5, dot);
         if (eff < minEff) minEff = eff;
       }
     }
     if (Number.isFinite(minEff) && (!best || minEff < best.score)) {
+      const kindLabel = ["door", "double", "unequal"].includes(opening.type)
+        ? "房门"
+        : opening.type === "sliding"
+          ? "推拉门"
+          : "门窗";
       best = {
         score: minEff,
         id: opening.id,
         collection: "openings",
-        label: `${opening.type === "door" || opening.type === "double" || opening.type === "unequal" ? "门" : "门窗"} · ${opening.open ? "关闭" : "打开"}`,
+        label: `${kindLabel} · ${opening.open ? "关闭" : "打开"}`,
       };
     }
   }
@@ -213,13 +310,13 @@ function findNearestWalkInteractive(
       dx = Math.max(box.x0 - px, 0, px - box.x1),
       dy = Math.max(box.y0 - py, 0, py - box.y1),
       boxDist = Math.hypot(dx, dy);
-    if (boxDist > 2800) continue;
+    if (boxDist > 2100) continue;
     const vx = f.x - px,
       vy = f.y - py,
       d = Math.hypot(vx, vy),
       dot = d > 1 ? (vx * fx + vy * fy) / d : 1;
-    if (dot >= 0.35 || (boxDist <= 750 && dot >= 0.05)) {
-      const eff = boxDist / Math.max(0.35, dot);
+    if (dot >= 0.86 && !isOccludedBySolidWall(px, py, f.x, f.y, geo)) {
+      const eff = boxDist / Math.max(0.5, dot);
       if (!best || eff < best.score) {
         const openable = isOpenableFurniture(f);
         const stateLabel = openable
@@ -249,9 +346,15 @@ const three = new ThreeView(
   message,
   commands,
   (on) => {
+    document.body.dataset.walking = on ? "true" : "false";
     $("#walk").textContent = on ? "退出漫游" : "漫游";
     $("#walk").classList.toggle("active", on);
     $("#walk-hud").hidden = !on;
+    if (!on) {
+      const target = $("#walk-target");
+      target.hidden = true;
+      target.dataset.fallback = "0";
+    }
     startWalkMap(on);
   },
   (info) => {
@@ -410,6 +513,7 @@ const chat = new ChatPanel(
         current?.collection === "furniture"
           ? project?.plan.furniture.find((f) => f.id === current.id)?.name
           : undefined,
+      readonly: Boolean((project as any)?.isPublic && workspaceId()),
     };
   },
   async (id, generated) => {
@@ -431,6 +535,7 @@ const chat = new ChatPanel(
   },
 );
 chat.onPhotoImport = () => void openPhotoAssetHub();
+chat.onBeforeMutate = async (reason) => (await ensureEditableProject(reason))?.id;
 chat.onTaskSettled = (task) => {
   if (task.projectId && project?.id && task.projectId !== project.id) return;
   if (task.status === "completed") {
@@ -463,18 +568,51 @@ function updateSelectionActions() {
   const item = selection
     ? project?.plan[selection.collection].find((o) => o.id === selection!.id)
     : undefined;
-  if (!selection || !item || selection.collection === "walls") {
+  if (!selection || !item) {
     host.hidden = true;
     return;
   }
+  const isWall = selection.collection === "walls";
   host.hidden = false;
-  $("#selection-name").textContent =
-    `${selection.collection === "openings" ? "门窗" : "已选"}：${(item as any).name || (item as any).type || "对象"}`;
+  $("#selection-name").textContent = isWall
+    ? "单面背景墙"
+    : `${(item as any).name || (item as any).type || "对象"}`;
   const button = $<HTMLButtonElement>("#selection-toggle");
   const furniture =
     selection.collection === "furniture"
       ? (item as import("../../../packages/scene-core/src/index.js").Furniture)
       : undefined;
+  const isFurn = Boolean(furniture);
+  $("#sel-gizmo-modes").hidden = !isFurn;
+  $("#sel-wall-accents").hidden = !isWall;
+  if (isFurn) {
+    document
+      .querySelectorAll<HTMLButtonElement>("#sel-gizmo-modes [data-gizmo]")
+      .forEach((b) => b.classList.toggle("active", b.dataset.gizmo === three.gizmoMode));
+  }
+  if (isWall) {
+    const curAccent = String((item as any).accent || "");
+    document
+      .querySelectorAll<HTMLButtonElement>("#sel-wall-accents [data-wall-accent]")
+      .forEach((b) => b.classList.toggle("active", (b.dataset.wallAccent || "") === curAccent));
+  }
+  $("#sel-rot-45").hidden = !isFurn;
+  $("#sel-rot-90").hidden = !isFurn;
+  $("#sel-focus").hidden = !isFurn;
+  $("#sel-swatches").hidden = !isFurn;
+  $("#sel-ai-edit").hidden = !isFurn;
+  if (furniture) {
+    const curHex = (furniture.color || (furniture.opt as any)?.tint || "").toLowerCase();
+    document.querySelectorAll<HTMLButtonElement>("#sel-swatches .sel-swatch").forEach((sw) => {
+      sw.classList.toggle("active", (sw.dataset.color || "").toLowerCase() === curHex);
+    });
+  }
+  const swapBtn = $<HTMLButtonElement>("#sel-swap-variant");
+  const variants = furniture ? heroVariantsFor(furniture) : [];
+  swapBtn.hidden = variants.length < 2;
+  if (variants.length >= 2) {
+    swapBtn.title = `切换同品类精选 3D 造型（共 ${variants.length} 款）`;
+  }
   const openingItem =
     selection.collection === "openings" ? (item as any) : undefined;
   const doorOpenable = !!openingItem && isTogglableOpening(openingItem);
@@ -485,18 +623,23 @@ function updateSelectionActions() {
   if (canOpen) {
     if (doorOpenable) {
       const isOpen = !!openingItem.open;
-      button.textContent = isOpen ? "关闭房门" : "打开房门";
+      button.textContent = isOpen ? "关门" : "开门";
     } else {
       const isOpen = openable
         ? !!furniture!.opt?.open
         : (furniture!.opt as any)?.on !== false;
+      const isCurtain = furniture!.key === "curtain" || furniture!.key === "sheer";
       button.textContent = openable
         ? isOpen
-          ? "关闭柜门"
-          : "打开柜门"
-        : isOpen
-          ? "关闭电器"
-          : "开启电器";
+          ? "关柜门"
+          : "开柜门"
+        : isCurtain
+          ? isOpen
+            ? "拉合窗帘"
+            : "拉开窗帘"
+          : isOpen
+            ? "关闭"
+            : "开启";
     }
     button.title = "也可以按 E";
   }
@@ -507,11 +650,21 @@ function setSelection(s?: Selection) {
   planView.vertex = -1;
   planView.draw();
   three.lastSelected =
-    s && (s.collection === "furniture" || s.collection === "openings")
-      ? { id: s.id, collection: s.collection }
+    s && (s.collection === "furniture" || s.collection === "openings" || s.collection === "walls")
+      ? { id: s.id, collection: s.collection as any }
       : undefined;
-  three.highlight(s?.collection === "furniture" ? s.id : undefined);
-  if (s) panel = "properties";
+  three.highlight(
+    s && (s.collection === "furniture" || s.collection === "walls") ? s.id : undefined,
+    s?.collection,
+  );
+  if (s) {
+    panel = "properties";
+    if ($("#workbench").classList.contains("right-collapsed")) {
+      $("#workbench").classList.remove("right-collapsed");
+      $("#toggle-right-rail").classList.remove("active");
+      setTimeout(() => { three.resize(); planView.resize?.(); }, 60);
+    }
+  }
   if (!s && panel === "properties") panel = "overview";
   syncPanel();
   updateSelectionActions();
@@ -635,6 +788,7 @@ async function inspector() {
   }
 }
 function openCatalog() {
+  if (!$("#catalog").children.length) renderCatalog();
   const drawer = $("#catalog-drawer");
   drawer.hidden = false;
   document.body.classList.add("catalog-open");
@@ -1086,8 +1240,8 @@ async function repairScene(roomId?: string) {
         }
         message(
           res.applied
-            ? `✅ ${res.summary}（可点上方「撤销」还原）`
-            : `⚠️ ${res.summary}`,
+            ? `已自动修复：${res.summary}（可点上方「撤销」还原）`
+            : `提示：${res.summary}`,
         );
         if (!res.applied || res.fixableAfter > 0) {
           saved(
@@ -1126,21 +1280,27 @@ function syncPanel() {
   document
     .querySelectorAll<HTMLButtonElement>("[data-panel]")
     .forEach((b) => b.classList.toggle("active", b.dataset.panel === panel));
+  const isTwin = panel === "twin";
+  const insp = document.getElementById("inspector-body");
+  const twin = document.getElementById("twin-panel-host");
+  if (insp) insp.hidden = isTwin;
+  if (twin) twin.hidden = !isTwin;
 }
 function updateEmptyState() {
   const blank =
-    !!project &&
-    collections.every((k) => project!.plan[k].length === 0) &&
-    !project.roomLabelArchive.length;
+    !project ||
+    (collections.every((k) => project!.plan[k].length === 0) &&
+      !project.roomLabelArchive.length);
   $("#empty-state").classList.toggle("is-hidden", !blank);
+  document.body.classList.toggle("is-empty-stage", blank);
 }
 function renderSpaceNav() {
   const nav = $("#space-nav");
   if (!project) return;
   const rooms = project.plan.rooms || [];
-  nav.hidden = rooms.length < 2 || rooms.length > 5;
+  nav.hidden = rooms.length < 2;
   nav.innerHTML = rooms
-    .slice(0, 8)
+    .slice(0, 7)
     .map(
       (r) =>
         `<button data-space="${esc(r.id)}">${esc(displayRoomName(r))}</button>`,
@@ -1202,7 +1362,8 @@ async function display(next: Project, frame = false) {
   pendingCheckAnnounce = false;
   await inspector();
   await assetLibrary();
-  if (!lastFailure) saved("已保存到项目服务");
+  const isPublicReadonly = Boolean((next as any).isPublic && workspaceId());
+  if (!lastFailure) saved(isPublicReadonly ? "" : "已保存");
   void refreshLiveChecks(next, announceChecks);
 }
 async function assetLibrary() {
@@ -1258,9 +1419,17 @@ async function refresh() {
     next = await api<Project>(`/projects/${id}`);
   if (seq === loadSequence && id === project?.id) await display(next);
 }
+function closeEventsCleanly() {
+  if (!events) return;
+  events.onerror = null;
+  events.onopen = null;
+  events.close();
+  events = undefined;
+}
+window.addEventListener("beforeunload", closeEventsCleanly);
 let safetyTwinPlugin: ReturnType<typeof initSafetyTwinPlugin> | undefined;
 async function open(next: Project) {
-  events?.close();
+  closeEventsCleanly();
   pendingRevision = -1;
   lastFailure = false;
   await display(next, true);
@@ -1272,24 +1441,38 @@ async function open(next: Project) {
   if (toolToken()) sseParams.set("token", toolToken());
   if (workspaceId()) sseParams.set("workspace", workspaceId());
   const sseQs = sseParams.toString();
-  events = new EventSource(`/api/projects/${next.id}/events${sseQs ? `?${sseQs}` : ""}`);
-  events.addEventListener("revision", (e) => {
+  const es = new EventSource(`/api/projects/${next.id}/events${sseQs ? `?${sseQs}` : ""}`);
+  events = es;
+  es.addEventListener("revision", (e) => {
+    if (events !== es) return;
     const rev = JSON.parse((e as MessageEvent).data).revision;
     pendingRevision = Math.max(pendingRevision, rev);
     if (!busy && project && rev > project.revision) void refresh().catch(fail);
   });
-  events.onerror = () => saved("连接中断，正在重连", true);
-  events.onopen = () => {
-    saved("已连接 · 自动保存");
-    if (!busy) void refresh().catch(fail);
+  es.onerror = () => {
+    if (events !== es || es.readyState === EventSource.CLOSED) return;
+    saved("同步重连中…", false);
+  };
+  es.onopen = () => {
+    if (events !== es) return;
+    const isPub = Boolean((project as any)?.isPublic && workspaceId());
+    if (!isPub) saved("已保存");
+    if (!busy && pendingRevision > (project?.revision ?? -1)) void refresh().catch(fail);
   };
   const isPublicReadonly = Boolean((next as any).isPublic && workspaceId());
   if (isPublicReadonly) {
-    saved("公共演示（只读）");
+    saved("");
     renderPublicReadonlyBar(next);
-    message("当前为公共只读演示，点击上方「创建我的可编辑副本」即可自由编辑。");
+    message("当前为公共演示空间，可直接漫游与开关门柜；开始编辑或对话将自动为您派生专属副本。");
   } else {
     document.querySelector("#public-readonly-bar")?.remove();
+    const pill = document.querySelector<HTMLButtonElement>("#readonly-pill");
+    if (pill) pill.hidden = true;
+    const saveBtn = document.querySelector<HTMLButtonElement>("#save-project");
+    if (saveBtn) {
+      saveBtn.textContent = "保存";
+      delete saveBtn.dataset.forkMode;
+    }
     message("项目已打开。选择家具开始编辑。");
   }
 }
@@ -1300,6 +1483,47 @@ function fail(error: unknown) {
   message(e.message || String(error));
   console.error(error);
 }
+function isInteractivePreviewCommands(items?: Command[]): boolean {
+  if (!items?.length) return false;
+  return items.every((cmd: any) => {
+    if (cmd?.type !== "update" || !cmd.patch || typeof cmd.patch !== "object") {
+      return false;
+    }
+    const keys = Object.keys(cmd.patch);
+    if (!keys.length) return false;
+    if (cmd.collection === "openings") {
+      return keys.every((k) => k === "open");
+    }
+    if (cmd.collection === "furniture") {
+      if (!keys.every((k) => k === "opt")) return false;
+      const opt = cmd.patch.opt;
+      if (!opt || typeof opt !== "object") return false;
+      // Only permit interactive toggle state changes (open / on) while preserving all other opt keys unchanged.
+      const existing = project?.plan.furniture.find((f) => f.id === cmd.id)?.opt || {};
+      const allKeys = new Set([...Object.keys(existing), ...Object.keys(opt)]);
+      for (const k of allKeys) {
+        if (k === "open" || k === "on") continue;
+        if (JSON.stringify((existing as any)[k]) !== JSON.stringify((opt as any)[k])) {
+          return false;
+        }
+      }
+      return "open" in opt || "on" in opt;
+    }
+    return false;
+  });
+}
+
+async function ensureEditableProject(reason = "编辑"): Promise<Project | undefined> {
+  if (!project) return undefined;
+  const isPublicReadonly = Boolean((project as any).isPublic && workspaceId());
+  if (!isPublicReadonly) return project;
+  saved("正在自动派生专属副本…");
+  const forked = await post<Project>(`/projects/${project.id}/fork`, {});
+  await open(forked);
+  message(`已自动为您派生专属可编辑副本并继续${reason}（仅当前浏览器可见）。`);
+  return forked;
+}
+
 async function mutate(
   kind: "commands" | "undo" | "redo",
   items?: Command[],
@@ -1311,6 +1535,53 @@ async function mutate(
     await refresh().catch(fail);
     fail(new Error("项目已切换，请重新开始编辑"));
     return;
+  }
+  const isPublicReadonly = Boolean((project as any).isPublic && workspaceId());
+  // Allow visitors to freely open/close doors, cabinets, lamps, TVs & curtains locally on public showcases without hitting 403.
+  if (isPublicReadonly && kind === "commands" && isInteractivePreviewCommands(items)) {
+    busy = true;
+    lastFailure = false;
+    try {
+      const after = applyCommands(
+        { plan: clone(project.plan), roomLabelArchive: [] },
+        items!,
+      );
+      const previewProject: Project = {
+        ...project,
+        plan: after.plan,
+      };
+      project = previewProject;
+      const nextBase = { projectId: previewProject.id, revision: previewProject.revision };
+      $("#open-all").textContent =
+        allDoorCabinetCommands(previewProject.plan, "toggle").mode === "close"
+          ? "复位门柜"
+          : "一键全开检验";
+      planView.load(previewProject.plan, nextBase);
+      await three.rebuild(previewProject.plan, nextBase);
+      updateSelectionActions();
+      saved("");
+      if (summary) message(`${summary}（演示预览模式）`);
+    } catch (error) {
+      fail(error);
+    } finally {
+      busy = false;
+    }
+    return;
+  }
+  // Seamless Auto-Fork: any real edit on a public showcase automatically forks a private editable copy first!
+  if (isPublicReadonly) {
+    if (kind !== "commands") {
+      message("公共只读演示暂不可撤销，开始任意编辑时将自动为您派生专属副本。");
+      return;
+    }
+    try {
+      const forked = await ensureEditableProject(summary || "编辑");
+      if (!forked) return;
+      base = { projectId: forked.id, revision: forked.revision };
+    } catch (error) {
+      fail(error);
+      return;
+    }
   }
   busy = true;
   lastFailure = false;
@@ -1364,19 +1635,63 @@ function setView(mode: string, shouldFrame = true) {
     if (shouldFrame) three.frame();
   });
 }
+let catalogFilter = "all";
+const CATALOG_FILTERS: Array<{ id: string; label: string; groupMatch?: RegExp }> = [
+  { id: "all", label: "全部" },
+  { id: "hero", label: "★ 3D精模" },
+  { id: "esports", label: "电竞·影音", groupMatch: /电竞/ },
+  { id: "gym", label: "健身·运动", groupMatch: /健身/ },
+  { id: "pet", label: "宠物·母婴", groupMatch: /宠物|母婴/ },
+  { id: "laundry", label: "阳台·家务", groupMatch: /阳台|家务/ },
+  { id: "living", label: "客餐厅", groupMatch: /客餐厅/ },
+  { id: "bedroom", label: "卧室", groupMatch: /卧室/ },
+];
+
+function renderCatalogFilters() {
+  const host = document.querySelector<HTMLElement>("#catalog-filters");
+  if (!host) return;
+  host.innerHTML = CATALOG_FILTERS.map(
+    (f) => `<button type="button" class="catalog-chip ${catalogFilter === f.id ? "active" : ""}" data-cfilter="${f.id}">${esc(f.label)}</button>`,
+  ).join("");
+  host.querySelectorAll<HTMLButtonElement>("[data-cfilter]").forEach((btn) => {
+    btn.onclick = () => {
+      catalogFilter = btn.dataset.cfilter || "all";
+      renderCatalog($<HTMLInputElement>("#catalog-search").value);
+    };
+  });
+}
+
 function renderCatalog(query = "") {
+  renderCatalogFilters();
   const q = query.trim().toLowerCase();
+  const activeFilter = CATALOG_FILTERS.find((f) => f.id === catalogFilter);
   $("#catalog-count").textContent = String(Object.keys(catalog).length);
+  let visibleCount = 0;
   $("#catalog").innerHTML = catalogGroups
-    .map((group: any) => {
-      const items = group.items.filter(
-        (f: any) => !q || `${f.name} ${f.key}`.toLowerCase().includes(q),
-      );
-      return items.length
-        ? `<details ${q ? "open" : ""}><summary>${esc(group.group)} <small>${items.length}</small></summary><div class="catalog-items">${items.map((f: any) => `<button data-key="${esc(f.key)}" title="${esc(f.w)} × ${esc(f.d)} × ${esc(f.h)} mm"><i style="background:${esc(f.color)}"></i><span>${esc(f.name)}</span></button>`).join("")}</div></details>`
-        : "";
+    .map((group: any, gIdx: number) => {
+      if (activeFilter?.groupMatch && !activeFilter.groupMatch.test(String(group.group || ""))) {
+        return "";
+      }
+      const items = group.items.filter((f: any) => {
+        if (catalogFilter === "hero" && !hasHeroAsset(f.key)) return false;
+        return !q || `${f.name} ${f.key} ${group.group}`.toLowerCase().includes(q);
+      });
+      if (!items.length) return "";
+      visibleCount += items.length;
+      const shouldOpen = Boolean(q) || catalogFilter !== "all" || gIdx < 2;
+      const cards = items
+        .map((f: any) => {
+          const thumb = heroPreviewUrlFor(f.key);
+          const isHero = Boolean(thumb);
+          const visual = isHero
+            ? `<div class="catalog-thumb-wrap"><img class="catalog-thumb" src="${esc(thumb!)}" alt="" loading="lazy" onerror="this.style.display='none';this.nextElementSibling.style.display='block'"><i class="catalog-swatch-fb" style="display:none;background:${esc(f.color)}"></i><em class="hero-badge">3D精模</em></div>`
+            : `<i style="background:${esc(f.color)}"></i>`;
+          return `<button class="${isHero ? "is-hero-card" : ""}" data-key="${esc(f.key)}" title="${esc(f.name)} · ${esc(f.w)} × ${esc(f.d)} × ${esc(f.h)} mm">${visual}<span>${esc(f.name)}</span></button>`;
+        })
+        .join("");
+      return `<details ${shouldOpen ? "open" : ""}><summary>${esc(group.group)} <small>${items.length}</small></summary><div class="catalog-items">${cards}</div></details>`;
     })
-    .join("");
+    .join("") || `<p class="muted" style="padding:14px 4px;font-size:12px;">没有找到匹配家具，可直接让左侧 AI 实时 3D 锻造！</p>`;
   $("#catalog")
     .querySelectorAll<HTMLButtonElement>("[data-key]")
     .forEach(
@@ -1523,13 +1838,13 @@ async function openPhotoAssetHub() {
   const dialog = $<HTMLDialogElement>("#dialog"),
     body = $("#dialog-body");
   if (dialog.open) dialog.close();
-  body.innerHTML = `<h2>📷 实物照片转 3D · 资产一键入场</h2>
+  body.innerHTML = `<h2>${svgIcon("camera", 17)}实物照片转 3D · 资产一键入场</h2>
     <p class="muted">支持上传实验器材/物品照片经混元 3D-2 重建标定，或直接复用已标定资产库通过台面支撑 DAG 一键校验入场。</p>
     <div class="photo-hub-upload">
       <button id="hub-upload-photo" class="primary">＋ 上传新照片重建 3D（Hunyuan3D-2）</button>
       <span class="muted">支持 PNG / JPG / WebP，自动去背、减面至 20 000 面并标定毫米尺寸</span>
     </div>
-    <h3 class="gallery-heading">📦 已有 3D 标定资产库（一键校验入场）</h3>
+    <h3 class="gallery-heading">${svgIcon("cube")}已有 3D 标定资产库（一键校验入场）</h3>
     <div id="hub-asset-list" class="photo-hub-list"><p class="muted">正在读取资产库…</p></div>`;
   dialog.showModal();
   $("#hub-upload-photo").onclick = () => {
@@ -1625,7 +1940,7 @@ function showPhotoPreview(
       <p>当前模型尺寸：<b>${Math.round(asset.w)} × ${Math.round(asset.d)} × ${Math.round(asset.h)} mm</b></p>
       <label>确认真实高度（mm）<input id="photo-height" type="number" min="10" max="5000" step="10" value="${Math.round(asset.h)}"></label>
       <label>放置位置<select id="photo-host">
-        <option value="__auto__" ${selected === "__auto__" ? "selected" : ""}>✨ 自动匹配最佳可用台面（AI 台面支撑校验）</option>
+        <option value="__auto__" ${selected === "__auto__" ? "selected" : ""}>自动匹配最佳可用台面（AI 台面支撑校验）</option>
         ${fitting
           .map((host) => {
             const dims = rotatedHostDims(host);
@@ -1638,7 +1953,7 @@ function showPhotoPreview(
     </div></div>
     <p id="photo-error" class="muted"></p>
     <div class="photo-preview-actions">
-      <button id="place-photo" class="primary">✨ 校准并一键 AI 校验入场（推荐）</button>
+      <button id="place-photo" class="primary">${svgIcon("sparkle")}校准并一键 AI 校验入场（推荐）</button>
       <button id="place-photo-direct" class="subtle">直接落位（离线快速）</button>
     </div>`;
 
@@ -1759,13 +2074,9 @@ async function examples(name: string) {
 }
 function renderPublicReadonlyBar(p: Project) {
   document.querySelector("#public-readonly-bar")?.remove();
-  const bar = document.createElement("div");
-  bar.id = "public-readonly-bar";
-  bar.className = "public-readonly-bar";
-  bar.innerHTML = `<span>🔒 当前正在浏览公共演示空间（只读保护，不影响原样板）</span><button type="button" id="fork-public-btn" class="primary">✨ 创建我的可编辑副本</button>`;
-  const stage = document.querySelector(".stage") || document.body;
-  stage.prepend(bar);
-  bar.querySelector<HTMLButtonElement>("#fork-public-btn")!.onclick = async () => {
+  const pill = document.querySelector<HTMLButtonElement>("#readonly-pill");
+  const saveBtn = document.querySelector<HTMLButtonElement>("#save-project");
+  const forkNow = async () => {
     try {
       saved("正在创建个人副本…");
       const forked = await post<Project>(`/projects/${p.id}/fork`, {});
@@ -1775,6 +2086,15 @@ function renderPublicReadonlyBar(p: Project) {
       fail(e);
     }
   };
+  if (pill) {
+    pill.hidden = false;
+    pill.innerHTML = `${svgIcon("lock", 12)}样板体验 · 编辑自动存副本`;
+    pill.onclick = () => void forkNow();
+  }
+  if (saveBtn) {
+    saveBtn.textContent = "存为副本";
+    saveBtn.dataset.forkMode = "1";
+  }
 }
 
 async function openProjectGallery(welcome = false) {
@@ -1816,46 +2136,120 @@ async function openProjectGallery(welcome = false) {
         pubByName.set(name, p);
       }
     }
-    const pubScore = (x: any) => {
+    const isProShowcase = (name: string) =>
+      /实验室|研讨|推演|隐患|适老|看护|宴会|教学|医院|展台/.test(name);
+    const homeScore = (x: any) => {
+      const n = String(x.name || "");
+      if (n === "现代电竞房") return 150;
+      if (n === "现代家庭健身房") return 145;
+      if (n.includes("现代轻奢三室两厅")) return 140;
+      if (n.includes("法式奶油两室两厅")) return 135;
+      if (n.includes("法式奶油沉浸影音")) return 130;
+      if (n.includes("日式原木一室一厅")) return 125;
+      if (n.includes("新中式雅致茶室")) return 120;
+      if (n.includes("客餐厅基准")) return 115;
+      if (n === "现代极简厨房") return 110;
+      if (n.includes("全屋样板间")) return 100;
+      if (n.includes("电竞房")) return 95;
+      if (n.startsWith("AI全屋") || n.startsWith("AI户型图")) return 85;
+      if (n.startsWith("演境")) return 75;
+      return 50;
+    };
+    const proScore = (x: any) => {
       const n = String(x.name || "");
       if (n.includes("基础理化与生物教学实验室（混合资产实证）")) return 120;
-      if (n.includes("基础理化与生物教学实验室")) return 115;
-      if (n.includes("跨学科多媒体研讨")) return 110;
-      if (n.includes("教学实验室") || n.includes("研讨室")) return 100;
-      if (n.startsWith("演境")) return 80;
-      if (n.startsWith("AI全屋") || n.startsWith("AI户型图")) return 70;
-      if (n.startsWith("AI") || n.startsWith("文字生成")) return 60;
-      return 40;
+      if (n.includes("跨学科多媒体研讨与虚拟教学室")) return 115;
+      if (n.includes("7度地震")) return 110;
+      if (n.includes("独居老人适老")) return 105;
+      if (n.includes("欧式古典三桌宴会")) return 100;
+      return 60;
     };
-    const pub = Array.from(pubByName.values()).sort((a, b) => {
-      const ds = pubScore(b) - pubScore(a);
-      if (ds !== 0) return ds;
-      return (b.furnitureCount || 0) - (a.furnitureCount || 0);
-    });
+    const showcaseThumbFor = (rawName: string): string | null => {
+      const n = String(rawName || "");
+      if (n.includes("电竞")) return "/showcase-thumbs/esports.jpg";
+      if (n.includes("健身")) return "/showcase-thumbs/gym.jpg";
+      if (n.includes("现代轻奢") || n.includes("三室两厅")) return "/showcase-thumbs/luxury-home.jpg";
+      if (n.includes("法式奶油")) return "/showcase-thumbs/cream-media.jpg";
+      if (n.includes("日式原木")) return "/showcase-thumbs/japanese-apt.jpg";
+      if (n.includes("新中式")) return "/showcase-thumbs/chinese-tea.jpg";
+      if (n.includes("客餐厅") || n.includes("五视角")) return "/showcase-thumbs/luxury-home.jpg";
+      if (n.includes("餐厅") || n.includes("欧式古典")) return "/showcase-thumbs/euro-banquet.jpg";
+      if (n.includes("厨房")) return "/showcase-thumbs/luxury-home.jpg";
+      if (n.includes("全屋")) return "/showcase-thumbs/luxury-home.jpg";
+      if (n.includes("基础理化") || n.includes("实验室")) return "/showcase-thumbs/lab-bio.jpg";
+      if (n.includes("多媒体研讨") || n.includes("教室")) return "/showcase-thumbs/classroom.jpg";
+      if (n.includes("鸿蒙康养")) return "/showcase-thumbs/elderly-suite.jpg";
+      if (n.includes("独居老人")) return "/showcase-thumbs/elderly-hazard.jpg";
+      if (n.includes("地震")) return "/showcase-thumbs/seismic-hazard.jpg";
+      return null;
+    };
+    const homePub = Array.from(pubByName.values())
+      .filter((p) => !isProShowcase(String(p.name || "")))
+      .sort((a, b) => homeScore(b) - homeScore(a) || (b.furnitureCount || 0) - (a.furnitureCount || 0));
+    const proPub = Array.from(pubByName.values())
+      .filter((p) => isProShowcase(String(p.name || "")))
+      .sort((a, b) => proScore(b) - proScore(a) || (b.furnitureCount || 0) - (a.furnitureCount || 0));
+
     const wsNotice = ws
-      ? `<p class="workspace-pill">🔒 独立访客空间（<code>${esc(ws.slice(0, 11))}</code>）：你新建的场景与上传的 3D 资产仅当前浏览器可见，他人无法查看或修改。</p>`
-      : `<p class="workspace-pill">🛠️ 管理员全视图模式（workspace=all）：显示所有工作空间项目。</p>`;
+      ? `<p class="workspace-pill">${svgIcon("lock")}独立访客空间（<code>${esc(ws.slice(0, 11))}</code>）：你新建的场景与上传的 3D 资产仅当前浏览器可见，他人无法查看或修改。</p>`
+      : `<p class="workspace-pill">${svgIcon("sliders")}管理员全视图模式（workspace=all）：显示所有工作空间项目。</p>`;
     const intro = welcome
       ? `<div class="dialog-kicker">WELCOME TO ACTISCAPE</div><h2>从一个空间开始</h2>${wsNotice}`
       : `<div class="dialog-kicker">YOUR SPACES</div><h2>打开项目</h2>${wsNotice}`;
 
-    const renderCard = (p: any, i: number, isPublicCard: boolean) =>
-      `<button data-project="${esc(p.id)}" data-public="${isPublicCard ? "1" : "0"}" class="project-card">
-        <span class="project-cover cover-${i % 4}"><span>${esc(displayProjectName(p.name).slice(0, 2))}</span><i></i></span>
+    const renderCard = (p: any, i: number, isPublicCard: boolean) => {
+      const thumb = showcaseThumbFor(p.name);
+      const roomTag = p.roomCount ? `${p.roomCount} 室` : "空间";
+      const furnTag = p.furnitureCount ? `${p.furnitureCount} 件家具` : "";
+      const meta = [roomTag, furnTag].filter(Boolean).join(" · ");
+      const coverInner = thumb
+        ? `<img class="project-cover-img" src="${thumb}?v=v9" alt="" loading="lazy" onerror="this.remove()" /><span class="project-cover-badge">${esc(meta || displayProjectName(p.name).slice(0, 2))}</span>`
+        : `<span>${esc(displayProjectName(p.name).slice(0, 2))}</span><i></i>`;
+      return `<button data-project="${esc(p.id)}" data-public="${isPublicCard ? "1" : "0"}" class="project-card">
+        <span class="project-cover cover-${i % 4}${thumb ? " has-thumb" : ""}">${coverInner}</span>
         <strong>${esc(displayProjectName(p.name))}</strong>
-        <small>${isPublicCard ? "公共演示 · 点开自动创建副本" : `我的空间 · 版本 ${p.revision}`} · ${new Date(p.updatedAt).toLocaleDateString("zh-CN")}</small>
+        <small>${isPublicCard ? "点开自动创建个人副本" : `我的空间 · 版本 ${p.revision}`} · ${new Date(p.updatedAt).toLocaleDateString("zh-CN")}</small>
       </button>`;
+    };
 
     const mineHtml = mine.length
       ? `<h3 class="gallery-heading">我的私有空间（${mine.length}）</h3><div class="project-gallery">${mine.map((p, i) => renderCard(p, i, false)).join("")}</div>`
-      : `<h3 class="gallery-heading">我的私有空间</h3><p class="muted">当前还没有私有项目，可新建空白空间或点选下方公共演示自动创建个人副本。</p>`;
+      : `<h3 class="gallery-heading">我的私有空间</h3><p class="muted">当前还没有私有项目，可新建空白空间或点选下方样板间自动创建个人副本。</p>`;
 
-    const pubHtml = pub.length
-      ? `<h3 class="gallery-heading">公共演示空间（${pub.length} · 只读保护，点开生成你的可编辑副本）</h3><div class="project-gallery">${pub.map((p, i) => renderCard(p, i + 2, true)).join("")}</div>`
-      : "";
+    const pubTabsHtml =
+      homePub.length || proPub.length
+        ? `<div class="gallery-tabs-head">
+            <div class="gallery-tabs" role="tablist">
+              <button type="button" class="gallery-tab active" data-gallery-tab="home" role="tab" aria-selected="true">精选家装样板<em>${homePub.length}</em></button>
+              <button type="button" class="gallery-tab" data-gallery-tab="pro" role="tab" aria-selected="false">专业教学与商业空间<em>${proPub.length}</em></button>
+            </div>
+            <span class="gallery-tabs-hint">只读保护 · 点开即刻生成专属可编辑副本</span>
+          </div>
+          <div class="project-gallery" data-gallery-panel="home">${homePub.map((p, i) => renderCard(p, i, true)).join("")}</div>
+          <div class="project-gallery" data-gallery-panel="pro" hidden>${proPub.map((p, i) => renderCard(p, i + 2, true)).join("")}</div>`
+        : "";
 
     $("#dialog-body").innerHTML =
-      `${intro}${mineHtml}${pubHtml}<h3 class="gallery-heading">精修样例</h3><div class="actions"><button data-example="living-dining">客餐厅</button><button data-example="full-home-showcase">全屋样板间</button><button data-example="modeling-gallery">家具展台</button><button data-example="glb-display">GLB 展台</button></div><div class="actions"><button id="gallery-new-project" class="primary">新建空白空间</button></div>`;
+      `${intro}${mineHtml}${pubTabsHtml}<h3 class="gallery-heading">快捷模板</h3><div class="actions"><button data-example="living-dining">基础客餐厅</button><button data-example="full-home-showcase">全屋样板间</button><button data-example="modeling-gallery">家具展台</button><button data-example="glb-display">GLB 展台</button></div><div class="actions"><button id="gallery-new-project" class="primary">新建空白空间</button></div>`;
+    $("#dialog-body")
+      .querySelectorAll<HTMLButtonElement>("[data-gallery-tab]")
+      .forEach((tabBtn) => {
+        tabBtn.onclick = () => {
+          const target = tabBtn.dataset.galleryTab;
+          $("#dialog-body")
+            .querySelectorAll<HTMLButtonElement>("[data-gallery-tab]")
+            .forEach((b) => {
+              const on = b.dataset.galleryTab === target;
+              b.classList.toggle("active", on);
+              b.setAttribute("aria-selected", on ? "true" : "false");
+            });
+          $("#dialog-body")
+            .querySelectorAll<HTMLElement>("[data-gallery-panel]")
+            .forEach((panelEl) => {
+              panelEl.hidden = panelEl.dataset.galleryPanel !== target;
+            });
+        };
+      });
 
     $("#dialog-body")
       .querySelectorAll<HTMLButtonElement>("[data-project]")
@@ -1869,11 +2263,14 @@ async function openProjectGallery(welcome = false) {
                 b.disabled = true;
                 saved("正在为你创建个人副本…");
                 const forked = await post<Project>(`/projects/${pid}/fork`, {});
+                setView("3d", false);
                 await open(forked);
                 $<HTMLDialogElement>("#dialog").close();
                 message(`已基于公共演示创建你的专属副本「${displayProjectName(forked.plan.name)}」，可自由编辑！`);
               } else {
-                await open(await api(`/projects/${pid}`));
+                const loaded = await api<Project>(`/projects/${pid}`);
+                if (loaded.plan.rooms.length || loaded.plan.furniture.length) setView("3d", false);
+                await open(loaded);
                 $<HTMLDialogElement>("#dialog").close();
               }
             } catch (e) {
@@ -1909,6 +2306,10 @@ $("#open-project").onclick = () => void openProjectGallery(false);
 $("#close-dialog").onclick = () => $<HTMLDialogElement>("#dialog").close();
 $("#new-project").onclick = () => void newProject().catch(fail);
 $("#save-project").onclick = () => {
+  if ($("#save-project").dataset.forkMode === "1") {
+    void ensureEditableProject("存为副本").catch(fail);
+    return;
+  }
   lastFailure = false;
   void refresh()
     .then(() => message("场景与撤销历史已保存"))
@@ -1931,6 +2332,7 @@ function currentSnapshot(prefer?: "2d" | "3d") {
       mode: "2d",
     };
   }
+  three.renderSettledNow();
   const source = three.renderer.domElement;
   if (!source) return undefined;
   const canvas = document.createElement("canvas");
@@ -1953,6 +2355,16 @@ function download(name: string, url: string) {
   link.href = url;
   link.click();
 }
+$("#export-dxf").onclick = () => {
+  if (!project) return;
+  const dxf = exportPlanToDxf(project.plan);
+  const safeName = displayProjectName(project.plan.name).replace(/[\\/:*?"<>|]/g, "-");
+  const blob = new Blob([dxf], { type: "application/dxf;charset=utf-8" });
+  const url = URL.createObjectURL(blob);
+  download(`${safeName}-cad-v${project.revision}.dxf`, url);
+  setTimeout(() => URL.revokeObjectURL(url), 3000);
+  message("已导出标准 AutoCAD 平面图 (.dxf，单位 mm，含墙厚、门窗摆幅、家具轮廓与房间面积)");
+};
 $("#export-image").onclick = () => {
   const shot = currentSnapshot("2d");
   if (!shot) return;
@@ -2049,43 +2461,175 @@ $<HTMLInputElement>("#glb-file").onchange = async (e) => {
   try {
     const file = input.files?.[0];
     if (!file || !project) return;
-    const target = project;
-    saved("正在保存模型…");
-    const asset = await upload(file, file.name),
-      room = target.plan.rooms[0],
-      id = newId();
-    await commands(
-      [
-        {
-          type: "add",
-          collection: "furniture",
-          object: {
-            id,
-            key: `model:${asset.id}`,
-            type: "model",
-            name: file.name.replace(/\.glb$/i, ""),
-            modelId: asset.id,
-            x: room?.x || 0,
-            y: room?.y || 0,
-            z: 0,
-            rot: 0,
-            w: asset.w,
-            d: asset.d,
-            h: asset.h,
-            color: "#ffffff",
-          },
-        },
-      ],
-      "导入 GLB 模型",
-      { projectId: target.id, revision: target.revision },
-    );
-    setSelection({ collection: "furniture", id });
+    await placeDroppedGlb(file);
   } catch (e) {
     fail(e);
   } finally {
     input.value = "";
   }
 };
+async function placeDroppedGlb(file: File, worldPt?: { x: number; y: number }) {
+  const editable = await ensureEditableProject("导入 GLB 模型");
+  const target = editable || project;
+  if (!target) return;
+  saved("正在保存模型…");
+  const asset = await upload(file, file.name);
+  const room = target.plan.rooms[0];
+  const id = newId();
+  const px = worldPt ? Math.round(worldPt.x / 50) * 50 : room?.x || 2000;
+  const py = worldPt ? Math.round(worldPt.y / 50) * 50 : room?.y || 2000;
+  await commands(
+    [
+      {
+        type: "add",
+        collection: "furniture",
+        object: {
+          id,
+          key: `model:${asset.id}`,
+          type: "model",
+          name: file.name.replace(/\.glb$/i, ""),
+          modelId: asset.id,
+          x: px,
+          y: py,
+          z: 0,
+          rot: 0,
+          w: asset.w,
+          d: asset.d,
+          h: asset.h,
+          color: "#ffffff",
+        },
+      },
+    ],
+    "拖入 GLB 三维模型",
+    { projectId: target.id, revision: target.revision },
+  );
+  setView("3d", false);
+  setSelection({ collection: "furniture", id });
+  message(`已将「${file.name}」直接置入三维空间（${asset.w}×${asset.d}×${asset.h} mm）`);
+}
+const viewportEl = $("#viewport");
+viewportEl.addEventListener("dragover", (e) => {
+  if (Array.from(e.dataTransfer?.items || []).some((it) => it.kind === "file")) {
+    e.preventDefault();
+    viewportEl.classList.add("is-dragover");
+  }
+});
+viewportEl.addEventListener("dragleave", () => {
+  viewportEl.classList.remove("is-dragover");
+});
+viewportEl.addEventListener("drop", async (e) => {
+  viewportEl.classList.remove("is-dragover");
+  const file = Array.from(e.dataTransfer?.files || []).find((f) =>
+    /\.glb$/i.test(f.name),
+  );
+  if (!file) return;
+  e.preventDefault();
+  try {
+    let dropPt: { x: number; y: number } | undefined;
+    const hit = three
+      .rayAt({ clientX: e.clientX, clientY: e.clientY })
+      .ray.intersectPlane(new THREE.Plane(new THREE.Vector3(0, 1, 0), 0), new THREE.Vector3());
+    if (hit && Number.isFinite(hit.x) && Number.isFinite(hit.z)) {
+      dropPt = { x: hit.x * 1000, y: hit.z * 1000 };
+    }
+    await placeDroppedGlb(file, dropPt);
+  } catch (err) {
+    fail(err);
+  }
+});
+$("#preset-l-room").onclick = async () => {
+  try {
+    const editable = project ? await ensureEditableProject("创建 L 型空间") : await post<Project>("/projects", {});
+    const target = editable || project;
+    if (!target) return;
+    if (!project || project.id !== target.id) await open(target);
+    const n1 = newId(), n2 = newId(), n3 = newId(), n4 = newId(), n5 = newId(), n6 = newId();
+    const w1 = newId(), w2 = newId(), w3 = newId(), w4 = newId(), w5 = newId(), w6 = newId();
+    const lPlan: Plan = {
+      version: 2,
+      name: "L 型转角大横厅（自由编辑草图）",
+      height: 2850,
+      phase: "design",
+      nodes: [
+        { id: n1, x: 0, y: 0 },
+        { id: n2, x: 7200, y: 0 },
+        { id: n3, x: 7200, y: 3600 },
+        { id: n4, x: 4200, y: 3600 },
+        { id: n5, x: 4200, y: 6200 },
+        { id: n6, x: 0, y: 6200 },
+      ],
+      walls: [
+        { id: w1, a: n1, b: n2, t: 220, bearing: true, status: "existing", accent: "walnutSlats" } as any,
+        { id: w2, a: n2, b: n3, t: 220, bearing: true, status: "existing" },
+        { id: w3, a: n3, b: n4, t: 200, bearing: false, status: "existing" },
+        { id: w4, a: n4, b: n5, t: 200, bearing: false, status: "existing" },
+        { id: w5, a: n5, b: n6, t: 220, bearing: true, status: "existing" },
+        { id: w6, a: n6, b: n1, t: 220, bearing: true, status: "existing" },
+      ],
+      openings: [
+        { id: newId(), wall: w2, type: "window", pos: 1800, width: 2000, sill: 600, head: 2400 },
+        { id: newId(), wall: w5, type: "window", pos: 2100, width: 2200, sill: 200, head: 2450 },
+        { id: newId(), wall: w6, type: "door", pos: 4900, width: 950, sill: 0, head: 2150, side: 1, hinge: 0 },
+      ],
+      rooms: [
+        { id: newId(), name: "L型客餐书横厅", x: 2600, y: 2400, mat: "oak", wallMat: "latexWarm", skirting: "wood", ceil: { type: "edge", drop: 180, edgeW: 360, cove: true } } as any,
+      ],
+      furniture: [],
+      structs: [],
+      beams: [],
+      measures: [],
+      elec: [],
+      voids: [],
+      comments: [],
+    };
+    await importDoc(lPlan);
+    setView("split", true);
+    message("已生成 34.5㎡ 可自由拖拽顶点的 L 型转角横厅（北墙已预置胡桃木格栅背景墙）");
+  } catch (err) {
+    fail(err);
+  }
+};
+document
+  .querySelectorAll<HTMLButtonElement>("#sel-gizmo-modes [data-gizmo]")
+  .forEach((btn) => {
+    btn.onclick = () => {
+      const mode = btn.dataset.gizmo as "translate" | "rotate" | "elevate";
+      three.setGizmoMode(mode);
+      updateSelectionActions();
+      setView("3d", false);
+      message(
+        mode === "rotate"
+          ? "已切换至 360° 水平旋转环手柄"
+          : mode === "elevate"
+            ? "已切换至 Z 轴垂直离地高度手柄"
+            : "已切换至 X/Z 三维平移坐标轴",
+      );
+    };
+  });
+document
+  .querySelectorAll<HTMLButtonElement>("#sel-wall-accents [data-wall-accent]")
+  .forEach((btn) => {
+    btn.onclick = async () => {
+      if (!selection || selection.collection !== "walls" || !project) return;
+      const accent = btn.dataset.wallAccent || "";
+      try {
+        await commands(
+          [
+            {
+              type: "update",
+              collection: "walls",
+              id: selection.id,
+              patch: { accent: accent || null },
+            },
+          ],
+          accent ? `设置单面背景墙材质 (${btn.textContent})` : "还原单面墙体默认乳胶漆",
+        );
+        updateSelectionActions();
+      } catch (err) {
+        fail(err);
+      }
+    };
+  });
 $("#project-name").onchange = () =>
   void commands(
     [
@@ -2108,21 +2652,30 @@ $("#source-image").onclick = () => {
   planView.draw();
 };
 $("#frame").onclick = () => {
+  setTimeout(() => syncCameraPresetBtn(), 0);
   planView.frame();
   three.frame();
 };
-$("#open-structure").onclick = () => {
+const toggleStructureBar = () => {
   const open = document.body.classList.toggle("structure-open");
-  $("#open-structure").textContent = open ? "收起结构工具" : "结构编辑（高级）";
-  if (open && $("#viewport").dataset.mode === "3d") {
-    setView("split", false);
-    message("已开启结构工具并切换至分屏视图，可在左侧 2D 画布绘制墙体与门窗");
+  $("#open-structure").textContent = open ? "收起建墙工具" : "结构编辑（2D 建墙）";
+  document.querySelector("#quick-structure-btn")?.classList.toggle("active", open);
+  if (open) {
+    if (document.body.classList.contains("is-empty-stage")) {
+      setView("2d", true);
+    }
+    message("已展开户型建墙子坞：点选「自由画墙 / 加门 / 加窗」即可绘制墙体，或点「＋L型户型」即刻生成异形空间");
+  } else {
+    planView.setTool("select");
   }
 };
+$("#open-structure").onclick = toggleStructureBar;
+$("#quick-structure-btn").onclick = toggleStructureBar;
+$("#quick-catalog-btn").onclick = openCatalog;
 document.addEventListener("click", (e) => {
   const target = e.target as HTMLElement | null;
   document
-    .querySelectorAll<HTMLDetailsElement>("details.export-actions, details.more-actions")
+    .querySelectorAll<HTMLDetailsElement>("details.export-actions, details.more-actions, details.stage-more")
     .forEach((d) => {
       if (!d.open) return;
       if (!d.contains(target) || target?.closest("button")) d.open = false;
@@ -2192,13 +2745,191 @@ $("#selection-toggle").onclick = () => {
   const ok = three.toggleInteractive(selection.id, selection.collection);
   if (!ok) message("该对象没有可开启的柜门、抽屉或电器状态");
 };
+let ptTimer = 0;
+function stopInPlacePathTrace() {
+  if (ptTimer) {
+    clearInterval(ptTimer);
+    ptTimer = 0;
+  }
+  three.setPathTracing(false);
+  const hud = document.getElementById("pathtrace-hud");
+  if (hud) hud.hidden = true;
+}
 $("#photoreal").onclick = () => {
   if (!project) return;
-  const params = new URLSearchParams(location.search);
-  params.set("project", project.id);
-  params.set("pathtrace", "");
-  params.delete("realism");
-  location.search = params.toString();
+  setView("3d", false);
+  if (three.isPathTracing()) {
+    stopInPlacePathTrace();
+    return;
+  }
+  if (three.setPathTracing(true)) {
+    const hud = document.getElementById("pathtrace-hud");
+    const lbl = document.getElementById("pathtrace-samples");
+    if (hud) hud.hidden = false;
+    if (ptTimer) clearInterval(ptTimer);
+    ptTimer = window.setInterval(() => {
+      if (!three.isPathTracing()) {
+        stopInPlacePathTrace();
+        return;
+      }
+      if (lbl) lbl.textContent = `影棚光追累积采样 · ${Math.max(1, three.getPathTraceSamples())} SPP`;
+    }, 350);
+    message("已开启页内渐进路径追踪（转动视角自动重置采样，随时可保存 PNG 或退出）");
+  }
+};
+$("#pathtrace-exit").onclick = () => {
+  stopInPlacePathTrace();
+  message("已退出光追，恢复 60FPS 实时影棚交互");
+};
+$("#pathtrace-save").onclick = () => {
+  $("#export-image-3d").click();
+};
+$("#toggle-labels").onclick = () => {
+  const next = !three.labelsVisible;
+  three.setLabelsVisible(next);
+  $("#toggle-labels").classList.toggle("active", next);
+};
+three.onHeroLoadProgress = (loaded, total) => {
+  const pill = $("#hero-load-pill");
+  if (!pill) return;
+  if (total <= 0 || loaded >= total) {
+    pill.hidden = true;
+  } else {
+    pill.hidden = false;
+    pill.textContent = `精模加载 ${loaded}/${total}`;
+  }
+};
+$("#toggle-quality").onclick = () => {
+  const next: "auto" | "high" = three.qualityMode === "high" ? "auto" : "high";
+  three.setQualityMode(next);
+  const btn = $("#toggle-quality");
+  btn.textContent = next === "high" ? "精绘" : "流畅";
+  btn.classList.toggle("active", next === "high");
+  message(
+    next === "high"
+      ? "已切换至「精绘」模式（高分阴影 + 静止帧柔和 GTAO 阴角，推荐独显）"
+      : "已切换至「流畅」模式（核显自适应分辨率，零后处理卡顿、满帧丝滑）",
+  );
+};
+$("#toggle-cutaway").onclick = () => {
+  const next = !three.cutawayEnabled;
+  three.setWallCutaway(next);
+  $("#toggle-cutaway").classList.toggle("active", next);
+  message(next ? "已开启 3D 智能剖切墙（漫游时自动恢复全高墙体）" : "已关闭剖切墙，显示全部完整墙体");
+};
+function syncCameraPresetBtn() {
+  const btn = document.querySelector<HTMLButtonElement>("#toggle-camera-preset");
+  if (!btn) return;
+  const isEye = three.cameraPreset === "eyelevel";
+  btn.innerHTML = `${svgIcon("camera", 13)}${isEye ? "平视" : "鸟瞰"}`;
+  btn.classList.toggle("active", isEye);
+}
+$("#toggle-camera-preset").onclick = () => {
+  if ($("#viewport").dataset.mode === "2d") {
+    setView("3d", false);
+  }
+  const next: "birdseye" | "eyelevel" =
+    three.cameraPreset === "eyelevel" ? "birdseye" : "eyelevel";
+  three.setCameraPreset(next);
+  syncCameraPresetBtn();
+  message(
+    next === "eyelevel"
+      ? "已切换至 1.52m 室内平视摄影视角（自动恢复全墙面；可自由环顾或切回鸟瞰）"
+      : "已切换回 3D 鸟瞰全局视角",
+  );
+};
+document.querySelectorAll<HTMLButtonElement>("#sel-swatches .sel-swatch").forEach((sw) => {
+  sw.onclick = async () => {
+    if (!selection || selection.collection !== "furniture" || !project) return;
+    const f = project.plan.furniture.find((item) => item.id === selection!.id);
+    const color = sw.dataset.color;
+    if (!f || !color) return;
+    const patch: any = { color };
+    if (f.type === "model") {
+      patch.opt = { ...(f.opt || {}), tint: color };
+    }
+    try {
+      await commands([{ type: "update", collection: "furniture", id: f.id, patch }], "调整家具配色");
+    } catch (e) {
+      fail(e);
+    }
+  };
+});
+$("#sel-ai-edit").onclick = () => {
+  if (!selection || selection.collection !== "furniture" || !project) return;
+  const f = project.plan.furniture.find((item) => item.id === selection!.id);
+  if (!f) return;
+  document.getElementById("workbench")?.classList.remove("left-collapsed");
+  const leftBtn = document.querySelector<HTMLButtonElement>("#toggle-left-rail");
+  leftBtn?.classList.remove("active");
+  chat.focusWithDraft(`把「${f.name || "这件家具"}」`);
+};
+$("#toggle-mood").onclick = () => {
+  const next = three.lightingMood === "day" ? "evening" : "day";
+  three.setLightingMood(next);
+  const btn = $("#toggle-mood");
+  btn.classList.toggle("active", next === "evening");
+  btn.innerHTML = next === "evening"
+    ? `${svgIcon("moon", 13)}暖夜`
+    : `${svgIcon("sun", 13)}日光`;
+  message(next === "evening" ? "已切换至「傍晚暖居」氛围光影，点亮全屋 2800K 暖灯" : "已切换至「晴朗日光」自然采光模式");
+};
+$("#toggle-left-rail").onclick = () => {
+  const collapsed = $("#workbench").classList.toggle("left-collapsed");
+  $("#toggle-left-rail").classList.toggle("active", collapsed);
+  setTimeout(() => {
+    three.resize();
+    planView.resize?.();
+  }, 60);
+};
+$("#toggle-right-rail").onclick = () => {
+  const collapsed = $("#workbench").classList.toggle("right-collapsed");
+  $("#toggle-right-rail").classList.toggle("active", collapsed);
+  setTimeout(() => {
+    three.resize();
+    planView.resize?.();
+  }, 60);
+};
+$("#sel-rot-45").onclick = async () => {
+  if (!selection || selection.collection !== "furniture" || !project) return;
+  const f = project.plan.furniture.find((x) => x.id === selection!.id);
+  if (!f) return;
+  await commands([{ type: "update", ...selection, patch: { rot: (f.rot + 315) % 360 } }], "逆时针旋转 45°");
+};
+$("#sel-rot-90").onclick = async () => {
+  if (!selection || selection.collection !== "furniture" || !project) return;
+  const f = project.plan.furniture.find((x) => x.id === selection!.id);
+  if (!f) return;
+  await commands([{ type: "update", ...selection, patch: { rot: (f.rot + 90) % 360 } }], "旋转 90°");
+};
+$("#sel-swap-variant").onclick = async () => {
+  if (!selection || selection.collection !== "furniture" || !project) return;
+  const f = project.plan.furniture.find((x) => x.id === selection!.id);
+  if (!f) return;
+  const variants = heroVariantsFor(f);
+  if (variants.length < 2) return;
+  const curIdx = variants.findIndex((v) => v.id === f.opt?.heroId);
+  const next = variants[(curIdx + 1) % variants.length];
+  await commands(
+    [{ type: "update", ...selection, patch: { opt: { ...(f.opt || {}), heroId: next.id } } }],
+    `切换 3D 造型为 ${next.id}`,
+  );
+  message(`已将「${f.name}」切换为同品类精选造型（${(curIdx + 1) % variants.length + 1}/${variants.length}）`);
+};
+$("#sel-focus").onclick = () => {
+  if (!selection || selection.collection !== "furniture") return;
+  setView("3d", false);
+  three.focusFurniture(selection.id);
+};
+$("#sel-delete").onclick = async () => {
+  if (!selection || !project) return;
+  await commands([{ type: "delete", ...selection }], "删除选中对象");
+};
+$("#walk-map-toggle").onclick = (event) => {
+  event.stopPropagation();
+  const map = $("#walk-map");
+  const collapsed = map.classList.toggle("collapsed");
+  $("#walk-map-toggle").textContent = collapsed ? "展开" : "收起";
 };
 $("#walk").onclick = () => {
   const entering = !three.walking;
@@ -2343,29 +3074,59 @@ safetyTwinPlugin = initSafetyTwinPlugin({
   },
   notifyMessage: message,
 });
-initSceneGalleryPlugin({
+const sceneGallery = initSceneGalleryPlugin({
   getProject: () => project,
+  ensureEditableProject,
   openProject: open,
   setViewMode: (m) => setView(m, false),
   notifyMessage: message,
 });
-renderCatalog();
 try {
   const params = new URLSearchParams(location.search);
+  const requestedView = params.get("view");
+  if (requestedView === "3d" || requestedView === "split" || requestedView === "2d") {
+    setView(requestedView, false);
+  }
   const requestedProject = params.get("project");
   const requestedExample = params.get("example");
   const id = requestedProject || localStorage.getItem("actiscape-project");
   if (id) {
     try {
-      await open(await api(`/projects/${id}`));
+      const loaded = await api<Project>(`/projects/${id}`);
+      const isUntouchedBlank =
+        !requestedProject &&
+        !params.has("debug") &&
+        loaded.revision === 0 &&
+        loaded.plan.walls.length === 0 &&
+        loaded.plan.rooms.length === 0 &&
+        loaded.plan.furniture.length === 0;
+      if (isUntouchedBlank) {
+        localStorage.removeItem("actiscape-project");
+        await sceneGallery.open();
+      } else {
+        if (
+          !requestedView &&
+          !params.has("debug") &&
+          (loaded.plan.rooms.length > 0 || loaded.plan.furniture.length > 0)
+        ) {
+          setView("3d", false);
+        }
+        await open(loaded);
+      }
     } catch (e) {
       if (e instanceof ApiError && (e.status === 404 || e.status === 403) && !requestedProject) {
         localStorage.removeItem("actiscape-project");
-        await openProjectGallery(true);
+        await sceneGallery.open();
       } else throw e;
     }
   } else if (requestedExample) await examples(requestedExample);
-  else await openProjectGallery(true);
+  else await sceneGallery.open();
 } catch (e) {
   fail(e);
 }
+setTimeout(() => {
+  renderCatalog();
+  void preloadHeroManifest()
+    .then(() => renderCatalog($<HTMLInputElement>("#catalog-search")?.value || ""))
+    .catch(() => {});
+}, 100);

@@ -14,6 +14,9 @@ export const SCENE_ROOM_KINDS = [
   "circulation",
   "balcony",
   "utility",
+  "gaming_room",
+  "gym",
+  "office",
   "multipurpose",
   "other",
 ] as const;
@@ -42,6 +45,13 @@ const ROOM_KIND_BY_TYPE: Record<string, SceneRoomKind> = {
   media_room: "multipurpose",
   teaching_lab: "multipurpose",
   seminar_classroom: "multipurpose",
+  gaming_room: "gaming_room",
+  home_gym: "gym",
+  gym: "gym",
+  office_workstation: "office",
+  office: "office",
+  balcony_laundry: "balcony",
+  utility_storage: "utility",
   other: "other",
 };
 

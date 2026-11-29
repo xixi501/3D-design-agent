@@ -232,3 +232,43 @@ test("placeAsset creates a model at the host top and checks overhang", () => {
     JSON.stringify(overReport.issues),
   );
 });
+
+test("V5 placeAsset supports rot and same-batch spatial surface host binding on gamingDesk", () => {
+  const plan = room();
+  const asset = {
+    assetId: "forged-mecha-v5",
+    name: "科幻机甲摆件",
+    w: 220,
+    d: 180,
+    h: 300,
+  };
+  const scope = validateScope(
+    {
+      ...baseScope,
+      allowAddKeys: ["gamingDesk"],
+      allowedAssets: [asset],
+    },
+    plan,
+  );
+  const commands = materializeEdits(state(plan), scope, [
+    {
+      type: "create",
+      key: "gamingDesk",
+      values: { x: 2000, y: 1500, rot: 270 },
+    },
+    {
+      type: "placeAsset",
+      assetId: asset.assetId,
+      values: { x: 2000, y: 1500, z: 750, rot: 270, placement: "surface" },
+    },
+  ]);
+  const after = applyCommands(state(plan), commands);
+  const desk = after.plan.furniture.find((f) => f.key === "gamingDesk")!;
+  const forged = after.plan.furniture.find((f) => f.type === "model")!;
+  assert.equal(forged.key, "model:forged-mecha-v5");
+  assert.equal(forged.rot, 270);
+  assert.equal(forged.z, desk.h);
+  assert.equal(forged.parentObjectId, desk.id);
+  const report = checkCandidate(state(plan), after, scope);
+  assert.equal(report.passed, true, JSON.stringify(report.issues));
+});

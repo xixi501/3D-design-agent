@@ -4,13 +4,15 @@ from typing import Any, Literal
 from pydantic import Field, FiniteFloat, field_validator
 
 from .scene_registry import get_scene_registry
-from .schemas import Addition, AssetChoice, AssetSelection, SkillSelection, StrictModel
+from .schemas import Addition, AssetChoice, AssetSelection, AssetSupplement, ForgeAssetRequest, SkillSelection, StrictModel
 from .style_packs import match_style_pack
 
 
 def asset_selection_schema(count: int, allowed_keys: set[str]):
     class GenerationAssetSelection(AssetSelection):
         choices: list[AssetChoice] = Field(min_length=count, max_length=count)
+        supplements: list[AssetSupplement] = Field(default_factory=list, max_length=6)
+        forgeRequests: list[ForgeAssetRequest] = Field(default_factory=list, max_length=2)
 
         @field_validator("choices")
         @classmethod
@@ -22,6 +24,21 @@ def asset_selection_schema(count: int, allowed_keys: set[str]):
             if any(c.key not in allowed_keys for c in choices):
                 raise ValueError("key 必须来自真实目录查询")
             return choices
+
+        @field_validator("supplements")
+        @classmethod
+        def valid_supplements(cls, supplements):
+            if any(s.key not in allowed_keys for s in supplements):
+                raise ValueError("supplements 中的 key 必须来自真实目录查询")
+            return supplements
+
+        @field_validator("forgeRequests")
+        @classmethod
+        def valid_forge_fallbacks(cls, forge_requests):
+            for req in forge_requests:
+                if req.fallbackCatalogKey not in allowed_keys:
+                    req.fallbackCatalogKey = "tableVase" if req.placement == "surface" else "sideTable"
+            return forge_requests
 
     return GenerationAssetSelection
 
@@ -114,6 +131,12 @@ _ROOM_PRIORS_M: dict[str, tuple[float, float]] = {
     "circulation": (4.0, 1.6),
     "teaching_lab": (9.0, 6.6),
     "seminar_classroom": (7.2, 5.6),
+    "gaming_room": (4.0, 3.5),
+    "home_gym": (4.0, 3.2),
+    "office_workstation": (6.0, 5.2),
+    "nursery": (3.4, 3.0),
+    "balcony": (3.2, 1.6),
+    "utility": (2.6, 2.0),
 }
 
 
@@ -124,6 +147,18 @@ def is_autonomous_delegation(user_input: str) -> bool:
 
 def _infer_room_purpose_from_text(user_input: str) -> str:
     t = (user_input or "").strip()
+    if any(k in t for k in ("电竞", "游戏房", "游戏角", "开黑", "电脑房", "直播间", "主播房")):
+        return "gaming_room"
+    if any(k in t for k in ("健身房", "健身角", "健身室", "撸铁", "瑜伽室", "运动房")):
+        return "home_gym"
+    if any(k in t for k in ("婴儿房", "宝宝房", "母婴房", "月嫂房")):
+        return "nursery"
+    if any(k in t for k in ("生活阳台", "洗衣阳台", "阳台洗衣", "阳台")):
+        return "balcony"
+    if any(k in t for k in ("家政间", "储藏间", "储藏室", "杂物间", "洗衣房")):
+        return "utility"
+    if any(k in t for k in ("办公室", "办公区", "工位", "联合办公", "小型办公")):
+        return "office_workstation"
     if any(k in t for k in ("实验室", "理化", "生物实验", "化学实验", "物理实验", "实训室", "实验教室")):
         return "teaching_lab"
     if any(k in t for k in ("研讨室", "多媒体教室", "虚拟教学", "培训室", "教室")):
@@ -180,7 +215,7 @@ def _enrich_autonomous_furniture(
     merged: list[dict[str, Any]] = [dict(item) for item in base_furniture]
     chair_q = (style_pack or {}).get("diningChairQuery", "餐椅")
 
-    is_edu_room = bool(room and room.id in ("teaching_lab", "seminar_classroom"))
+    is_edu_room = bool(room and room.id in ("teaching_lab", "seminar_classroom", "gaming_room", "office_workstation", "study", "home_gym", "nursery", "balcony", "utility"))
     table_count_override = None if is_edu_room else _parse_cn_count(user_input, "餐桌|圆桌|长桌|桌子", default_vague=3)
     has_table = any("桌" in item["query"] and "书桌" not in item["query"] for item in merged)
     if table_count_override is not None:
@@ -203,11 +238,72 @@ def _enrich_autonomous_furniture(
     if total_dining_tables > 0 and not has_chairs:
         merged.append({"query": chair_q, "count": min(12, total_dining_tables * 4)})
 
+    is_aging = bool(style_pack and style_pack.get("id") == "aging_care")
+    prior_w, prior_d = _ROOM_PRIORS_M.get(room.id if room else "", (5.4, 4.2))
+    est_area = prior_w * prior_d
+    max_types = 14 if est_area >= 22.0 else (11 if est_area >= 12.0 else 9)
+
+    _NO_DOMESTIC_RUG_ROOMS = {"home_gym", "nursery", "balcony", "utility"}
+    _CANONICAL_GROUPS = (
+        ("dumbbellRack", ("哑铃", "壶铃架")),
+        ("weightBench", ("卧推凳", "举重凳", "力量凳")),
+        ("bike", ("动感单车", "健身车", "单车")),
+        ("treadmill", ("跑步机",)),
+        ("yogaMat", ("瑜伽垫",)),
+        ("mirror", ("全身镜", "穿衣镜", "落地镜", "试衣镜")),
+        ("airPurifier", ("净化器", "新风机")),
+        ("wallClock", ("挂钟", "时钟", "钟表")),
+        ("gamingDesk", ("电竞桌", "电脑桌", "升降桌")),
+        ("gamingChair", ("电竞椅", "人体工学椅", "办公椅")),
+        ("dualMonitorSetup", ("双屏", "带鱼屏", "显示器", "电脑")),
+        ("pcTower", ("主机", "机箱")),
+        ("studioSpeaker", ("音箱", "音响")),
+        ("collectibleCabinet", ("手办柜", "展示柜", "潮玩柜")),
+        ("wallPegboard", ("洞洞板",)),
+        ("acousticPanel", ("吸音板", "声学板", "格栅板")),
+        ("rgbLightBar", ("氛围灯", "灯柱", "灯带")),
+        ("curtain", ("窗帘", "纱帘")),
+        ("rug", ("地毯",)),
+        ("plant", ("绿植", "盆栽")),
+        ("deskLamp", ("台灯",)),
+        ("catTree", ("猫爬架",)),
+        ("catLitterBox", ("猫砂盆",)),
+        ("crib", ("婴儿床",)),
+        ("changingTable", ("尿布", "护理台")),
+        ("washerDryerStack", ("洗衣机", "洗烘")),
+    )
+
+    def _canon_key(q: str) -> str:
+        ql = str(q or "").strip().casefold()
+        for cname, stems in _CANONICAL_GROUPS:
+            if any(st in ql for st in stems):
+                return cname
+        return ql
+
+    # Canonical semantic dedup on base items too (prevents e.g. 双层哑铃架 + 哑铃架 duplicating)
+    deduped_merged: list[dict[str, Any]] = []
+    seen_base_canons: set[str] = set()
+    for item in merged:
+        ck = _canon_key(item["query"])
+        if ck in seen_base_canons:
+            continue
+        seen_base_canons.add(ck)
+        deduped_merged.append(item)
+    merged = deduped_merged
     existing_queries = {item["query"] for item in merged}
+    existing_canons = set(seen_base_canons)
+    user_wants_rug = "地毯" in str(user_input or "")
+    forbid_rug = bool(
+        is_aging
+        or (room is not None and room.id in _NO_DOMESTIC_RUG_ROOMS and not user_wants_rug)
+    )
     if room is not None:
         for df in room.defaultFurniture:
             dq = df.query
-            if dq in existing_queries:
+            dcanon = _canon_key(dq)
+            if forbid_rug and (dcanon == "rug" or any(r in dq for r in ("地毯",)) or (is_aging and "地垫" in dq)):
+                continue
+            if dq in existing_queries or dcanon in existing_canons:
                 continue
             if "桌" in dq and total_dining_tables > 0:
                 continue
@@ -217,21 +313,34 @@ def _enrich_autonomous_furniture(
                 continue
             if "绿植" in dq and any("绿植" in q for q in existing_queries):
                 continue
+            if "窗帘" in dq or "纱帘" in dq:
+                if any(("窗帘" in q or "纱帘" in q) for q in existing_queries):
+                    continue
+            if "地毯" in dq and any("地毯" in q for q in existing_queries):
+                continue
             merged.append({"query": dq, "count": df.count})
             existing_queries.add(dq)
+            existing_canons.add(dcanon)
 
     if style_pack:
         for dec in style_pack.get("decorQueries", []):
             dq = dec["query"]
-            if room and room.id in dec.get("rooms", ()) and dq not in existing_queries:
+            dcanon = _canon_key(dq)
+            if forbid_rug and (dcanon == "rug" or "地毯" in dq or (is_aging and "地垫" in dq)):
+                continue
+            if room and room.id in dec.get("rooms", ()) and dq not in existing_queries and dcanon not in existing_canons:
                 if "餐边柜" in dq and any("餐边柜" in q for q in existing_queries):
                     continue
                 if "绿植" in dq and any("绿植" in q for q in existing_queries):
                     continue
-                if len(merged) < 7:
+                if ("窗帘" in dq or "纱帘" in dq) and any(("窗帘" in q or "纱帘" in q) for q in existing_queries):
+                    continue
+                if "地毯" in dq and any("地毯" in q for q in existing_queries):
+                    continue
+                if len(merged) < max_types:
                     merged.append({"query": dq, "count": dec["count"]})
                     existing_queries.add(dq)
-                    existing_queries.add(dec["query"])
+                    existing_canons.add(dcanon)
 
     return merged, total_dining_tables
 
@@ -393,7 +502,17 @@ def resolve_request(value: dict, user_input: str) -> dict:
         brief.update(
             roomType=room.id,
             roomName=room.label,
-            floorMaterial=style_pack["floorMaterial"] if style_pack else room.floorMaterial,
+            floorMaterial=(
+                "darkWood"
+                if room.id == "gaming_room" and (style_pack or {}).get("id") not in ("cream", "japanese")
+                else "gymRubber"
+                if room.id == "home_gym"
+                else "softOak"
+                if room.id == "nursery"
+                else "matteTile"
+                if room.id in ("balcony", "utility")
+                else (style_pack["floorMaterial"] if style_pack else room.floorMaterial)
+            ),
             wallMaterial=style_pack["wallMaterial"] if style_pack else room.wallMaterial,
         )
     return {

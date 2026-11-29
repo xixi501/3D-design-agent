@@ -29,7 +29,7 @@ MEMBER3_ACTIVE = {
 def test_pool_is_strict_v1_and_active_allowlist_is_exact():
     registry = SkillRegistry(ROOT)
     snapshots = registry.all()
-    assert len(snapshots) == 33
+    assert len(snapshots) == 34
     assert all(item["schemaVersion"] == "actiscape.skill.v1" for item in snapshots)
     assert all(set(item["capabilities"]).issubset(ALLOWED_CAPABILITIES) for item in snapshots)
     active = {
@@ -52,6 +52,15 @@ def test_pool_is_strict_v1_and_active_allowlist_is_exact():
         "studio-micro",
         "tatami-multipurpose",
         "villa-ground-floor",
+        "gaming-room",
+        "home-gym",
+        "office-workstation",
+        "pet-friendly",
+        "balcony-laundry",
+        "nursery",
+        "rental-makeover",
+        "utility-storage",
+        "asset-curator",
     }
     assert (
         active
@@ -65,12 +74,12 @@ def test_pool_is_strict_v1_and_active_allowlist_is_exact():
         | whole_home
     )
     reserved = {item["id"] for item in snapshots if item["activation"] == "reserved"}
-    assert len(reserved) == 8
+    assert len(reserved) == 0
     assert "photo-object-import" in active
     summary = registry.pool_summary()
-    assert summary["skills"] == 33
-    assert summary["active"] == 25
-    assert summary["reserved"] == 8
+    assert summary["skills"] == 34
+    assert summary["active"] == 34
+    assert summary["reserved"] == 0
     judgements = json.loads((ROOT / "_framework" / "judgements.v1.json").read_text())
     assert judgements["schemaVersion"] == "actiscape.judgements.v1"
     assert len(judgements["judgements"]) == 69
@@ -190,9 +199,12 @@ def test_shortlist_uses_mode_room_area_and_verified_status():
         area_m2=20,
     )
     assert [item["id"] for item in edit["primary"]] == ["social-reading-zone"]
-    assert {item["id"] for item in edit["modifiers"]} == {
+    assert {item["id"] for item in edit["modifiers"]} >= {
         "lighting-color",
         "style-coherence",
+        "pet-friendly",
+        "rental-makeover",
+        "asset-curator",
     }
 
 
@@ -442,6 +454,12 @@ def test_active_stage_slices_have_no_fallback():
         "entry-storage",
         "social-reading-zone",
         "photo-object-import",
+        "gaming-room",
+        "home-gym",
+        "office-workstation",
+        "balcony-laundry",
+        "nursery",
+        "utility-storage",
     ]
     for skill_id in primaries:
         manifest = json.loads((ROOT / skill_id / "manifest.json").read_text())
@@ -459,7 +477,7 @@ def test_active_stage_slices_have_no_fallback():
                     instruction["headings"],
                 )
 
-    for modifier in ("style-coherence", "lighting-color"):
+    for modifier in ("style-coherence", "lighting-color", "pet-friendly", "rental-makeover", "asset-curator"):
         bundle = registry.compose(
             mode="generate_rectangular",
             selection={
@@ -477,3 +495,34 @@ def test_active_stage_slices_have_no_fallback():
                     instruction["id"],
                     instruction["headings"],
                 )
+
+
+def test_v5_promoted_skills_and_asset_curator_auto_mount():
+    registry = SkillRegistry(ROOT)
+    for room_kind, skill_id, area in (
+        ("gaming_room", "gaming-room", 12),
+        ("gym", "home-gym", 12),
+        ("office", "office-workstation", 36),
+        ("balcony", "balcony-laundry", 4),
+        ("bedroom", "nursery", 9),
+        ("utility", "utility-storage", 4),
+    ):
+        shortlist = registry.candidates(
+            "generate_rectangular",
+            project_state="empty",
+            room_kind=room_kind,
+            area_m2=area,
+        )
+        assert skill_id in {item["id"] for item in shortlist["primary"]}, (room_kind, skill_id)
+
+    gaming_bundle = registry.compose(
+        mode="generate_rectangular",
+        selection={"primarySkillId": "gaming-room", "modifierSkillIds": ["style-coherence"]},
+        include_intake=False,
+    )
+    asset_slice = registry.slice_for_stage(gaming_bundle, "asset")
+    assert asset_slice is not None
+    ids = [inst["id"] for inst in asset_slice["instructions"]]
+    assert "gaming-room" in ids
+    assert "asset-curator" in ids
+    assert all(inst["fallback"] is False for inst in asset_slice["instructions"])

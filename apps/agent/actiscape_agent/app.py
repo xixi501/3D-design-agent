@@ -206,6 +206,29 @@ def create_app(directory: Path | None = None, manager_factory=TaskManager):
             return await mgr.cancel(id)
         return mgr.store.cancel(id)
 
+    @app.get("/memory")
+    async def get_memory(scopeKey: str = "default"):
+        from .memory_profile import get_household_memory
+
+        return get_household_memory(scopeKey)
+
+    @app.post("/memory")
+    async def post_memory(body: dict):
+        from .memory_profile import upsert_household_memory
+
+        scope_key = str(body.get("scopeKey") or "default")
+        patch = body.get("patch") if isinstance(body.get("patch"), dict) else None
+        text_note = str(body.get("note") or "") if body.get("note") else None
+        return await upsert_household_memory(scope_key, patch=patch, text_note=text_note)
+
+    @app.post("/memory/delete")
+    async def delete_memory(body: dict):
+        from .memory_profile import delete_household_memory_key
+
+        scope_key = str(body.get("scopeKey") or "default")
+        key = str(body.get("key") or "")
+        return await delete_household_memory_key(scope_key, key)
+
     @app.post("/procurement-quote")
     async def procurement_quote(body: dict):
         import time as _time

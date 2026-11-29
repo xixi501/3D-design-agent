@@ -53,13 +53,29 @@ def compile_scope(
             )
     targets = intent["target_ids"]
     references = [id for id in intent["reference_ids"] if id not in targets]
-    if task_mode == "edit" and any(
+    whole_room_restyle = task_mode == "edit" and any(
         word in (task or {}).get("input", "")
-        for word in ("整间房", "整个房间", "全屋重新", "全屋重设计")
-    ):
-        raise TaskError("NEEDS_INPUT", "当前阶段支持指定家具和局部区域，请明确本次要调整的对象")
+        for word in ("整间房", "整个房间", "全屋重新", "全屋重设计", "全屋换", "整体重排", "全屋改造")
+    )
+    if whole_room_restyle and not targets and furniture:
+        # Unlock full-room creative restyling: authorize existing movable room furniture automatically
+        targets = list(furniture.keys())[:48]
+        intent = {
+            **intent,
+            "target_ids": targets,
+            "field_permissions": {
+                tid: list(
+                    dict.fromkeys(
+                        list((intent.get("field_permissions") or {}).get(tid) or [])
+                        + ["x", "y", "rot", "color", "w", "d", "h"]
+                    )
+                )
+                for tid in targets
+            },
+        }
+    max_targets = 60 if whole_room_restyle else 40
     if (
-        len(targets) > 20
+        len(targets) > max_targets
         or len(set(targets)) != len(targets)
         or any(id not in furniture for id in targets + references)
     ):
@@ -95,6 +111,17 @@ def compile_scope(
         raise TaskError("NEEDS_INPUT", "请说明这些对象需要移动、旋转、改尺寸还是改颜色")
 
     def _fallback_catalog_key(query: str) -> str | None:
+        from .catalog_search import resolve_best_catalog_key
+
+        gen = (task or {}).get("generation") or {}
+        brief = gen.get("brief") or gen.get("frozenBrief") or {}
+        room_type = brief.get("roomType") or brief.get("purpose")
+        style_id = gen.get("styleId")
+        hit = resolve_best_catalog_key(
+            query, catalogue, room_type=room_type, style_id=style_id, min_confidence="low"
+        )
+        if hit:
+            return hit
         q = str(query or "").strip().casefold()
         if not q:
             return None
@@ -164,8 +191,14 @@ def compile_scope(
     )
     if semantic:
         raise TaskError("ASSET_SELECTION", "；".join(semantic))
+    forged_replaced = set(
+        int(i) for i in (assets.get("forgedReplacedIndices") or []) if isinstance(i, int)
+    )
+    active_choices = [
+        choice for choice in choices if choice.get("request_index") not in forged_replaced
+    ]
     counts = {}
-    for choice in choices:
+    for choice in active_choices:
         key = choice["key"]
         if key not in catalogue:
             raise TaskError("ASSET_SELECTION", "资产角色返回了不存在的目录配方")
@@ -176,7 +209,7 @@ def compile_scope(
         for key in dict.fromkeys(assets.get("candidate_keys") or [])
         if key in catalogue
     ][:25]
-    for choice in choices:
+    for choice in active_choices:
         key = choice["key"]
         # Replacement candidates must serve the same catalog furniture type.
         # This bounds repair without letting it reinterpret the user's request.
@@ -186,6 +219,28 @@ def compile_scope(
             if catalogue[other].get("type") == catalogue[key].get("type") and other != key
         ]
         pools.append({"keys": pool, "count": intent["additions"][choice["request_index"]]["count"]})
+    # Merge bounded Asset Curator supplements (avoiding duplicates with explicit choices)
+    existing_keys = set(counts)
+    _gen_meta = (task or {}).get("generation") or {}
+    _brief_meta = _gen_meta.get("brief") or _gen_meta.get("frozenBrief") or {}
+    _rt_meta = str(_brief_meta.get("roomType") or _brief_meta.get("purpose") or "").strip().lower()
+    _user_asked_rug = "地毯" in str((task or {}).get("input") or "")
+    _skip_rug_supp = (
+        _rt_meta in ("home_gym", "nursery", "balcony", "utility")
+        or any(k in _rt_meta for k in ("健身", "母婴", "婴儿", "阳台", "家务"))
+    ) and not _user_asked_rug
+    for supp in (assets.get("supplements") or [])[:6]:
+        if not isinstance(supp, dict):
+            continue
+        skey = supp.get("key")
+        scount = max(1, min(4, int(supp.get("count") or 1)))
+        if not skey or skey not in catalogue or skey in existing_keys:
+            continue
+        if _skip_rug_supp and skey in ("rug", "roundRug"):
+            continue
+        counts[skey] = counts.get(skey, 0) + scount
+        existing_keys.add(skey)
+        pools.append({"keys": [skey], "count": scount})
     requirements = []
     if task_mode == "generate_rectangular":
         # Generation starts from a blank project, so the explicit furniture
@@ -200,6 +255,19 @@ def compile_scope(
         "fieldMask": permissions,
         "requirements": requirements,
     }
+    forged_assets = [
+        {
+            "assetId": str(fa["assetId"]),
+            "name": str(fa["name"]),
+            "w": float(fa["w"]),
+            "d": float(fa["d"]),
+            "h": float(fa["h"]),
+        }
+        for fa in (assets.get("forgedAssets") or [])
+        if isinstance(fa, dict) and fa.get("assetId")
+    ]
+    if forged_assets:
+        scope["allowedAssets"] = forged_assets
     if re.search(
         r"(?:组成|创建|建立|设立|保存).{0,12}(?:阅读组|活动组|家具组)|编组",
         (task or {}).get("input", ""),

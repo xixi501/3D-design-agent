@@ -46,7 +46,8 @@ def _load_dashscope_key() -> str:
         val = (os.environ.get(var) or "").strip()
         if val:
             return val
-    env_file = Path(__file__).resolve().parents[3] / ".env"
+    _here = Path(__file__).resolve()
+    env_file = (_here.parents[3] if len(_here.parents) > 3 else _here.parents[1]) / ".env"
     if env_file.exists():
         for line in env_file.read_text(encoding="utf-8", errors="ignore").splitlines():
             line = line.strip()

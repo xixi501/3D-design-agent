@@ -12,7 +12,8 @@ import math
 from pathlib import Path
 from typing import Any
 
-_REPO_ROOT = Path(__file__).resolve().parents[3]
+_HERE = Path(__file__).resolve()
+_REPO_ROOT = _HERE.parents[3] if len(_HERE.parents) > 3 else _HERE.parents[1]
 _MANIFEST_PATH = _REPO_ROOT / "apps" / "editor" / "public" / "hero-assets" / "manifest.json"
 _CACHE: dict[str, Any] = {"mtime": -1.0, "assets": []}
 

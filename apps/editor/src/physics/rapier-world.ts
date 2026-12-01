@@ -68,6 +68,7 @@ interface RapierTrackedBody {
     origEmissive: THREE.Color;
     origIntensity: number;
   }>;
+  outlineMesh?: THREE.LineSegments;
 }
 
 const SOFT_FLAT_KEYS = new Set([
@@ -464,7 +465,8 @@ export class RapierSeismicDrillController {
       this.tracked.push(entry);
 
       if (slender && anchored) {
-        this.tintObject(entry, "#2563eb", 0.32);
+        this.tintObject(entry, "#2563eb", 0.09);
+        this.setOutlineBox(entry, "#38bdf8");
         this.events.push({
           timeSec: 0,
           furnitureId: f.id,
@@ -481,6 +483,35 @@ export class RapierSeismicDrillController {
     this.lastFrameMs = this.startTimeMs;
     this.emitStatus(0, 0);
     this.rafId = requestAnimationFrame((now) => this.step(now));
+  }
+
+  private setOutlineBox(body: RapierTrackedBody, hex: string) {
+    if (body.outlineMesh) {
+      body.obj.remove(body.outlineMesh);
+      body.outlineMesh.geometry.dispose();
+      (body.outlineMesh.material as THREE.Material).dispose();
+      body.outlineMesh = undefined;
+    }
+    const wM = Math.max(0.12, body.f.w / 1000) + 0.028;
+    const hM = Math.max(0.12, body.f.h / 1000) + 0.024;
+    const dM = Math.max(0.12, body.f.d / 1000) + 0.028;
+    const boxGeo = new THREE.BoxGeometry(wM, hM, dM);
+    const edges = new THREE.EdgesGeometry(boxGeo);
+    boxGeo.dispose();
+    const lines = new THREE.LineSegments(
+      edges,
+      new THREE.LineBasicMaterial({
+        color: hex,
+        transparent: true,
+        opacity: 0.96,
+      }),
+    );
+    lines.position.set(0, hM / 2, 0);
+    lines.renderOrder = 25;
+    lines.userData.isOverlay = true;
+    lines.raycast = () => {};
+    body.obj.add(lines);
+    body.outlineMesh = lines;
   }
 
   private tintObject(body: RapierTrackedBody, hex: string, intensity: number) {
@@ -571,7 +602,8 @@ export class RapierSeismicDrillController {
         const tiltRad = Math.acos(Math.max(-1, Math.min(1, upVec.y)));
         if (!b.reportedRocking && tiltRad > 0.11) {
           b.reportedRocking = true;
-          this.tintObject(b, "#f59e0b", 0.42);
+          this.tintObject(b, "#f59e0b", 0.08);
+          this.setOutlineBox(b, "#f59e0b");
           this.events.push({
             timeSec: Number(elapsedSec.toFixed(1)),
             furnitureId: b.f.id,
@@ -582,7 +614,8 @@ export class RapierSeismicDrillController {
         }
         if (!b.reportedTopple && tiltRad > 0.56) {
           b.reportedTopple = true;
-          this.tintObject(b, "#dc2626", 0.68);
+          this.tintObject(b, "#dc2626", 0.15);
+          this.setOutlineBox(b, "#ef4444");
           const kind =
             b.hazardKind === "bed"
               ? "toppled_bed"
@@ -653,6 +686,12 @@ export class RapierSeismicDrillController {
     if (this.running || this.finished || this.savedTransforms.size > 0) {
       this.three.root.position.copy(this.savedRootPos);
       for (const b of this.tracked) {
+        if (b.outlineMesh) {
+          b.obj.remove(b.outlineMesh);
+          b.outlineMesh.geometry.dispose();
+          (b.outlineMesh.material as THREE.Material).dispose();
+          b.outlineMesh = undefined;
+        }
         for (const tm of b.tintedMaterials) {
           tm.mat.emissive.copy(tm.origEmissive);
           tm.mat.emissiveIntensity = tm.origIntensity;

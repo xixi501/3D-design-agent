@@ -117,6 +117,27 @@ function drawVectorIcon(
   ctx.restore();
 }
 
+let warmGlowTexCache: THREE.CanvasTexture | undefined;
+
+function getWarmGlowTexture(): THREE.CanvasTexture {
+  if (warmGlowTexCache) return warmGlowTexCache;
+  const c = document.createElement("canvas");
+  c.width = 256;
+  c.height = 256;
+  const ctx = c.getContext("2d")!;
+  const grad = ctx.createRadialGradient(128, 128, 6, 128, 128, 126);
+  grad.addColorStop(0.0, "rgba(255, 198, 108, 0.92)");
+  grad.addColorStop(0.32, "rgba(255, 166, 62, 0.56)");
+  grad.addColorStop(0.68, "rgba(245, 130, 32, 0.18)");
+  grad.addColorStop(1.0, "rgba(245, 130, 32, 0.0)");
+  ctx.fillStyle = grad;
+  ctx.fillRect(0, 0, 256, 256);
+  const tex = new THREE.CanvasTexture(c);
+  tex.colorSpace = THREE.SRGBColorSpace;
+  warmGlowTexCache = tex;
+  return tex;
+}
+
 function makeVectorBadge(
   icon: BadgeIconKind,
   text: string,
@@ -124,53 +145,68 @@ function makeVectorBadge(
   borderHex: string,
   accentHex: string,
 ): THREE.Sprite {
+  const font = "600 34px system-ui, -apple-system, 'PingFang SC', 'Microsoft YaHei', sans-serif";
+  const measureCanvas = document.createElement("canvas");
+  const mctx = measureCanvas.getContext("2d")!;
+  mctx.font = font;
+  const measuredW = Math.min(720, Math.ceil(mctx.measureText(text).width));
+  const pillH = 82;
+  const pillW = Math.max(220, measuredW + 106);
+  const pad = 12;
+
   const canvas = document.createElement("canvas");
-  canvas.width = 640;
-  canvas.height = 96;
+  canvas.width = pillW + pad * 2;
+  canvas.height = pillH + pad * 2;
   const ctx = canvas.getContext("2d")!;
   ctx.clearRect(0, 0, canvas.width, canvas.height);
 
-  // Measure crisp text so pill fits tightly without wasted empty flanks
-  ctx.font = "600 26px system-ui, -apple-system, 'PingFang SC', 'Microsoft YaHei', sans-serif";
-  const measuredW = Math.min(510, ctx.measureText(text).width);
-  const pillW = Math.min(canvas.width - 16, Math.max(240, measuredW + 92));
-  const pillX = (canvas.width - pillW) / 2;
-  const pillY = 14;
-  const pillH = 68;
-
-  // Frosted pill shadow + body
+  // Soft elevation shadow + crisp frosted pill body
+  ctx.shadowColor = "rgba(15, 23, 42, 0.36)";
+  ctx.shadowBlur = 12;
+  ctx.shadowOffsetY = 3;
   ctx.fillStyle = bgHex;
-  ctx.strokeStyle = borderHex;
-  ctx.lineWidth = 3;
   ctx.beginPath();
-  ctx.roundRect(pillX, pillY, pillW, pillH, 34);
+  ctx.roundRect(pad, pad, pillW, pillH, pillH / 2);
   ctx.fill();
+  ctx.shadowColor = "transparent";
+  ctx.strokeStyle = borderHex;
+  ctx.lineWidth = 3.2;
   ctx.stroke();
 
   // Left circular vector icon badge
-  const iconCx = pillX + 36;
-  const iconCy = pillY + pillH / 2;
-  ctx.fillStyle = "rgba(255, 255, 255, 0.12)";
+  const iconCx = pad + 42;
+  const iconCy = pad + pillH / 2;
+  ctx.fillStyle = "rgba(255, 255, 255, 0.14)";
   ctx.beginPath();
-  ctx.arc(iconCx, iconCy, 22, 0, Math.PI * 2);
+  ctx.arc(iconCx, iconCy, 25, 0, Math.PI * 2);
   ctx.fill();
   drawVectorIcon(ctx, icon, iconCx, iconCy, accentHex);
 
-  ctx.fillStyle = "#f8fafc";
+  ctx.font = font;
+  ctx.fillStyle = "#ffffff";
   ctx.textAlign = "left";
   ctx.textBaseline = "middle";
-  ctx.fillText(text, pillX + 68, iconCy + 1, pillW - 88);
+  ctx.fillText(text, pad + 78, iconCy + 1, pillW - 96);
 
   const texture = new THREE.CanvasTexture(canvas);
   texture.colorSpace = THREE.SRGBColorSpace;
-  texture.anisotropy = 4;
+  texture.generateMipmaps = false;
+  texture.minFilter = THREE.LinearFilter;
+  texture.magFilter = THREE.LinearFilter;
   const material = new THREE.SpriteMaterial({
     map: texture,
     transparent: true,
     depthTest: false,
+    depthWrite: false,
   });
+  const aspect = canvas.width / canvas.height;
   const sprite = new THREE.Sprite(material);
-  sprite.scale.set(1.62, 0.245, 1);
+  sprite.scale.set(0.28 * aspect, 0.28, 1);
+  sprite.userData.screenPixelHeight = 27;
+  sprite.userData.spriteAspect = aspect;
+  sprite.userData.minWorldHeight = 0.16;
+  sprite.userData.maxWorldHeight = 0.44;
+  sprite.userData.isSafetyBadge = true;
   sprite.renderOrder = 999;
   return sprite;
 }
@@ -188,6 +224,7 @@ export class SafetyTwinOverlay {
   private nightGroup = new THREE.Group();
   private nightRaf = 0;
   private placedBadges: Array<{ x: number; y: number; z: number }> = [];
+  private badgesVisible = true;
 
   constructor(
     private scene: THREE.Scene,
@@ -196,6 +233,16 @@ export class SafetyTwinOverlay {
     this.group.name = "actiscape-safety-twin-overlay";
     this.nightGroup.name = "actiscape-harmony-night-linkage";
     this.scene.add(this.group, this.nightGroup);
+  }
+
+  public setBadgesVisible(on: boolean) {
+    this.badgesVisible = Boolean(on);
+    this.group.traverse((obj) => {
+      if (obj.userData?.isSafetyBadge) {
+        obj.visible = this.badgesVisible;
+      }
+    });
+    this.onInvalidate?.();
   }
 
   public setLayerVisibility(
@@ -264,7 +311,7 @@ export class SafetyTwinOverlay {
             ? obj.material
             : [obj.material];
           for (const m of mats) {
-            if (m.map) m.map.dispose();
+            if (m.map && m.map !== warmGlowTexCache) m.map.dispose();
             m.dispose();
           }
         }
@@ -294,7 +341,7 @@ export class SafetyTwinOverlay {
         if (obj.material) {
           const mats = Array.isArray(obj.material) ? obj.material : [obj.material];
           for (const m of mats) {
-            if (m.map) m.map.dispose();
+            if (m.map && m.map !== warmGlowTexCache) m.map.dispose();
             m.dispose();
           }
         }
@@ -316,9 +363,8 @@ export class SafetyTwinOverlay {
   ) {
     this.stopNightRiseSimulation();
     const furns: any[] = plan?.furniture || [];
-    const bed =
-      furns.find((f) => /bed18|bed20|bed15|bed/i.test(`${f.key} ${f.type}`)) ||
-      furns[0];
+    const allBeds = furns.filter((f) => /bed18|bed20|bed15|bed|crib/i.test(`${f.key} ${f.type}`));
+    const bed = allBeds[0] || furns[0];
     if (!bed) {
       onStatus?.({
         active: false,
@@ -328,35 +374,71 @@ export class SafetyTwinOverlay {
       return;
     }
 
+    const warmTex = getWarmGlowTexture();
+    const bedLights: THREE.PointLight[] = [];
+    const bedGlowMats: THREE.MeshBasicMaterial[] = [];
+
+    // 1. Universal under-bed 2700K 20% soft amber floating LED strips + radial floor-wash pools for ALL beds in ANY room
+    const targetBeds = allBeds.length ? allBeds : [bed];
+    targetBeds.forEach((bItem, bIdx) => {
+      const bx = bItem.x * 0.001;
+      const bz = bItem.y * 0.001;
+      const bw = Math.max(1.1, (bItem.w || 1800) * 0.001);
+      const bd = Math.max(1.7, (bItem.d || 2000) * 0.001);
+      const bRad = ((bItem.rot || 0) * Math.PI) / 180;
+
+      const bedLightGroup = new THREE.Group();
+      bedLightGroup.position.set(bx, 0.03, bz);
+      bedLightGroup.rotation.y = -bRad;
+      const stripMat = new THREE.MeshBasicMaterial({
+        color: "#ffbe6b",
+        transparent: true,
+        opacity: 0.96,
+      });
+      for (const sx of [-bw / 2 - 0.02, bw / 2 + 0.02]) {
+        const strip = new THREE.Mesh(new THREE.BoxGeometry(0.03, 0.02, bd * 0.88), stripMat);
+        strip.position.set(sx, 0, 0);
+        bedLightGroup.add(strip);
+      }
+      const footStrip = new THREE.Mesh(new THREE.BoxGeometry(bw * 0.92, 0.02, 0.03), stripMat);
+      footStrip.position.set(0, 0, bd / 2 + 0.02);
+      bedLightGroup.add(footStrip);
+
+      // Soft additive 2700K floor-wash halo pool beneath bed perimeter (works crisply on every GPU)
+      const floorPoolMat = new THREE.MeshBasicMaterial({
+        map: warmTex,
+        color: "#ffad42",
+        transparent: true,
+        opacity: 0.82,
+        blending: THREE.AdditiveBlending,
+        depthWrite: false,
+      });
+      bedGlowMats.push(floorPoolMat);
+      const floorPool = new THREE.Mesh(
+        new THREE.PlaneGeometry(bw + 1.55, bd + 1.35),
+        floorPoolMat,
+      );
+      floorPool.rotation.x = -Math.PI / 2;
+      floorPool.position.set(0, -0.012, 0.12);
+      floorPool.renderOrder = 6;
+      bedLightGroup.add(floorPool);
+
+      if (bIdx < 2) {
+        const underBedGlow = new THREE.PointLight("#ffa43b", 2.55, 4.6, 1.55);
+        underBedGlow.position.set(0, 0.24, 0.18);
+        bedLightGroup.add(underBedGlow);
+        bedLights.push(underBedGlow);
+      }
+      this.nightGroup.add(bedLightGroup);
+    });
+
     const bedX = bed.x * 0.001;
     const bedZ = bed.y * 0.001;
     const bedW = Math.max(1.2, (bed.w || 1800) * 0.001);
     const bedD = Math.max(1.8, (bed.d || 2000) * 0.001);
     const rad = ((bed.rot || 0) * Math.PI) / 180;
 
-    // 1. Under-bed 2700K 20% soft warm floating LED strip + subtle warm floor wash
-    const bedLightGroup = new THREE.Group();
-    bedLightGroup.position.set(bedX, 0.035, bedZ);
-    bedLightGroup.rotation.y = -rad;
-    const stripMat = new THREE.MeshBasicMaterial({
-      color: "#ffb65c",
-      transparent: true,
-      opacity: 0.92,
-    });
-    for (const sx of [-bedW / 2 - 0.02, bedW / 2 + 0.02]) {
-      const strip = new THREE.Mesh(new THREE.BoxGeometry(0.028, 0.018, bedD * 0.86), stripMat);
-      strip.position.set(sx, 0, 0);
-      bedLightGroup.add(strip);
-    }
-    const footStrip = new THREE.Mesh(new THREE.BoxGeometry(bedW * 0.92, 0.018, 0.028), stripMat);
-    footStrip.position.set(0, 0, bedD / 2 + 0.02);
-    bedLightGroup.add(footStrip);
-    const underBedGlow = new THREE.PointLight("#ffad4d", 1.85, 3.8, 1.8);
-    underBedGlow.position.set(0, 0.16, 0);
-    bedLightGroup.add(underBedGlow);
-    this.nightGroup.add(bedLightGroup);
-
-    // 2. Compute path from bedside to nearest doorway (or room exit direction)
+    // 2. Compute path from bedside to nearest doorway/bathroom
     const startX = bedX + Math.cos(rad) * (bedW / 2 + 0.38);
     const startZ = bedZ + Math.sin(rad) * (bedW / 2 + 0.38);
     let endX = bedX + (-Math.sin(rad)) * (bedD / 2 + 1.45);
@@ -376,8 +458,8 @@ export class SafetyTwinOverlay {
         const d = Math.hypot(dx - startX, dz - startZ);
         if (d > 0.6 && d < bestDoorDist && d < 6.5) {
           bestDoorDist = d;
-          endX = startX + (dx - startX) * 0.82;
-          endZ = startZ + (dz - startZ) * 0.82;
+          endX = startX + (dx - startX) * 0.86;
+          endZ = startZ + (dz - startZ) * 0.86;
         }
       }
     }
@@ -395,33 +477,88 @@ export class SafetyTwinOverlay {
       new THREE.MeshBasicMaterial({
         color: "#fbbf24",
         transparent: true,
-        opacity: 0.72,
+        opacity: 0.78,
       }),
     );
     this.nightGroup.add(pathTube);
+
+    // Sequential 2700K skirting guide light pools along the walk path
+    const pathNodes: Array<{ pos: THREE.Vector3; mat: THREE.MeshBasicMaterial; beadMat: THREE.MeshBasicMaterial }> = [];
+    for (let i = 0; i < 6; i++) {
+      const p = curve.getPoint(i / 5);
+      const nodePoolMat = new THREE.MeshBasicMaterial({
+        map: warmTex,
+        color: "#ffb142",
+        transparent: true,
+        opacity: 0.25,
+        blending: THREE.AdditiveBlending,
+        depthWrite: false,
+      });
+      const nodePool = new THREE.Mesh(new THREE.PlaneGeometry(1.15, 1.15), nodePoolMat);
+      nodePool.rotation.x = -Math.PI / 2;
+      nodePool.position.set(p.x, 0.019, p.z);
+      nodePool.renderOrder = 7;
+      const beadMat = new THREE.MeshBasicMaterial({
+        color: "#ffd080",
+        transparent: true,
+        opacity: 0.65,
+      });
+      const bead = new THREE.Mesh(new THREE.CylinderGeometry(0.045, 0.055, 0.014, 16), beadMat);
+      bead.position.set(p.x, 0.022, p.z);
+      this.nightGroup.add(nodePool, bead);
+      pathNodes.push({ pos: p, mat: nodePoolMat, beadMat });
+    }
+
+    // Dynamic 60GHz radar sensing beam locking onto moving resident from nearest ceiling sensor
+    const sensors = auditData?.radar?.sensors || [];
+    const beamGeom = new THREE.BufferGeometry().setFromPoints([
+      new THREE.Vector3(startX, 2.5, startZ),
+      new THREE.Vector3(startX, 0.6, startZ),
+    ]);
+    const beamMat = new THREE.LineBasicMaterial({
+      color: "#34d399",
+      transparent: true,
+      opacity: sensors.length ? 0.68 : 0.0,
+    });
+    const radarBeam = new THREE.Line(beamGeom, beamMat);
+    this.nightGroup.add(radarBeam);
 
     // Moving resident avatar beacon + following 2700K skirting light pool
     const walkerGroup = new THREE.Group();
     const walkerPuck = new THREE.Mesh(
       new THREE.CylinderGeometry(0.18, 0.22, 0.04, 24),
-      new THREE.MeshBasicMaterial({ color: "#34d399", transparent: true, opacity: 0.88 }),
+      new THREE.MeshBasicMaterial({ color: "#34d399", transparent: true, opacity: 0.9 }),
     );
     walkerPuck.position.y = 0.02;
+    const walkerFloorGlow = new THREE.Mesh(
+      new THREE.PlaneGeometry(1.85, 1.85),
+      new THREE.MeshBasicMaterial({
+        map: warmTex,
+        color: "#ffae42",
+        transparent: true,
+        opacity: 0.72,
+        blending: THREE.AdditiveBlending,
+        depthWrite: false,
+      }),
+    );
+    walkerFloorGlow.rotation.x = -Math.PI / 2;
+    walkerFloorGlow.position.y = 0.021;
+    walkerFloorGlow.renderOrder = 8;
     const walkerTorso = new THREE.Mesh(
       new THREE.CapsuleGeometry(0.14, 0.75, 8, 16),
       new THREE.MeshStandardMaterial({
         color: "#fef3c7",
         emissive: "#f59e0b",
-        emissiveIntensity: 0.55,
+        emissiveIntensity: 0.62,
         transparent: true,
-        opacity: 0.68,
+        opacity: 0.76,
         roughness: 0.4,
       }),
     );
     walkerTorso.position.y = 0.58;
-    const walkerLight = new THREE.PointLight("#ffb347", 2.2, 3.2, 1.8);
-    walkerLight.position.y = 0.35;
-    walkerGroup.add(walkerPuck, walkerTorso, walkerLight);
+    const walkerLight = new THREE.PointLight("#ffab40", 2.6, 3.8, 1.65);
+    walkerLight.position.y = 0.4;
+    walkerGroup.add(walkerFloorGlow, walkerPuck, walkerTorso, walkerLight);
     this.nightGroup.add(walkerGroup);
 
     const cells = auditData?.radar?.cells || [];
@@ -454,8 +591,37 @@ export class SafetyTwinOverlay {
       (walkerPuck.material as THREE.MeshBasicMaterial).color.set(
         inBlind ? "#ef4444" : "#34d399",
       );
-      walkerLight.intensity = inBlind ? 0.45 : 2.35;
-      underBedGlow.intensity = inBlind ? 0.7 : 1.95;
+      walkerLight.intensity = inBlind ? 0.45 : 2.75;
+      (walkerFloorGlow.material as THREE.MeshBasicMaterial).opacity = inBlind ? 0.22 : 0.78;
+      for (const bl of bedLights) bl.intensity = inBlind ? 0.9 : 2.65;
+      for (const gm of bedGlowMats) gm.opacity = inBlind ? 0.36 : 0.86;
+
+      // Sequential skirting wave-lighting following resident steps
+      for (const pn of pathNodes) {
+        const dist = Math.hypot(pn.pos.x - pos.x, pn.pos.z - pos.z);
+        const proximity = Math.max(0, 1 - dist / 1.45);
+        pn.mat.opacity = inBlind ? 0.12 : 0.2 + proximity * 0.7;
+        pn.beadMat.opacity = inBlind ? 0.3 : 0.45 + proximity * 0.55;
+      }
+
+      // Live 60GHz radar lock beam from nearest ceiling sensor
+      if (sensors.length) {
+        let bestS = sensors[0];
+        let bestD = Infinity;
+        for (const s of sensors) {
+          const ds = Math.hypot(s.x * 0.001 - pos.x, s.y * 0.001 - pos.z);
+          if (ds < bestD) {
+            bestD = ds;
+            bestS = s;
+          }
+        }
+        const posAttr = radarBeam.geometry.getAttribute("position") as THREE.BufferAttribute;
+        posAttr.setXYZ(0, bestS.x * 0.001, bestS.z * 0.001 - 0.02, bestS.y * 0.001);
+        posAttr.setXYZ(1, pos.x, 0.65, pos.z);
+        posAttr.needsUpdate = true;
+        beamMat.color.set(inBlind ? "#ef4444" : "#34d399");
+        beamMat.opacity = inBlind ? 0.35 + 0.3 * Math.abs(Math.sin(now * 0.012)) : 0.72;
+      }
 
       if (now - lastEmit > 180) {
         lastEmit = now;
@@ -489,6 +655,9 @@ export class SafetyTwinOverlay {
     }
     if (this.pulseRings.length > 0) {
       this.startPulse();
+    }
+    if (!this.badgesVisible) {
+      this.setBadgesVisible(false);
     }
   }
 
@@ -721,8 +890,8 @@ export class SafetyTwinOverlay {
       const label = makeVectorBadge(
         "wheelchair",
         c.passed
-          ? `轮椅回转达标 Ø${c.maxDiameterMm}mm (≥${c.requiredDiameterMm})`
-          : `轮椅回转受阻 Ø${c.maxDiameterMm}mm (<${c.requiredDiameterMm})`,
+          ? `轮椅达标 Ø${c.maxDiameterMm}mm`
+          : `轮椅受阻 Ø${c.maxDiameterMm}mm (<${c.requiredDiameterMm})`,
         c.passed ? "rgba(6, 78, 59, 0.9)" : "rgba(153, 27, 27, 0.92)",
         c.passed ? "rgba(52, 211, 153, 0.85)" : "rgba(252, 165, 165, 0.85)",
         c.passed ? "#34d399" : "#fca5a5",
@@ -795,7 +964,7 @@ export class SafetyTwinOverlay {
         const mz = ((z.polygon[0].y + z.polygon[1].y) / 2) * 0.001;
         const anchorBadge = makeVectorBadge(
           "anchor",
-          `${z.furnitureName.replace(/（.*?）/g, "")} · 已装 L 型防震墙锚`,
+          `${z.furnitureName.replace(/（.*?）/g, "").trim()} · 已锚固`,
           "rgba(15, 45, 92, 0.92)",
           "rgba(96, 165, 250, 0.85)",
           "#60a5fa",

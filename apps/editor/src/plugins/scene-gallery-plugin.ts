@@ -402,18 +402,18 @@ export function initSceneGalleryPlugin(host: SceneGalleryHostBridge) {
     const cur = host.getProject();
     const hasRooms = !!cur?.plan.rooms.length;
     const TEMPLATE_THUMB: Record<string, string> = {
-      "modern-3bhk-fullhome": "/showcase-thumbs/luxury-home.jpg?v=v9",
-      "modern-esports-studio": "/showcase-thumbs/esports.jpg?v=v9",
-      "elderly-master-suite": "/showcase-thumbs/elderly-suite.jpg?v=v9",
-      "cream-media-lounge": "/showcase-thumbs/cream-media.jpg?v=v9",
-      "chinese-zen-tearoom": "/showcase-thumbs/chinese-tea.jpg?v=v9",
-      "youth-studio-suite": "/showcase-thumbs/japanese-apt.jpg?v=v9",
-      "modern-home-gym": "/showcase-thumbs/gym.jpg?v=v9",
-      "euro-banquet-dining": "/showcase-thumbs/euro-banquet.jpg?v=v9",
-      "elderly-care-hazard": "/showcase-thumbs/elderly-hazard.jpg?v=v9",
-      "seismic-bedroom-hazard": "/showcase-thumbs/seismic-hazard.jpg?v=v9",
-      "bio-chem-teaching-lab": "/showcase-thumbs/lab-bio.jpg?v=v9",
-      "multimedia-seminar-room": "/showcase-thumbs/classroom.jpg?v=v9",
+      "modern-3bhk-fullhome": "/showcase-thumbs/luxury-home.jpg?v=v11",
+      "modern-esports-studio": "/showcase-thumbs/esports.jpg?v=v11",
+      "elderly-master-suite": "/showcase-thumbs/elderly-suite.jpg?v=v11",
+      "cream-media-lounge": "/showcase-thumbs/cream-media.jpg?v=v11",
+      "chinese-zen-tearoom": "/showcase-thumbs/chinese-tea.jpg?v=v11",
+      "youth-studio-suite": "/showcase-thumbs/japanese-apt.jpg?v=v11",
+      "modern-home-gym": "/showcase-thumbs/gym.jpg?v=v11",
+      "euro-banquet-dining": "/showcase-thumbs/euro-banquet.jpg?v=v11",
+      "elderly-care-hazard": "/showcase-thumbs/elderly-hazard.jpg?v=v11",
+      "seismic-bedroom-hazard": "/showcase-thumbs/seismic-hazard.jpg?v=v11",
+      "bio-chem-teaching-lab": "/showcase-thumbs/lab-bio.jpg?v=v11",
+      "multimedia-seminar-room": "/showcase-thumbs/classroom.jpg?v=v11",
     };
     const TEMPLATE_ORDER = [
       "modern-3bhk-fullhome",

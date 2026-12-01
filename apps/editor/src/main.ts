@@ -89,6 +89,7 @@ root.innerHTML = `<header class="app-bar">
         <button id="toggle-cutaway" class="active" title="3D 俯视时自动剖切背向镜头的外墙，便于看清室内全貌">${svgIcon("cutaway", 13)}剖切墙</button>
         <button id="toggle-mood" title="切换晴朗日光 / 傍晚暖居光影氛围">${svgIcon("sun", 13)}日光</button>
         <button id="toggle-camera-preset" title="切换 3D 俯视鸟瞰 / 1.52m 室内平视摄影视角">${svgIcon("camera", 13)}鸟瞰</button>
+        <button id="toggle-orbit" title="开启电影感缓慢自动环绕展示（拖动鼠标立即交还控制）">${svgIcon("rotateCw", 13)}环绕</button>
         <button id="toggle-quality" title="切换 3D 渲染档位：流畅（核显推荐）/ 精绘（独显推荐）">流畅</button>
         <span id="hero-load-pill" class="hero-load-pill" hidden>精模加载中…</span>
         <button id="source-image" hidden>原图</button>
@@ -2788,7 +2789,23 @@ $("#pathtrace-save").onclick = () => {
 $("#toggle-labels").onclick = () => {
   const next = !three.labelsVisible;
   three.setLabelsVisible(next);
+  safetyTwinPlugin?.setBadgesVisible?.(next);
   $("#toggle-labels").classList.toggle("active", next);
+  message(next ? "已显示 3D 房间名与安全标注标签" : "已切换至纯净无标注摄影模式（隐藏 3D 悬浮标签）");
+};
+three.onAutoOrbitChange = (on) => {
+  const btn = document.querySelector<HTMLButtonElement>("#toggle-orbit");
+  if (!btn) return;
+  btn.classList.toggle("active", on);
+  btn.innerHTML = `${svgIcon("rotateCw", 13)}${on ? "停转" : "环绕"}`;
+};
+$("#toggle-orbit").onclick = () => {
+  if ($("#viewport").dataset.mode === "2d") {
+    setView("3d", false);
+  }
+  const next = !three.isAutoOrbit();
+  three.setAutoOrbit(next);
+  message(next ? "已开启电影感缓慢自动环绕展示（轻触画布随时交还控制）" : "已停止自动环绕");
 };
 three.onHeroLoadProgress = (loaded, total) => {
   const pill = $("#hero-load-pill");

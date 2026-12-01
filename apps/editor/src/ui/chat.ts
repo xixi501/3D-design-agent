@@ -898,12 +898,19 @@ export class ChatPanel {
     this.input.scrollIntoView({ block: "nearest", behavior: "smooth" });
   }
 
+  prefillPrompt(text: string) {
+    this.input.value = text;
+    this.input.dispatchEvent(new Event("input", { bubbles: true }));
+    this.focus();
+  }
+
   public async refreshHouseholdMemory() {
     try {
+      const scope = encodeURIComponent(workspaceId());
       const res = await api<{
         provider?: string;
         chips?: Array<{ key: string; label: string }>;
-      }>("/agent/memory?scopeKey=default");
+      }>(`/agent/memory?scopeKey=${scope}`);
       this.memoryChipsCache = Array.isArray(res?.chips) ? res.chips : [];
       this.renderMemoryBar(res?.provider === "agentarts-memory-sdk");
     } catch {
@@ -914,7 +921,7 @@ export class ChatPanel {
   private renderMemoryBar(isCloudSdk: boolean) {
     this.memoryBar.innerHTML = "";
     const head = node("div", undefined, "chat-memory-head");
-    head.innerHTML = `<span>${svgIcon("shield", 12)} 家庭画像记忆胶囊</span><small>${isCloudSdk ? "AgentArts Memory" : "跨会话持久记忆"}</small>`;
+    head.innerHTML = `<span>${svgIcon("shield", 12)} 家庭画像记忆胶囊</span><small>${isCloudSdk ? "AgentArts Memory" : "当前空间持久记忆"}</small>`;
     const chipsWrap = node("div", undefined, "chat-memory-chips");
     for (const chip of this.memoryChipsCache) {
       const pill = node("span", undefined, "chat-mem-chip");
@@ -923,7 +930,7 @@ export class ChatPanel {
       del.type = "button";
       del.title = "移除该记忆约束";
       del.onclick = async () => {
-        await post("/agent/memory/delete", { scopeKey: "default", key: chip.key }).catch(() => {});
+        await post("/agent/memory/delete", { scopeKey: workspaceId(), key: chip.key }).catch(() => {});
         await this.refreshHouseholdMemory();
       };
       pill.append(del);
@@ -942,7 +949,7 @@ export class ChatPanel {
       const btn = node("button", p.label, "chat-mem-preset");
       btn.type = "button";
       btn.onclick = async () => {
-        await post("/agent/memory", { scopeKey: "default", note: p.note }).catch(() => {});
+        await post("/agent/memory", { scopeKey: workspaceId(), note: p.note }).catch(() => {});
         await this.refreshHouseholdMemory();
       };
       chipsWrap.append(btn);

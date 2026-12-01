@@ -481,7 +481,7 @@ export function initSafetyTwinPlugin(host: SafetyTwinHostBridge) {
       <strong>${svgIcon("shield", 14)}物理刚体与鸿蒙康养数字孪生</strong>
       <div class="st-badge-row">
         <span class="st-badge rapier">Rapier3D WASM 刚体物理</span>
-        <span class="st-badge">盘古国标 RAG · 鸿蒙 60GHz</span>
+        <span class="st-badge">AgentArts 国标知识库 · 鸿蒙 60GHz</span>
       </div>
     </div>
 
@@ -507,6 +507,7 @@ export function initSafetyTwinPlugin(host: SafetyTwinHostBridge) {
     <div id="st-delta-card" class="st-delta-card" hidden>
       <div class="st-delta-title">${svgIcon("check", 13)}改造前后量化跃迁</div>
       <div id="st-delta-grid" class="st-delta-grid"></div>
+      <button type="button" class="st-btn st-btn-quote" id="st-delta-to-quote" style="margin-top:6px;width:100%;">${svgIcon("receipt", 12)}同步生成改造后华为云 A2A 采购清单</button>
     </div>
 
     <div class="st-kpis">
@@ -550,7 +551,7 @@ export function initSafetyTwinPlugin(host: SafetyTwinHostBridge) {
       </div>
 
       <button type="button" class="st-btn st-btn-anchor" id="st-anchor-all">${svgIcon("lock", 13)}一键全屋高柜加装 L 型防震墙锚</button>
-      <button type="button" class="st-btn st-btn-agent" id="st-ask-agent">${svgIcon("cpu", 13)}呼叫 AgentArts 防灾适老自动改造</button>
+      <button type="button" class="st-btn st-btn-agent" id="st-ask-agent">${svgIcon("cpu", 13)}一键 0.01mm 安全合规自动整改</button>
 
       <div class="st-quote-row">
         <select id="st-budget-select" class="st-budget-select" title="改造采购预算上限">
@@ -571,7 +572,7 @@ export function initSafetyTwinPlugin(host: SafetyTwinHostBridge) {
     <div id="st-quote-panel" class="st-quote-panel" hidden></div>
 
     <details class="st-citations" id="st-citations-box" open>
-      <summary>${svgIcon("file", 12)}盘古知识库命中国家标准与鸿蒙规范条款</summary>
+      <summary id="st-citations-summary">${svgIcon("file", 12)}国标与鸿蒙规范条文溯源（AgentArts 41切片同源库）</summary>
       <ul id="st-citations-list">
         <li><b>[KB-ACC-001]</b> GB 50763-2012《无障碍设计规范》：轮椅回转直径 ≥ 1500mm，户内通道净宽 ≥ 850mm</li>
         <li><b>[KB-SEI-001]</b> GB 50011-2010《建筑抗震设计规范》§13.2：高深比 ≥ 2.2 高柜须入墙机械锚固</li>
@@ -582,7 +583,7 @@ export function initSafetyTwinPlugin(host: SafetyTwinHostBridge) {
     <div class="st-cloud-strip">
       <span class="st-cloud-chip">Rapier3D WASM</span>
       <span class="st-cloud-chip">贵阳专线 MCP</span>
-      <span class="st-cloud-chip">盘古国标知识库 (41条)</span>
+      <span class="st-cloud-chip" id="st-kb-chip">AgentArts 知识库 · 41切片镜像</span>
       <span class="st-cloud-chip">A2A 采购子智能体</span>
     </div>
   `;
@@ -669,6 +670,30 @@ export function initSafetyTwinPlugin(host: SafetyTwinHostBridge) {
     if (!Array.isArray(citations) || !citations.length) return;
     const ul = rootEl.querySelector("#st-citations-list")!;
     ul.innerHTML = "";
+    const firstSource = String(citations[0]?.source || "");
+    const firstMode = String(citations[0]?.retrievalMode || "");
+    const kbIdShort = citations[0]?.knowledgeBaseId
+      ? String(citations[0].knowledgeBaseId).slice(0, 8)
+      : "";
+    const summaryEl = rootEl.querySelector("#st-citations-summary");
+    const chipEl = rootEl.querySelector("#st-kb-chip");
+    if (firstSource === "agentarts-kb-live" || firstMode === "cloud-http-live") {
+      if (summaryEl)
+        summaryEl.innerHTML = `${svgIcon("file", 12)}华为云 AgentArts 知识库实时召回条文（41切片）`;
+      if (chipEl) chipEl.textContent = "AgentArts 知识库 · 云端实时";
+    } else if (
+      firstSource === "agentarts-kb-synced-mirror" ||
+      firstMode === "synced-corpus-mirror"
+    ) {
+      if (summaryEl)
+        summaryEl.innerHTML = `${svgIcon("file", 12)}国标与鸿蒙规范条文溯源（AgentArts 41切片同源镜像${kbIdShort ? ` · KB:${kbIdShort}` : ""}）`;
+      if (chipEl)
+        chipEl.textContent = `AgentArts 知识库 · 41切片镜像${kbIdShort ? ` (${kbIdShort})` : ""}`;
+    } else {
+      if (summaryEl)
+        summaryEl.innerHTML = `${svgIcon("file", 12)}国标与鸿蒙规范条文溯源（内置规范引擎）`;
+      if (chipEl) chipEl.textContent = "内置国标与鸿蒙规范库";
+    }
     for (const c of citations) {
       const li = document.createElement("li");
       const chunk = c.chunkId ? `[${c.chunkId}] ` : "";
@@ -1177,11 +1202,28 @@ export function initSafetyTwinPlugin(host: SafetyTwinHostBridge) {
       : q.elapsedMs
         ? `${(q.elapsedMs / 1000).toFixed(1)}s`
         : "";
+    const modeTag =
+      q.retrofitMode === "hazard_remediation"
+        ? `<span class="st-quote-badge local" style="background:#fef2f2;color:#b91c1c;border-color:#fecaca;">隐患待整改采购</span>`
+        : `<span class="st-quote-badge" style="background:#ecfdf5;color:#047857;border-color:#a7f3d0;">已规划改造落位 BOM</span>`;
+    const citedList: string[] = Array.isArray(q.citedStandards) ? q.citedStandards : [];
+    const citedHtml = citedList.length
+      ? `<div style="display:flex;flex-wrap:wrap;gap:4px;margin:5px 0 2px;font-size:10px;color:#0f766e;align-items:center;">
+          <span>${q.kbGrounded ? "华为云 A2A 知识库实时引用：" : "规范条文依据："}</span>
+          ${citedList.map((cid) => `<span style="padding:1px 6px;border-radius:999px;background:#f0fdfa;border:1px solid #99f6e4;font-weight:600;">${escHtml(cid)}</span>`).join("")}
+        </div>`
+      : "";
+    const statusLabel = (s: any) =>
+      s === "unanchored_hazard"
+        ? '<span style="margin-left:5px;padding:1px 5px;border-radius:4px;background:#fef2f2;color:#b91c1c;font-size:9.5px;font-weight:600;">待整改</span>'
+        : '<span style="margin-left:5px;padding:1px 5px;border-radius:4px;background:#ecfdf5;color:#047857;font-size:9.5px;font-weight:600;">已规划</span>';
     quotePanel.innerHTML = `
       <div class="st-quote-head">
         <span class="st-quote-badge ${isCloud ? "" : "local"}">${svgIcon("cpu", 11)}${isCloud ? "华为云 AgentArts A2A 实时报价" : "本地参考价目表"}${secs ? ` · ${secs}` : ""}</span>
         <span class="st-quote-total">¥${escHtml(q.totalEstimatedCny ?? 0)} · ${q.withinBudget ? "预算内" : "超预算"}</span>
       </div>
+      <div style="display:flex;align-items:center;gap:6px;margin-top:4px;">${modeTag}</div>
+      ${citedHtml}
       <div class="st-quote-summary">${escHtml(q.summary || `共 ${items.length} 项改造设备与加固五金`)}</div>
       <div class="st-quote-items">
         ${
@@ -1191,7 +1233,7 @@ export function initSafetyTwinPlugin(host: SafetyTwinHostBridge) {
                   (it: any) => `
           <div class="st-quote-item">
             <div class="st-quote-item-top">
-              <span>${escHtml(it.productName || it.category)}</span>
+              <span>${escHtml(it.productName || it.category)}${statusLabel(it.retrofitStatus)}</span>
               <span style="color:#0f766e;white-space:nowrap;">¥${escHtml(it.subtotalCny ?? (it.unitPriceCny || 0) * (it.quantity || 1))}</span>
             </div>
             <div class="st-quote-item-meta">${escHtml(it.skuId || "")} · ${escHtml(it.brandOrEcosystem || "")} · ${escHtml(it.channel || "")} · ¥${escHtml(it.unitPriceCny ?? 0)} × ${escHtml(it.quantity ?? 1)}</div>
@@ -1208,6 +1250,7 @@ export function initSafetyTwinPlugin(host: SafetyTwinHostBridge) {
       </div>
     `;
     quotePanel.hidden = false;
+    quotePanel.scrollIntoView({ block: "nearest", behavior: "smooth" });
     quotePanel.querySelector("#st-quote-copy")?.addEventListener("click", async () => {
       const md = buildQuoteMarkdown(q);
       try {
@@ -1232,6 +1275,10 @@ export function initSafetyTwinPlugin(host: SafetyTwinHostBridge) {
       (rootEl.querySelector("#st-citations-box") as HTMLDetailsElement).open = true;
     }
   };
+
+  rootEl.querySelector("#st-delta-to-quote")?.addEventListener("click", () => {
+    quoteBtn.click();
+  });
 
   quoteBtn.addEventListener("click", async () => {
     const proj = host.getProject();

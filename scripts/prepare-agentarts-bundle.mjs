@@ -33,6 +33,14 @@ fs.cpSync(sourcePackage, path.join(out, "actiscape_agent"), {
   },
 });
 
+// 1b. Synced 41-chunk national standard & HarmonyOS KB corpus for cloud/edge parity.
+const kbCorpusSource = path.join(root, "deliverables/member3/task1-kb-corpus");
+if (fs.existsSync(kbCorpusSource)) {
+  fs.cpSync(kbCorpusSource, path.join(out, "kb-corpus"), {
+    recursive: true,
+  });
+}
+
 // 2. Runtime entrypoints & MCP client (strictly verified).
 for (const file of RUNTIME_FILES) {
   const source = path.join(deployDir, file);

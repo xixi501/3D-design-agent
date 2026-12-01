@@ -31,6 +31,47 @@ async def test_v9_household_memory_capsule_crud(tmp_path, monkeypatch):
     recalled = await recall_and_update_household_memory("把书桌往左移一点", scope_key="test-scope")
     assert recalled.get("elderlyWheelchair") is True
 
+    # Strict workspace isolation: another visitor scope must NOT inherit test-scope tags
+    other_view = get_household_memory("visitor-b-isolated")
+    assert other_view["chips"] == []
+    assert other_view["profile"] == {}
+
+
+@pytest.mark.asyncio
+async def test_v10_procurement_distinguishes_unanchored_vs_planned_anchored(monkeypatch):
+    from actiscape_agent.procurement_client import generate_procurement_quote
+
+    monkeypatch.delenv("PROCUREMENT_AGENT_URL", raising=False)
+    base_plan = {
+        "source": {"safetyProfile": {"enabled": True, "elderlyWheelchair": True, "radarCheck": True}},
+        "furniture": [
+            {"id": "w1", "name": "床侧衣柜", "key": "wardrobe", "w": 1200, "d": 550, "h": 2100, "opt": {}},
+            {"id": "w2", "name": "示范锚固柜", "key": "bookcase", "w": 900, "d": 350, "h": 2000, "opt": {"wallAnchored": True}},
+        ],
+    }
+    before = await generate_procurement_quote(
+        "p-before", base_plan, issue_codes=["SEISMIC_TOPPLE_BED_HAZARD", "WHEELCHAIR_CORRIDOR_BLOCKED"]
+    )
+    assert before["retrofitMode"] == "hazard_remediation"
+    anchor_before = next(i for i in before["lineItems"] if i["category"] == "seismic_anchor")
+    assert anchor_before["quantity"] == 1
+    assert anchor_before["retrofitStatus"] == "unanchored_hazard"
+    assert any(i["category"] == "threshold_ramp" for i in before["lineItems"])
+    assert any(i["category"] == "night_motion_light" for i in before["lineItems"])
+
+    anchored_plan = {
+        **base_plan,
+        "furniture": [
+            {**base_plan["furniture"][0], "opt": {"wallAnchored": True}},
+            base_plan["furniture"][1],
+        ],
+    }
+    after = await generate_procurement_quote("p-after", anchored_plan, issue_codes=[])
+    assert after["retrofitMode"] == "planned_retrofit_bom"
+    anchor_after = next(i for i in after["lineItems"] if i["category"] == "seismic_anchor")
+    assert anchor_after["quantity"] == 2
+    assert anchor_after["retrofitStatus"] == "planned_anchored"
+
 
 def test_v9_sandbox_solver_produces_wall_anchored_safe_poses():
     plan = {

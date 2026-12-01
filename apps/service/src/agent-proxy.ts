@@ -169,9 +169,16 @@ export function agentProxy(app: FastifyInstance, store?: ProjectStore) {
       };
       reply.raw.on("close", onClose);
       try {
+        const wsHeader = req.headers["x-actiscape-workspace"];
+        const upstreamHeaders: Record<string, string> = {
+          "content-type": "application/json",
+          ...(typeof wsHeader === "string" && wsHeader.trim()
+            ? { "x-actiscape-workspace": wsHeader.trim() }
+            : {}),
+        };
         const upstream = await fetch(target, {
           method: req.method,
-          headers: { "content-type": "application/json" },
+          headers: upstreamHeaders,
           ...(req.method === "POST"
             ? { body: JSON.stringify(localBody) }
             : {}),

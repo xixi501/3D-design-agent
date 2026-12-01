@@ -286,7 +286,13 @@ class EditTaskHandler(LayoutTaskHandler):
                     "SENSOR_BLIND_SPOT",
                 }
             ]
-            scope_key = str(task.get("conversationId") or task.get("projectId") or "default")
+            scope_key = str(
+                (task.get("generation") or {}).get("workspaceId")
+                or task.get("workspaceId")
+                or task.get("conversationId")
+                or task.get("projectId")
+                or "default"
+            )
             household = await recall_and_update_household_memory(text, scope_key=scope_key)
             mem_safety = bool(
                 household.get("elderlyWheelchair")

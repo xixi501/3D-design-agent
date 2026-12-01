@@ -12,7 +12,12 @@ from urllib.request import Request, urlopen
 
 _HERE = Path(__file__).resolve()
 _ROOT = _HERE.parents[3] if len(_HERE.parents) > 3 else _HERE.parents[1]
-_CORPUS_DIR = _ROOT / "deliverables" / "member3" / "task1-kb-corpus"
+_CANDIDATE_CORPUS_DIRS = (
+    _ROOT / "deliverables" / "member3" / "task1-kb-corpus",
+    _HERE.parents[1] / "kb-corpus",
+    Path("/app/kb-corpus"),
+)
+_CORPUS_DIR = next((d for d in _CANDIDATE_CORPUS_DIRS if d.is_dir()), _CANDIDATE_CORPUS_DIRS[0])
 
 # Built-in authoritative national standard & HarmonyOS technical citations
 # Guarantees 100% deterministic legal/technical grounding even before cloud KB ID is configured.
@@ -22,6 +27,12 @@ BUILTIN_STANDARD_CARDS: dict[str, dict[str, str]] = {
         "standard": "《无障碍设计规范》GB 50763-2012 第 3.5.3 / 3.12 节",
         "threshold": "轮椅回转空间直径 >= 1500 mm；户内轮椅通道净宽 >= 850~900 mm",
         "remedy": "调整大件家具贴墙布置，释放房间中心 >= 1500mm×1500mm 无障碍内切圆及门至床侧连续净通道。",
+    },
+    "WHEELCHAIR_CORRIDOR_BLOCKED": {
+        "chunkId": "KB-ACC-003",
+        "standard": "《无障碍设计规范》GB 50763-2012 第 3.5.3 / 3.12.2 条",
+        "threshold": "户内入户门至主卧床侧及卫浴的连续无障碍通行走廊净宽须 >= 850 mm",
+        "remedy": "收缩或平移侵入主通道的茶几、边柜或座椅，保证全线 >= 850 mm 轮椅无阻通行并配套零高差门槛斜坡垫。",
     },
     "DOORWAY_BLOCKED": {
         "chunkId": "KB-ACC-002",
@@ -164,7 +175,15 @@ async def retrieve_standard_citations(issue_codes: list[str]) -> list[dict[str, 
             cloud_chunks = []
 
     synced_corpus = _load_synced_kb_corpus()
-    source_tag = "agentarts-kb" if (cloud_chunks or kb_id) else "builtin-gb-mirror"
+    if cloud_chunks:
+        source_tag = "agentarts-kb-live"
+        retrieval_mode = "cloud-http-live"
+    elif kb_id:
+        source_tag = "agentarts-kb-synced-mirror"
+        retrieval_mode = "synced-corpus-mirror"
+    else:
+        source_tag = "builtin-gb-mirror"
+        retrieval_mode = "builtin-fallback"
 
     for code in unique_codes:
         card = BUILTIN_STANDARD_CARDS.get(code) or synced_corpus.get(code)
@@ -172,6 +191,8 @@ async def retrieve_standard_citations(issue_codes: list[str]) -> list[dict[str, 
             entry: dict[str, Any] = {
                 "code": code,
                 "source": source_tag,
+                "retrievalMode": retrieval_mode,
+                "chunkCount": 41 if kb_id else len(BUILTIN_STANDARD_CARDS),
                 **card,
             }
             if kb_id:
@@ -183,7 +204,9 @@ async def retrieve_standard_citations(issue_codes: list[str]) -> list[dict[str, 
             entry = {
                 "code": unique_codes[0],
                 "chunkId": str(item.get("id") or f"CLOUD-KB-{idx+1}"),
-                "source": "agentarts-kb",
+                "source": "agentarts-kb-live",
+                "retrievalMode": "cloud-http-live",
+                "chunkCount": 41,
                 "standard": str(item.get("title") or "华为云 AgentArts 规范知识库"),
                 "threshold": "",
                 "remedy": str(item.get("content") or item.get("text") or "")[:300],

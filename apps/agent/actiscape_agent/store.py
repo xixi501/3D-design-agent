@@ -32,8 +32,9 @@ def fingerprint(value) -> str:
 
 
 def task_fingerprint(body: dict) -> str:
-    # Adding a default mode must not invalidate old request identities.
+    # Adding a default mode or workspaceId header must not invalidate old request identities.
     value = dict(body)
+    value.pop("workspaceId", None)
     if value.get("imageId") is None:
         value.pop("imageId", None)
     if value.get("mode", "edit") == "edit":
@@ -252,7 +253,11 @@ class TaskStore:
                 raise TaskError(
                     "PROJECT_BUSY", "此项目已有任务，请先完成澄清或取消该任务", 409
                 ) from e
-            extra = {key: body[key] for key in ("assetId", "hostId") if body.get(key) is not None}
+            extra = {
+                key: body[key]
+                for key in ("assetId", "hostId", "workspaceId")
+                if body.get(key) is not None
+            }
             if body.get("allowedRoomIds"):
                 extra["allowedRoomIds"] = body["allowedRoomIds"]
             if extra:

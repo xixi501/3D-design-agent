@@ -145,26 +145,60 @@ def _parse_agentarts_sse_or_json(raw_text: str, content_type: str = "") -> dict[
     return {}
 
 
+_REASON_TO_KB: dict[str, str] = {
+    "WHEELCHAIR_TURNING_BLOCKED": "KB-ACC-001",
+    "WHEELCHAIR_CORRIDOR_BLOCKED": "KB-ACC-003",
+    "SEISMIC_TOPPLE_BED_HAZARD": "KB-SEI-001",
+    "SEISMIC_TOPPLE_EXIT_BLOCKED": "KB-SEI-002",
+    "SEISMIC_UNANCHORED_CABINET": "KB-SEI-003",
+    "SEISMIC_PLANNED_ANCHOR": "KB-SEI-003",
+    "SENSOR_BLIND_SPOT": "KB-HMS-001",
+    "HARMONY_NIGHT_LINKAGE": "KB-HMS-004",
+    "ELDERLY_COLLISION_RISK": "KB-ACC-006",
+}
+
+
 def build_required_items_from_plan(plan: dict, issue_codes: list[str] | None = None) -> list[dict]:
-    """Derive required safety retrofit hardware & HarmonyOS sensors from scene state."""
+    """Derive required safety retrofit hardware & HarmonyOS sensors from live scene state."""
     items: list[dict] = []
     furniture = plan.get("furniture") or []
-    anchored = [
+
+    def _is_tall_slender(f: dict) -> bool:
+        h = float(f.get("h") or 0)
+        w = float(f.get("w") or 1)
+        d = float(f.get("d") or 1)
+        return h >= 1400 and (h / max(1.0, min(w, d)) >= 2.2)
+
+    unanchored_tall = [
+        f
+        for f in furniture
+        if _is_tall_slender(f) and (f.get("opt") or {}).get("wallAnchored") is not True
+    ]
+    planned_anchored = [
         f
         for f in furniture
         if (f.get("opt") or {}).get("wallAnchored") is True
-        or (
-            f.get("h", 0) >= 1400
-            and f.get("h", 0) / max(1, min(f.get("w", 1), f.get("d", 1))) >= 2.2
-        )
     ]
-    if anchored:
+
+    if unanchored_tall:
         items.append(
             {
                 "category": "seismic_anchor",
-                "targetObjectName": "、".join(f.get("name", "高柜") for f in anchored[:3]),
-                "quantity": len(anchored),
+                "targetObjectName": "、".join(f.get("name", "高柜") for f in unanchored_tall[:3]),
+                "quantity": len(unanchored_tall),
                 "reasonCode": "SEISMIC_TOPPLE_BED_HAZARD",
+                "retrofitStatus": "unanchored_hazard",
+            }
+        )
+    elif planned_anchored:
+        items.append(
+            {
+                "category": "seismic_anchor",
+                "targetObjectName": "、".join(f.get("name", "高柜") for f in planned_anchored[:3])
+                + "（已规划入墙锚固）",
+                "quantity": len(planned_anchored),
+                "reasonCode": "SEISMIC_PLANNED_ANCHOR",
+                "retrofitStatus": "planned_anchored",
             }
         )
 
@@ -173,25 +207,64 @@ def build_required_items_from_plan(plan: dict, issue_codes: list[str] | None = N
     if safety_profile.get("enabled") or codes & {
         "SENSOR_BLIND_SPOT",
         "WHEELCHAIR_TURNING_BLOCKED",
+        "WHEELCHAIR_CORRIDOR_BLOCKED",
     }:
         sensors = safety_profile.get("radarSensors") or [{}]
         items.append(
             {
                 "category": "mmwave_fall_sensor",
-                "targetObjectName": "卧室/客餐厅重点看护区",
+                "targetObjectName": f"卧室/客餐厅重点看护区（{max(1, len(sensors))} 处顶角布点）",
                 "quantity": max(1, len(sensors)),
                 "reasonCode": "SENSOR_BLIND_SPOT",
+                "retrofitStatus": (
+                    "unanchored_hazard" if "SENSOR_BLIND_SPOT" in codes else "planned_anchored"
+                ),
             }
         )
-    if safety_profile.get("elderlyWheelchair") or "WHEELCHAIR_TURNING_BLOCKED" in codes:
+
+    has_wheelchair_need = bool(
+        safety_profile.get("elderlyWheelchair")
+        or codes & {"WHEELCHAIR_TURNING_BLOCKED", "WHEELCHAIR_CORRIDOR_BLOCKED"}
+    )
+    if has_wheelchair_need:
         items.append(
             {
                 "category": "elderly_handrail",
-                "targetObjectName": "床侧及门厅无障碍动线",
+                "targetObjectName": "床侧及门厅 850mm 无障碍动线",
                 "quantity": 2,
-                "reasonCode": "WHEELCHAIR_TURNING_BLOCKED",
+                "reasonCode": (
+                    "WHEELCHAIR_CORRIDOR_BLOCKED"
+                    if "WHEELCHAIR_CORRIDOR_BLOCKED" in codes
+                    else "WHEELCHAIR_TURNING_BLOCKED"
+                ),
+                "retrofitStatus": (
+                    "unanchored_hazard"
+                    if codes & {"WHEELCHAIR_TURNING_BLOCKED", "WHEELCHAIR_CORRIDOR_BLOCKED"}
+                    else "planned_anchored"
+                ),
             }
         )
+    if "WHEELCHAIR_CORRIDOR_BLOCKED" in codes:
+        items.append(
+            {
+                "category": "threshold_ramp",
+                "targetObjectName": "入户门及卫浴 850mm 无障碍通道门槛",
+                "quantity": 2,
+                "reasonCode": "WHEELCHAIR_CORRIDOR_BLOCKED",
+                "retrofitStatus": "unanchored_hazard",
+            }
+        )
+    if safety_profile.get("elderlyWheelchair") and safety_profile.get("radarCheck"):
+        items.append(
+            {
+                "category": "night_motion_light",
+                "targetObjectName": "床底及卫浴起夜 2700K 防眩联动路径",
+                "quantity": 1,
+                "reasonCode": "HARMONY_NIGHT_LINKAGE",
+                "retrofitStatus": "planned_anchored",
+            }
+        )
+
     tables = [
         f for f in furniture if any(k in (f.get("key") or "").lower() for k in ("table", "desk"))
     ]
@@ -202,6 +275,7 @@ def build_required_items_from_plan(plan: dict, issue_codes: list[str] | None = N
                 "targetObjectName": tables[0].get("name", "桌面"),
                 "quantity": min(3, len(tables)),
                 "reasonCode": "ELDERLY_COLLISION_RISK",
+                "retrofitStatus": "planned_anchored",
             }
         )
     return items
@@ -236,9 +310,20 @@ async def generate_procurement_quote(
 ) -> dict[str, Any]:
     """Request quote from AgentArts Procurement Sub-Agent with deterministic local fallback."""
     required = build_required_items_from_plan(plan, issue_codes)
+    has_unanchored = any(it.get("retrofitStatus") == "unanchored_hazard" for it in required)
+    retrofit_mode = "hazard_remediation" if has_unanchored else "planned_retrofit_bom"
+    status_by_cat = {it["category"]: it.get("retrofitStatus", "planned_anchored") for it in required}
+    fallback_cited = list(
+        dict.fromkeys(
+            _REASON_TO_KB[it["reasonCode"]]
+            for it in required
+            if it.get("reasonCode") in _REASON_TO_KB
+        )
+    )
     request_payload = {
         "projectId": project_id,
         "scenario": "elderly_and_seismic_retrofit",
+        "retrofitMode": retrofit_mode,
         "budgetLimitCny": budget_limit_cny,
         "requiredItems": required,
     }
@@ -250,7 +335,31 @@ async def generate_procurement_quote(
                 _call_remote_procurement_agent, remote_url, remote_key, request_payload
             )
             if isinstance(remote_quote, dict) and isinstance(remote_quote.get("lineItems"), list):
-                return {**remote_quote, "provider": "agentarts-a2a-subagent"}
+                enriched_lines = []
+                for ln in remote_quote["lineItems"]:
+                    if isinstance(ln, dict):
+                        enriched_lines.append(
+                            {
+                                **ln,
+                                "retrofitStatus": ln.get("retrofitStatus")
+                                or status_by_cat.get(str(ln.get("category") or ""), "planned_anchored"),
+                            }
+                        )
+                raw_cited = remote_quote.get("citedStandards")
+                kb_grounded = isinstance(raw_cited, list) and len(raw_cited) > 0
+                cited = (
+                    [str(c).strip() for c in raw_cited if str(c).strip()]
+                    if kb_grounded
+                    else fallback_cited
+                )
+                return {
+                    **remote_quote,
+                    "lineItems": enriched_lines,
+                    "provider": "agentarts-a2a-subagent",
+                    "retrofitMode": retrofit_mode,
+                    "citedStandards": cited,
+                    "kbGrounded": kb_grounded,
+                }
         except Exception:
             pass
 
@@ -274,18 +383,25 @@ async def generate_procurement_quote(
                 "quantity": qty,
                 "subtotalCny": sub,
                 "channel": sku["channel"],
+                "retrofitStatus": req_item.get("retrofitStatus", "planned_anchored"),
                 "safetyPurpose": f"针对【{req_item['targetObjectName']}】：{sku['safetyPurpose']}",
             }
         )
     within = total <= budget_limit_cny
+    mode_prefix = (
+        "【隐患待整改采购】" if retrofit_mode == "hazard_remediation" else "【已规划改造落位清单】"
+    )
     return {
         "schemaVersion": "actiscape.procurement.v1",
         "provider": "builtin-reference-catalog",
+        "retrofitMode": retrofit_mode,
+        "citedStandards": fallback_cited,
+        "kbGrounded": False,
         "currency": "CNY",
         "totalEstimatedCny": total,
         "withinBudget": within,
         "summary": (
-            f"共配置 {len(line_items)} 类居家防震加固与华为鸿蒙智家康养设备，预估总造价 {total} 元"
+            f"{mode_prefix}共配置 {len(line_items)} 类居家防震加固与华为鸿蒙智家康养设备，预估总造价 {total} 元"
             + ("（预算内）。" if within else f"（超出预算上限 {budget_limit_cny} 元，可按需分批采购）。")
         ),
         "lineItems": line_items,

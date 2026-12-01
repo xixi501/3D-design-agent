@@ -59,6 +59,7 @@ root.innerHTML = `<header class="app-bar">
     <button id="mobile-agent" class="mobile-only" title="打开 AI 设计搭档">AI</button>
     <button id="context-toggle" class="mobile-only" title="打开项目上下文">属性</button>
     <button id="save-project" class="primary">保存</button>
+    <button id="open-guide" class="rail-toggle-btn guide-btn" type="button" title="演境 4 步核心功能与演示指引" aria-label="使用指引">?</button>
     <button id="toggle-right-rail" class="rail-toggle-btn active" type="button" title="展开或收起右侧检视与孪生栏">${svgIcon("panelRight", 15)}</button>
   </div>
 </header>
@@ -176,7 +177,7 @@ root.innerHTML = `<header class="app-bar">
     <aside class="library"><div class="side-heading">家具与模型 <span id="catalog-count"></span></div><input id="catalog-search" placeholder="搜索 298 件家具（如 电竞桌 / 哑铃架 / 猫爬架）" aria-label="搜索家具"><div id="catalog-filters" class="catalog-filters"></div><button id="upload-model" class="wide subtle">＋ 导入 GLB 模型</button><button id="upload-photo" class="wide subtle" data-testid="upload-photo">＋ 上传物品照片转 3D</button><div id="catalog"></div></aside>
   </aside>
 </div>
-<input id="json-file" type="file" accept=".json,application/json" hidden><input id="glb-file" type="file" accept=".glb" hidden><input id="photo-file" type="file" accept="image/png,image/jpeg,image/webp" hidden><dialog id="dialog"><div id="dialog-body"></div><button id="close-dialog">关闭</button></dialog><dialog id="repair-confirm" class="repair-confirm"><div id="repair-confirm-body"></div></dialog>`;
+<input id="json-file" type="file" accept=".json,application/json" hidden><input id="glb-file" type="file" accept=".glb" hidden><input id="photo-file" type="file" accept="image/png,image/jpeg,image/webp" hidden><dialog id="dialog"><div id="dialog-body"></div><button id="close-dialog">关闭</button></dialog><dialog id="repair-confirm" class="repair-confirm"><div id="repair-confirm-body"></div></dialog><dialog id="guide-dialog" class="guide-dialog" aria-label="演境核心功能与演示指引"><div class="guide-shell"><div class="guide-head"><div><span class="eyebrow">ACTISCAPE · QUICKSTART GUIDE</span><h2>演境（ActiScape）4 步核心功能体验指引</h2></div><button id="close-guide" class="icon-button" type="button" aria-label="关闭指引">×</button></div><div class="guide-grid"><div class="guide-card"><span class="guide-step">01</span><h3>动态 N 房全屋生成 &amp; 3D 自由创作</h3><p>在左侧 AI 栏描述任意房间组合（空白或已有项目均可），或点击顶部「户型建墙 / 家具库」自由建墙；点选 3D 家具呼出三维操纵轴（平移 / 旋转环 / 高度），点选单面墙一键刷涂胡桃木格栅/微水泥/岩板，支持 AutoCAD <code>.dxf</code> 与 VR <code>.glb</code> 导出。</p></div><div class="guide-card"><span class="guide-step">02</span><h3>34 项模块化 Skill &amp; 家庭画像记忆</h3><p>在左侧顶部点选「家庭画像记忆胶囊」（如适老轮椅、7度防震、偏爱胡桃木），约束自动跨房间生效；局部修改由 <code>EditScope</code> 锁死其余家具零漂移；目录外长尾摆件自动触发 V100 Hunyuan3D-2 现烤入场。</p></div><div class="guide-card"><span class="guide-step">03</span><h3>Rapier3D WASM 真刚体物理推演</h3><p>点击顶部「物理与鸿蒙」→ 载入「第二幕·地震推演房」→ 启动「8秒 7/8度刚体地震推演」，直观见证未锚固高柜砸床堵门；随后点击「一键加装 L 型防震墙锚」复测，验证 <code>FixedJoint</code> 墙锚稳固不倒，并支持日常「重力落位」消除悬空穿模。</p></div><div class="guide-card"><span class="guide-step">04</span><h3>鸿蒙 60GHz 雷达 &amp; 华为云 A2A 实时采买</h3><p>载入「第一幕·适老隐患房」或「第三幕·鸿蒙康养套间」，直接在 3D 顶棚拖动白色雷达实时重算盲区热力图、开启「夜间起夜 2700K 柔光联动」，最后一键呼叫华为云 AgentArts A2A 采购子智能体生成带国标条文溯源的真实 SKU 报价单与 <code>.csv</code> BOM。</p></div></div><div class="guide-prompts"><div class="guide-prompts-head"><strong>一键填入高光演示指令</strong><button id="guide-open-twin" type="button" class="guide-action-btn">直达「物理与鸿蒙」数字孪生 →</button></div><div class="guide-prompt-list"><button type="button" class="guide-prompt-chip" data-guide-prompt="带家庭健身房、衣帽间、电竞房，然后一个卧室，一个客厅，一个餐厅，一厨一卫的房子"><span>动态 7 房定制</span>带家庭健身房、衣帽间、电竞房 + 一室两厅一厨一卫</button><button type="button" class="guide-prompt-chip" data-guide-prompt="帮我生成一套 115㎡ 现代极简三室两厅一厨两卫，全屋，自由发挥"><span>三室双卫全屋</span>115㎡ 现代极简三室两厅一厨两卫，自由发挥</button><button type="button" class="guide-prompt-chip" data-guide-prompt="生成一个 9.0×6.6 米的基础理化教学实验室，自由发挥"><span>教学实验空间</span>9.0×6.6m 基础理化教学实验室，自由发挥</button><button type="button" class="guide-prompt-chip" data-guide-prompt="把客厅茶几向右移 200mm，其余家具保持不动"><span>零漂移局部编辑</span>把客厅茶几向右移 200mm，其余家具保持不动</button></div></div></div></dialog>`;
 const $ = <T extends HTMLElement = HTMLElement>(selector: string) =>
   document.querySelector<T>(selector)!;
 document.body.dataset.mode = "ai";
@@ -3073,6 +3074,28 @@ safetyTwinPlugin = initSafetyTwinPlugin({
     if (ids[0]) setSelection({ id: ids[0], collection: "furniture" });
   },
   notifyMessage: message,
+});
+const guideDialog = $<HTMLDialogElement>("#guide-dialog");
+$("#open-guide").onclick = () => {
+  if (!guideDialog.open) guideDialog.showModal();
+};
+$("#close-guide").onclick = () => guideDialog.close();
+guideDialog.addEventListener("click", (e) => {
+  if (e.target === guideDialog) guideDialog.close();
+});
+$("#guide-open-twin").onclick = () => {
+  guideDialog.close();
+  safetyTwinPlugin?.openTwinInspectorTab();
+};
+guideDialog.querySelectorAll<HTMLButtonElement>("[data-guide-prompt]").forEach((btn) => {
+  btn.onclick = () => {
+    const promptText = btn.dataset.guidePrompt || "";
+    guideDialog.close();
+    $("#workbench").classList.remove("left-collapsed");
+    $("#toggle-left-rail")?.classList.remove("active");
+    chat.prefillPrompt(promptText);
+    message("已将演示指令填入左侧 AI 输入框，点击发送即可体验");
+  };
 });
 const sceneGallery = initSceneGalleryPlugin({
   getProject: () => project,

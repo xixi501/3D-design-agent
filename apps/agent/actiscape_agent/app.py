@@ -155,8 +155,15 @@ def create_app(directory: Path | None = None, manager_factory=TaskManager):
         return manager().store.tasks(id)
 
     @app.post("/conversations/{id}/tasks", status_code=202)
-    async def create_task(id: str, body: TaskInput):
-        task = manager().store.create_task(id, body.model_dump())
+    async def create_task(
+        id: str,
+        body: TaskInput,
+        x_actiscape_workspace: str | None = Header(default=None, alias="x-actiscape-workspace"),
+    ):
+        payload = body.model_dump()
+        if x_actiscape_workspace and x_actiscape_workspace.strip():
+            payload["workspaceId"] = x_actiscape_workspace.strip()
+        task = manager().store.create_task(id, payload)
         manager().enqueue(task["id"])
         return task
 
@@ -207,25 +214,61 @@ def create_app(directory: Path | None = None, manager_factory=TaskManager):
         return mgr.store.cancel(id)
 
     @app.get("/memory")
-    async def get_memory(scopeKey: str = "default"):
+    async def get_memory(
+        scopeKey: str | None = None,
+        x_actiscape_workspace: str | None = Header(default=None, alias="x-actiscape-workspace"),
+    ):
         from .memory_profile import get_household_memory
 
-        return get_household_memory(scopeKey)
+        resolved_scope = (
+            scopeKey.strip()
+            if isinstance(scopeKey, str) and scopeKey.strip() and scopeKey.strip() != "default"
+            else (
+                x_actiscape_workspace.strip()
+                if x_actiscape_workspace and x_actiscape_workspace.strip()
+                else (scopeKey or "default")
+            )
+        )
+        return get_household_memory(resolved_scope)
 
     @app.post("/memory")
-    async def post_memory(body: dict):
+    async def post_memory(
+        body: dict,
+        x_actiscape_workspace: str | None = Header(default=None, alias="x-actiscape-workspace"),
+    ):
         from .memory_profile import upsert_household_memory
 
-        scope_key = str(body.get("scopeKey") or "default")
+        raw_scope = str(body.get("scopeKey") or "").strip()
+        scope_key = (
+            raw_scope
+            if raw_scope and raw_scope != "default"
+            else (
+                x_actiscape_workspace.strip()
+                if x_actiscape_workspace and x_actiscape_workspace.strip()
+                else (raw_scope or "default")
+            )
+        )
         patch = body.get("patch") if isinstance(body.get("patch"), dict) else None
         text_note = str(body.get("note") or "") if body.get("note") else None
         return await upsert_household_memory(scope_key, patch=patch, text_note=text_note)
 
     @app.post("/memory/delete")
-    async def delete_memory(body: dict):
+    async def delete_memory(
+        body: dict,
+        x_actiscape_workspace: str | None = Header(default=None, alias="x-actiscape-workspace"),
+    ):
         from .memory_profile import delete_household_memory_key
 
-        scope_key = str(body.get("scopeKey") or "default")
+        raw_scope = str(body.get("scopeKey") or "").strip()
+        scope_key = (
+            raw_scope
+            if raw_scope and raw_scope != "default"
+            else (
+                x_actiscape_workspace.strip()
+                if x_actiscape_workspace and x_actiscape_workspace.strip()
+                else (raw_scope or "default")
+            )
+        )
         key = str(body.get("key") or "")
         return await delete_household_memory_key(scope_key, key)
 

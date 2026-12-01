@@ -27,7 +27,7 @@ import { Ko, zd, Qu, Lu, Ps, ei, Hd, qC } from "../modeling/surfaces.js";
 import { Gr } from "../../../../packages/scene-core/src/inherited/footprints.js";
 import type { EditBase } from "../api.js";
 import { displayRoomName } from "../ui/labels.js";
-import { RealismPipeline, createStudioBackdropTexture } from "./realism.js";
+import { RealismPipeline, createStudioBackdropTexture, type LightingMood } from "./realism.js";
 export const floorColors: Record<string, string> = {
   oak: "#c7ab82",
   walnut: "#826145",
@@ -87,7 +87,9 @@ export class ThreeView {
   labelsVisible = true;
   cutawayEnabled = true;
   cameraPreset: "birdseye" | "eyelevel" = "birdseye";
-  lightingMood: "day" | "evening" = "day";
+  lightingMood: LightingMood = "day";
+  autoOrbit = false;
+  onAutoOrbitChange?: (on: boolean) => void;
   onHeroLoadProgress?: (loaded: number, total: number) => void;
   private heroSwapQueue: string[] = [];
   private heroSwapRaf = 0;
@@ -278,6 +280,7 @@ export class ThreeView {
     this.controls.maxPolarAngle = Math.PI * 0.49;
     this.controls.addEventListener("start", () => {
       this.cameraTween = undefined;
+      if (this.autoOrbit) this.setAutoOrbit(false);
       this.orbitActiveUntil = Infinity;
     });
     this.controls.addEventListener("end", () => {
@@ -792,6 +795,13 @@ export class ThreeView {
           if (raw >= 1) this.cameraTween = undefined;
           this.controls.update();
           this.invalidate();
+        } else if (this.autoOrbit) {
+          const offset = this.camera.position.clone().sub(this.controls.target);
+          offset.applyAxisAngle(new THREE.Vector3(0, 1, 0), dt * 0.22);
+          this.camera.position.copy(this.controls.target).add(offset);
+          this.controls.update();
+          this.updateWallCutaway();
+          this.invalidate();
         } else if (
           this.controls.enableDamping &&
           performance.now() < this.orbitActiveUntil
@@ -824,6 +834,7 @@ export class ThreeView {
       }
       if (this.dirty) {
         this.dirty = false;
+        this.updateAdaptiveSprites();
         const t0 = performance.now();
         if (!stylized && this.realism) this.realism.renderInteractive();
         else this.renderer.render(this.scene, this.camera);
@@ -962,42 +973,76 @@ export class ThreeView {
     this.updateWallCutaway();
     this.invalidate();
   }
-  setLightingMood(mood: "day" | "evening") {
+  setAutoOrbit(on: boolean) {
+    const next = Boolean(on) && !this.walking;
+    if (next === this.autoOrbit) return;
+    this.autoOrbit = next;
+    if (next) {
+      this.cameraTween = undefined;
+      this.invalidate();
+    }
+    this.onAutoOrbitChange?.(next);
+  }
+  isAutoOrbit(): boolean {
+    return this.autoOrbit;
+  }
+  private updateAdaptiveSprites() {
+    const vh = Math.max(360, this.host.clientHeight || 900);
+    const vFovTan = Math.tan(THREE.MathUtils.degToRad(this.camera.fov * 0.5));
+    const camPos = this.camera.position;
+    const worldPos = new THREE.Vector3();
+    this.scene.traverse((obj) => {
+      if (!(obj instanceof THREE.Sprite) || !obj.visible) return;
+      const targetPx = Number(obj.userData?.screenPixelHeight || 0);
+      if (targetPx <= 0) return;
+      obj.getWorldPosition(worldPos);
+      const dist = Math.max(0.8, camPos.distanceTo(worldPos));
+      const vWorldH = 2 * dist * vFovTan;
+      const rawH = (targetPx / vh) * vWorldH;
+      const minH = Number(obj.userData?.minWorldHeight ?? 0.14);
+      const maxH = Number(obj.userData?.maxWorldHeight ?? 0.78);
+      const h = Math.max(minH, Math.min(maxH, rawH));
+      const aspect = Number(obj.userData?.spriteAspect || 4.0);
+      obj.scale.set(h * aspect, h, 1);
+    });
+  }
+  setLightingMood(mood: LightingMood) {
     this.lightingMood = mood;
     this.applyLightingMood();
     this.renderer.shadowMap.needsUpdate = true;
     this.invalidate();
   }
   private applyLightingMood() {
-    const evening = this.lightingMood === "evening";
+    const nightSleep = this.lightingMood === "night_sleep";
+    const evening = this.lightingMood === "evening" || nightSleep;
     if (this.realism) {
       this.realism.setMood(this.lightingMood);
     } else {
       this.scene.background = createStudioBackdropTexture(this.lightingMood);
       if ("environmentIntensity" in this.scene) {
-        (this.scene as any).environmentIntensity = evening ? 0.2 : 0.98;
+        (this.scene as any).environmentIntensity = nightSleep ? 0.08 : evening ? 0.2 : 1.02;
       }
     }
     this.renderer.toneMappingExposure = this.realism
-      ? (evening ? 0.92 : 1.06)
-      : (evening ? 0.88 : 1.18);
-    this.sunLight.color.set(evening ? "#7e98c8" : "#fff3df");
+      ? (nightSleep ? 0.86 : evening ? 0.92 : 1.08)
+      : (nightSleep ? 0.82 : evening ? 0.88 : 1.18);
+    this.sunLight.color.set(nightSleep ? "#2f4470" : evening ? "#7e98c8" : "#fff1dc");
     this.sunLight.intensity = this.realism
-      ? (evening ? 0.24 : 2.38)
-      : (evening ? 0.28 : 2.55);
-    this.fillLight.color.set(evening ? "#445a84" : "#e6f0ff");
-    this.fillLight.intensity = evening ? 0.18 : (this.realism ? 0.58 : 0.3);
-    this.hemiLight.color.set(evening ? "#3f5075" : "#fff8ee");
-    this.hemiLight.groundColor.set(evening ? "#4d3826" : "#968a7b");
+      ? (nightSleep ? 0.12 : evening ? 0.24 : 2.52)
+      : (nightSleep ? 0.14 : evening ? 0.28 : 2.62);
+    this.fillLight.color.set(nightSleep ? "#1f2e4d" : evening ? "#445a84" : "#dceaff");
+    this.fillLight.intensity = nightSleep ? 0.08 : evening ? 0.18 : (this.realism ? 0.64 : 0.34);
+    this.hemiLight.color.set(nightSleep ? "#223152" : evening ? "#3f5075" : "#fffaf2");
+    this.hemiLight.groundColor.set(nightSleep ? "#2e2014" : evening ? "#4d3826" : "#8f7f6e");
     this.hemiLight.intensity = this.realism
-      ? (evening ? 0.22 : 0.64)
-      : (evening ? 0.42 : 2.1);
+      ? (nightSleep ? 0.14 : evening ? 0.22 : 0.66)
+      : (nightSleep ? 0.20 : evening ? 0.42 : 2.08);
 
     for (const cm of this.coveMaterials) {
-      cm.emissiveIntensity = evening ? 3.8 : 1.6;
+      cm.emissiveIntensity = nightSleep ? 0.22 : evening ? 3.8 : 1.6;
     }
     // Cap active interior PointLights to <=3 in evening to stay smooth on integrated GPUs;
-    // pair with zero-shadow additive glow halos & emissive strips for rich atmosphere.
+    // in night_sleep mode, dim overhead interior lamps down so 2700K under-bed & floor guide lights lead the scene.
     const lamps: Array<{ light: THREE.PointLight; base: number; pos: THREE.Vector3 }> = [];
     this.root.updateMatrixWorld(true);
     this.root.traverse((obj) => {
@@ -1007,26 +1052,28 @@ export class ThreeView {
       }
       if (obj instanceof THREE.Sprite && obj.userData.isEveningGlowHalo) {
         const mat = obj.material as THREE.SpriteMaterial;
-        mat.opacity = evening
-          ? (obj.userData.eveningOpacity ?? 0.62)
-          : (obj.userData.dayOpacity ?? 0.1);
+        mat.opacity = nightSleep
+          ? 0.08
+          : evening
+            ? (obj.userData.eveningOpacity ?? 0.62)
+            : (obj.userData.dayOpacity ?? 0.1);
       }
       if (obj instanceof THREE.Mesh) {
         const mats = Array.isArray(obj.material) ? obj.material : [obj.material];
         for (const m of mats) {
           if (m instanceof THREE.MeshStandardMaterial && m.userData?.isAmbientLightStrip) {
-            m.emissiveIntensity = evening ? 3.4 : 1.25;
+            m.emissiveIntensity = nightSleep ? 0.35 : evening ? 3.4 : 1.25;
           }
           if (m instanceof THREE.MeshBasicMaterial && m.userData?.isWindowDaylightGlow) {
-            m.opacity = evening ? 0.04 : 0.22;
-            m.color.set(evening ? "#4e6b9c" : "#eef6ff");
+            m.opacity = nightSleep ? 0.02 : evening ? 0.04 : 0.26;
+            m.color.set(nightSleep ? "#223458" : evening ? "#4e6b9c" : "#f2f8ff");
           }
         }
       }
     });
     lamps.sort((a, b) => b.base - a.base);
-    const maxActive = evening ? 3 : 1;
-    const lampScale = evening ? 2.85 : 0.8;
+    const maxActive = nightSleep ? 0 : evening ? 3 : 1;
+    const lampScale = evening ? 2.85 : 0.85;
     const chosen: THREE.Vector3[] = [];
     for (const entry of lamps) {
       const farEnough = chosen.every((p) => p.distanceTo(entry.pos) >= 1.6);
@@ -1034,7 +1081,7 @@ export class ThreeView {
         entry.light.intensity = entry.base * lampScale;
         chosen.push(entry.pos);
       } else {
-        entry.light.intensity = 0;
+        entry.light.intensity = nightSleep ? entry.base * 0.03 : 0;
       }
     }
   }
@@ -1085,6 +1132,7 @@ export class ThreeView {
   renderSettledNow() {
     if (!this.host.clientWidth) return;
     const stylized = ["diorama", "colorplan"].includes(this.plan?.look?.style);
+    this.updateAdaptiveSprites();
     this.dirty = false;
     this.settled = true;
     if (!stylized && this.realism?.hasSettledPass()) {
@@ -1310,7 +1358,7 @@ export class ThreeView {
     const mat = new THREE.MeshBasicMaterial({
       map: this.getContactShadowTexture(),
       transparent: true,
-      opacity: this.realism ? 0.56 : 0.44,
+      opacity: this.realism ? 0.64 : 0.54,
       depthWrite: false,
     });
     this.transientMaterials.push(mat);
@@ -1756,7 +1804,7 @@ export class ThreeView {
       const groundAoMat = new THREE.MeshBasicMaterial({
         map: this.getContactShadowTexture(),
         transparent: true,
-        opacity: 0.34,
+        opacity: 0.44,
         depthWrite: false,
       });
       this.transientMaterials.push(groundAoMat);
@@ -2529,25 +2577,44 @@ export class ThreeView {
     this.invalidate();
   }
   private roomSprite(text: string) {
+    const padX = 36;
+    const pillH = 92;
+    const measureCanvas = document.createElement("canvas");
+    const mctx = measureCanvas.getContext("2d")!;
+    mctx.font = '600 40px "Inter","PingFang SC","Microsoft YaHei",sans-serif';
+    const textW = Math.min(620, Math.ceil(mctx.measureText(text).width));
+    const pillW = Math.max(200, textW + padX * 2);
     const canvas = document.createElement("canvas");
-    canvas.width = 512;
-    canvas.height = 128;
+    canvas.width = pillW + 24;
+    canvas.height = pillH + 24;
     const ctx = canvas.getContext("2d")!;
-    ctx.fillStyle = "rgba(24, 24, 27, 0.76)";
+    ctx.clearRect(0, 0, canvas.width, canvas.height);
+
+    ctx.shadowColor = "rgba(15, 23, 42, 0.32)";
+    ctx.shadowBlur = 12;
+    ctx.shadowOffsetY = 3;
+    ctx.fillStyle = "rgba(20, 23, 28, 0.86)";
     ctx.beginPath();
-    ctx.roundRect(36, 28, 440, 72, 36);
+    ctx.roundRect(12, 12, pillW, pillH, pillH / 2);
     ctx.fill();
-    ctx.strokeStyle = "rgba(255, 255, 255, 0.22)";
-    ctx.lineWidth = 2;
+    ctx.shadowColor = "transparent";
+    ctx.strokeStyle = "rgba(255, 255, 255, 0.34)";
+    ctx.lineWidth = 3;
     ctx.stroke();
-    ctx.fillStyle = "#fafaf9";
-    ctx.font = '600 26px "Inter","PingFang SC","Microsoft YaHei",sans-serif';
+
+    ctx.fillStyle = "#ffffff";
+    ctx.font = '600 40px "Inter","PingFang SC","Microsoft YaHei",sans-serif';
     ctx.textAlign = "center";
     ctx.textBaseline = "middle";
-    ctx.fillText(text, 256, 65);
+    ctx.fillText(text, canvas.width / 2, canvas.height / 2 + 1, pillW - padX * 1.4);
+
     const texture = new THREE.CanvasTexture(canvas);
     texture.colorSpace = THREE.SRGBColorSpace;
+    texture.generateMipmaps = false;
+    texture.minFilter = THREE.LinearFilter;
+    texture.magFilter = THREE.LinearFilter;
     this.transientTextures.push(texture);
+    const aspect = canvas.width / canvas.height;
     const sprite = new THREE.Sprite(
       new THREE.SpriteMaterial({
         map: texture,
@@ -2556,7 +2623,11 @@ export class ThreeView {
         depthWrite: false,
       }),
     );
-    sprite.scale.set(1.18, 0.29, 1);
+    sprite.scale.set(0.32 * aspect, 0.32, 1);
+    sprite.userData.screenPixelHeight = 25;
+    sprite.userData.spriteAspect = aspect;
+    sprite.userData.minWorldHeight = 0.16;
+    sprite.userData.maxWorldHeight = 0.62;
     sprite.renderOrder = 20;
     return sprite;
   }
@@ -2887,21 +2958,56 @@ export class ThreeView {
     const toTarget = center.clone().add(new THREE.Vector3(0, 0.25, 0));
     this.flyCameraTo(toPos, toTarget, 340);
   }
+  private computeFramedBirdseyePose(): { pos: THREE.Vector3; target: THREE.Vector3 } {
+    const geo = this.plan ? wallGeometry(this.plan) : undefined;
+    const wallH = Math.max(2.4, (this.plan?.height || 2800) / 1000);
+    let spanX: number;
+    let spanZ: number;
+    let center: THREE.Vector3;
+    if (geo && geo.active.length > 0 && geo.bounds.w > 100 && geo.bounds.h > 100) {
+      spanX = geo.bounds.w / 1000;
+      spanZ = geo.bounds.h / 1000;
+      center = new THREE.Vector3(
+        (geo.bounds.x + geo.bounds.w / 2) / 1000,
+        Math.min(1.02, wallH * 0.36),
+        (geo.bounds.y + geo.bounds.h / 2) / 1000,
+      );
+    } else {
+      const b = new THREE.Box3().setFromObject(this.root);
+      const size = b.getSize(new THREE.Vector3());
+      spanX = Math.max(3.2, size.x);
+      spanZ = Math.max(3.2, size.z);
+      center = b.getCenter(new THREE.Vector3());
+    }
+    const aspect = this.camera.aspect > 0.2 ? this.camera.aspect : 1.6;
+    const vFovRad = THREE.MathUtils.degToRad(this.camera.fov);
+    const tanV = Math.tan(vFovRad * 0.5);
+    const tanH = tanV * aspect;
+    // Sculptural 33-deg architectural isometric elevation so interiors fill ~68-74% of viewport
+    const viewDir = new THREE.Vector3(0.76, 0.65, 0.76).normalize();
+    const camRight = new THREE.Vector3().crossVectors(new THREE.Vector3(0, 1, 0), viewDir).normalize();
+    const camUp = new THREE.Vector3().crossVectors(viewDir, camRight).normalize();
+    const hx = (spanX + 0.55) * 0.5;
+    const hy = wallH * 0.52;
+    const hz = (spanZ + 0.55) * 0.5;
+    const projHalfW = Math.abs(camRight.x) * hx + Math.abs(camRight.y) * hy + Math.abs(camRight.z) * hz;
+    const projHalfH = Math.abs(camUp.x) * hx + Math.abs(camUp.y) * hy + Math.abs(camUp.z) * hz;
+    const distV = projHalfH / (tanV * 0.78);
+    const distH = projHalfW / (tanH * 0.72);
+    const dist = Math.max(distV, distH, 4.4);
+    return {
+      pos: center.clone().addScaledVector(viewDir, dist),
+      target: center,
+    };
+  }
   setCameraPreset(preset: "birdseye" | "eyelevel") {
     if (!this.plan) return;
     this.cameraPreset = preset;
     this.controls.maxPolarAngle = preset === "eyelevel" ? Math.PI * 0.62 : Math.PI * 0.49;
     this.updateWallCutaway();
     if (preset === "birdseye") {
-      const b = new THREE.Box3().setFromObject(this.root);
-      const size = b.getSize(new THREE.Vector3());
-      const center = b.getCenter(new THREE.Vector3());
-      const r = Math.max(size.x, size.z, 4) * Math.max(1, 1 / this.camera.aspect);
-      this.flyCameraTo(
-        center.clone().add(new THREE.Vector3(r * 0.9, r * 0.95, r * 0.9)),
-        center,
-        400,
-      );
+      const { pos, target } = this.computeFramedBirdseyePose();
+      this.flyCameraTo(pos, target, 400);
       return;
     }
     const rooms = this.plan.rooms || [];
@@ -3022,32 +3128,9 @@ export class ThreeView {
     if (!this.plan) return;
     this.cameraPreset = "birdseye";
     this.controls.maxPolarAngle = Math.PI * 0.49;
-    const geo = wallGeometry(this.plan);
-    let spanX: number;
-    let spanZ: number;
-    let center: THREE.Vector3;
-    if (geo.active.length > 0 && geo.bounds.w > 100 && geo.bounds.h > 100) {
-      spanX = geo.bounds.w / 1000;
-      spanZ = geo.bounds.h / 1000;
-      center = new THREE.Vector3(
-        (geo.bounds.x + geo.bounds.w / 2) / 1000,
-        Math.min(1.05, (this.plan.height || 2800) / 3000),
-        (geo.bounds.y + geo.bounds.h / 2) / 1000,
-      );
-    } else {
-      const b = new THREE.Box3().setFromObject(this.root);
-      const size = b.getSize(new THREE.Vector3());
-      spanX = size.x;
-      spanZ = size.z;
-      center = b.getCenter(new THREE.Vector3());
-    }
-    const aspect = this.camera.aspect > 0.2 ? this.camera.aspect : 1.55;
-    const aspectFactor = Math.max(0.95, Math.min(1.32, 1.15 / aspect));
-    const r = Math.max(spanX, spanZ, 3.6) * aspectFactor;
-    this.camera.position
-      .copy(center)
-      .add(new THREE.Vector3(r * 0.78, r * 0.78, r * 0.78));
-    this.controls.target.copy(center);
+    const { pos, target } = this.computeFramedBirdseyePose();
+    this.camera.position.copy(pos);
+    this.controls.target.copy(target);
     const prevDamp = this.controls.enableDamping;
     this.controls.enableDamping = false;
     this.controls.update();
@@ -3189,6 +3272,7 @@ export class ThreeView {
   }
   setWalking(on: boolean) {
     if (on === this.walking) return;
+    if (on && this.autoOrbit) this.setAutoOrbit(false);
     this.walking = on;
     if (on && this.gizmo) {
       this.gizmo.detach();

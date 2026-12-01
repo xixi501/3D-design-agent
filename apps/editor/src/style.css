@@ -1533,12 +1533,15 @@ body.is-empty-stage .stage-toolbar {
 .project-block { gap: 6px; flex: 0 1 auto; }
 .project-block .eyebrow { display: none; }
 #project-name {
-  width: min(116px, 10vw);
+  width: min(148px, 12vw);
   font-size: 12.5px;
   font-weight: 600;
-  padding: 4px 5px;
+  padding: 4px 6px;
   border-radius: 7px;
   color: var(--ink);
+  text-overflow: ellipsis;
+  overflow: hidden;
+  white-space: nowrap;
 }
 #project-name:hover, #project-name:focus { background: rgba(24, 24, 27, 0.05); }
 #save-state { font-size: 10.5px; color: #0d9488; font-weight: 500; white-space: nowrap; }
@@ -1592,7 +1595,7 @@ body.is-empty-stage .stage-toolbar {
 .stage-toolbar {
   position: fixed;
   top: 12px;
-  left: 45.2%;
+  left: 46.5%;
   transform: translateX(-50%);
   z-index: 35;
   pointer-events: auto;
@@ -1604,13 +1607,13 @@ body.is-empty-stage .stage-toolbar {
   backdrop-filter: blur(24px) saturate(150%);
   border: 1px solid var(--glass-border);
   box-shadow: var(--shadow-island);
-  max-width: calc(100vw - 708px);
+  max-width: calc(100vw - 740px);
 }
 #wide-stage,
 #space-nav {
   display: none !important;
 }
-@media (max-width: 1620px) {
+@media (max-width: 1780px) {
   .stage-actions #undo,
   .stage-actions #redo,
   .stage-actions .toolbar-sep,
@@ -1618,11 +1621,15 @@ body.is-empty-stage .stage-toolbar {
     display: none !important;
   }
 }
-@media (max-width: 1360px) {
+@media (max-width: 1680px) {
   .stage-toolbar {
     top: 60px;
     left: 50%;
     max-width: calc(100vw - 28px);
+  }
+  .stage-actions #undo,
+  .stage-actions #redo {
+    display: inline-flex !important;
   }
   body.structure-open #structural-tools {
     top: 108px;

@@ -14,25 +14,32 @@ import { SMAAPass } from "three/addons/postprocessing/SMAAPass.js";
  * - Settled mode (after camera rests): single-frame HalfFloat composer with half-resolution GTAO
  *   + ACES OutputPass + SMAA, automatically bypassed on slow GPUs, then sleeps at 0% idle GPU.
  */
-const backdropCache: Partial<Record<"day" | "evening", THREE.CanvasTexture>> = {};
+export type LightingMood = "day" | "evening" | "night_sleep";
 
-export function createStudioBackdropTexture(mood: "day" | "evening"): THREE.CanvasTexture {
+const backdropCache: Partial<Record<LightingMood, THREE.CanvasTexture>> = {};
+
+export function createStudioBackdropTexture(mood: LightingMood): THREE.CanvasTexture {
   if (backdropCache[mood]) return backdropCache[mood]!;
   const canvas = document.createElement("canvas");
   canvas.width = 64;
   canvas.height = 512;
   const ctx = canvas.getContext("2d")!;
   const grad = ctx.createLinearGradient(0, 0, 0, 512);
-  if (mood === "evening") {
+  if (mood === "night_sleep") {
+    grad.addColorStop(0.0, "#080c15");
+    grad.addColorStop(0.42, "#0f1726");
+    grad.addColorStop(0.64, "#161f30");
+    grad.addColorStop(1.0, "#090d14");
+  } else if (mood === "evening") {
     grad.addColorStop(0.0, "#121826");
     grad.addColorStop(0.46, "#1f273a");
     grad.addColorStop(0.62, "#2b2b3a");
     grad.addColorStop(1.0, "#141821");
   } else {
-    grad.addColorStop(0.0, "#dfe5ec");
-    grad.addColorStop(0.45, "#eef0f2");
-    grad.addColorStop(0.58, "#f5f4f0");
-    grad.addColorStop(1.0, "#dfddd6");
+    grad.addColorStop(0.0, "#d7e0ea");
+    grad.addColorStop(0.44, "#ebeff3");
+    grad.addColorStop(0.60, "#f5f2eb");
+    grad.addColorStop(1.0, "#d7d2c8");
   }
   ctx.fillStyle = grad;
   ctx.fillRect(0, 0, 64, 512);
@@ -50,7 +57,7 @@ export class RealismPipeline {
   private environmentTarget: THREE.WebGLRenderTarget;
   private alwaysUltra: boolean;
   private targetBlend = 0.58;
-  private mood: "day" | "evening" = "day";
+  private mood: LightingMood = "day";
 
   private lastW = 1;
   private lastH = 1;
@@ -148,12 +155,13 @@ export class RealismPipeline {
     return Boolean(this.settledComposer);
   }
 
-  setMood(mood: "day" | "evening") {
+  setMood(mood: LightingMood) {
     this.mood = mood;
     this.scene.background = createStudioBackdropTexture(mood);
     this.scene.backgroundIntensity = 1.0;
     if ("environmentIntensity" in this.scene) {
-      (this.scene as any).environmentIntensity = mood === "evening" ? 0.22 : 1.02;
+      (this.scene as any).environmentIntensity =
+        mood === "night_sleep" ? 0.08 : mood === "evening" ? 0.22 : 1.05;
     }
   }
 
@@ -171,7 +179,7 @@ export class RealismPipeline {
         if (!(material instanceof THREE.MeshStandardMaterial)) continue;
         if (object.userData.isOverlay || material.transparent) continue;
         if (material.userData.tunedEnv) continue;
-        material.envMapIntensity = material.metalness >= 0.45 ? 0.85 : 0.46;
+        material.envMapIntensity = material.metalness >= 0.45 ? 0.94 : 0.56;
       }
     });
   }

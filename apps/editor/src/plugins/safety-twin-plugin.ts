@@ -265,6 +265,25 @@ const PLUGIN_CSS = `
   display: block;
   margin: 4px 0;
 }
+.st-quake-verdict {
+  margin-top: 6px;
+  padding: 5px 8px;
+  border-radius: 7px;
+  font-size: 11px;
+  font-weight: 650;
+  line-height: 1.38;
+}
+.st-quake-verdict[hidden] { display: none !important; }
+.st-quake-verdict.danger {
+  background: rgba(220, 38, 38, 0.24);
+  border: 1px solid rgba(248, 113, 113, 0.65);
+  color: #fecaca;
+}
+.st-quake-verdict.safe {
+  background: rgba(16, 185, 129, 0.2);
+  border: 1px solid rgba(52, 211, 153, 0.62);
+  color: #a7f3d0;
+}
 .st-actions { display: flex; flex-direction: column; gap: 6px; }
 .st-btn {
   border-radius: 9px !important;
@@ -548,6 +567,7 @@ export function initSafetyTwinPlugin(host: SafetyTwinHostBridge) {
           <polyline id="st-seismo-line" fill="none" stroke="#fb923c" stroke-width="1.8" stroke-linejoin="round" points="0,21 280,21"/>
         </svg>
         <div class="st-progress"><i id="st-quake-bar"></i></div>
+        <div id="st-quake-verdict" class="st-quake-verdict" hidden></div>
       </div>
 
       <button type="button" class="st-btn st-btn-anchor" id="st-anchor-all">${svgIcon("lock", 13)}一键全屋高柜加装 L 型防震墙锚</button>
@@ -992,7 +1012,7 @@ export function initSafetyTwinPlugin(host: SafetyTwinHostBridge) {
     if (!lastAudit || lastAudit.projectId !== proj.id) {
       await runAudit();
     }
-    host.three.setLightingMood("evening");
+    host.three.setLightingMood("night_sleep");
     document.querySelector("#toggle-mood")?.classList.add("active");
     nightBtn.classList.add("active");
     overlay.startNightRiseSimulation(
@@ -1032,6 +1052,29 @@ export function initSafetyTwinPlugin(host: SafetyTwinHostBridge) {
       poly.setAttribute("points", pts);
     }
 
+    const verdictEl = rootEl.querySelector<HTMLElement>("#st-quake-verdict");
+    if (verdictEl) {
+      const toppled = st.events.filter((e) => e.kind.startsWith("toppled_"));
+      const anchoredSafe = st.events.filter((e) => e.kind === "anchored_safe");
+      if (toppled.length > 0) {
+        const impacts: string[] = [];
+        if (toppled.some((e) => e.kind === "toppled_bed")) impacts.push("砸中睡眠区");
+        if (toppled.some((e) => e.kind === "toppled_exit")) impacts.push("封堵逃生门");
+        if (!impacts.length) impacts.push("柜体翻倒");
+        verdictEl.hidden = false;
+        verdictEl.className = "st-quake-verdict danger";
+        verdictEl.textContent = `⚠ 实时碰撞判定：${toppled.length} 件高柜倾覆（${impacts.join(" · ")}）`;
+      } else if (st.finished || anchoredSafe.length > 0) {
+        verdictEl.hidden = false;
+        verdictEl.className = "st-quake-verdict safe";
+        verdictEl.textContent = anchoredSafe.length > 0
+          ? `✓ 实时抗震稳固：${st.intensity}度 ${st.pgaG}g 零倾覆（${anchoredSafe.length} 柜墙锚锁定）`
+          : `✓ 实时抗震稳固：${st.intensity}度 ${st.pgaG}g 零倾覆`;
+      } else {
+        verdictEl.hidden = true;
+      }
+    }
+
     if (st.events.length > 0) {
       const listEl = rootEl.querySelector("#st-issue-list")!;
       listEl.innerHTML = "";
@@ -1065,6 +1108,10 @@ export function initSafetyTwinPlugin(host: SafetyTwinHostBridge) {
       return;
     }
     overlay.stopNightRiseSimulation();
+    if (host.three.lightingMood === "night_sleep") {
+      host.three.setLightingMood("day");
+      document.querySelector("#toggle-mood")?.classList.remove("active");
+    }
     nightBtn.classList.remove("active");
     nightStatus.hidden = true;
     host.setViewMode("3d");
@@ -1310,9 +1357,17 @@ export function initSafetyTwinPlugin(host: SafetyTwinHostBridge) {
     drill,
     runAudit,
     openTwinInspectorTab,
+    setBadgesVisible: (on: boolean) => {
+      overlay.setBadgesVisible(on);
+      host.three.invalidate();
+    },
     onProjectChanged: () => {
       drill.reset();
       overlay.stopNightRiseSimulation();
+      if (host.three.lightingMood === "night_sleep") {
+        host.three.setLightingMood("day");
+        document.querySelector("#toggle-mood")?.classList.remove("active");
+      }
       liveSensorsOverride = null;
       waveHistory = [];
       nightBtn.classList.remove("active");

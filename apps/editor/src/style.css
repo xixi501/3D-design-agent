@@ -1613,15 +1613,7 @@ body.is-empty-stage .stage-toolbar {
 #space-nav {
   display: none !important;
 }
-@media (max-width: 1780px) {
-  .stage-actions #undo,
-  .stage-actions #redo,
-  .stage-actions .toolbar-sep,
-  #space-nav {
-    display: none !important;
-  }
-}
-@media (max-width: 1680px) {
+@media (max-width: 1760px) {
   .stage-toolbar {
     top: 60px;
     left: 50%;
@@ -1639,6 +1631,49 @@ body.is-empty-stage .stage-toolbar {
     top: 110px !important;
     width: 320px !important;
   }
+}
+#redo.has-redo {
+  background: #ecfdf5 !important;
+  color: #0f766e !important;
+  border-color: rgba(15, 118, 110, 0.34) !important;
+  font-weight: 600 !important;
+}
+#redo.has-redo:hover {
+  background: #0f766e !important;
+  color: #ffffff !important;
+}
+.history-toolbar {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+  margin: 10px 0 12px;
+}
+.history-toolbar button {
+  height: 32px;
+  border-radius: 9px;
+  border: 1px solid rgba(24, 24, 27, 0.12);
+  background: #ffffff;
+  color: #18181b;
+  font-size: 11.5px;
+  font-weight: 600;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+  cursor: pointer;
+}
+.history-toolbar button:disabled {
+  opacity: 0.42;
+  cursor: not-allowed;
+}
+.history-toolbar button.has-redo {
+  background: #ecfdf5;
+  color: #0f766e;
+  border-color: rgba(15, 118, 110, 0.35);
+}
+.history-toolbar button.has-redo:hover:not(:disabled) {
+  background: #0f766e;
+  color: #ffffff;
 }
 /* Clean light-studio fallback cover for custom projects without a rendered JPG */
 .project-cover:not(.has-thumb) {

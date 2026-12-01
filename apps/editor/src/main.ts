@@ -95,8 +95,8 @@ root.innerHTML = `<header class="app-bar">
         <button id="source-image" hidden>原图</button>
         <button id="walk" title="第一人称漫游">漫游</button>
         <span class="toolbar-sep" aria-hidden="true"></span>
-        <button id="undo" title="Ctrl Z">撤销</button>
-        <button id="redo" title="Ctrl Shift Z">重做</button>
+        <button id="undo" title="撤销上一步 (Ctrl+Z)">${svgIcon("rotateCcw", 13)}撤销</button>
+        <button id="redo" title="重做下一步 (Ctrl+Y / Ctrl+Shift+Z)">${svgIcon("rotateCw", 13)}重做</button>
         <details class="stage-more" id="stage-more">
           <summary title="更多视图与检验工具">工具${svgIcon("chevronDown", 12)}</summary>
           <div class="stage-more-menu">
@@ -170,7 +170,7 @@ root.innerHTML = `<header class="app-bar">
     <div id="twin-panel-host" class="twin-panel-host" hidden></div>
   </aside>
 </div>
-<footer><span id="message" role="status">正在载入…</span><span class="footer-shortcuts">⌘K AI 指令 · ⌘Z 撤销 · E 开关</span><span id="revision"></span></footer>
+<footer><span id="message" role="status">正在载入…</span><span class="footer-shortcuts">⌘K AI 指令 · ⌘Z 撤销 · ⌘Y 重做 · E 开关</span><span id="revision"></span></footer>
 <div id="catalog-drawer" class="drawer" hidden>
   <button class="drawer-scrim" id="close-catalog-scrim" aria-label="关闭家具目录"></button>
   <aside class="drawer-panel" aria-label="家具目录">
@@ -717,14 +717,23 @@ async function inspector() {
       sequence !== inspectorSequence
     )
       return;
+    const undoCount = project.history.undo;
+    const redoCount = project.history.redo;
     host.innerHTML =
-      '<h2>项目历史</h2><p class="muted">最近 200 个编辑事务。重开后仍可撤销和重做。</p>' +
+      '<h2>项目历史</h2><p class="muted">最近 200 个编辑事务，支持多步撤销与重做（Ctrl+Z / Ctrl+Y）。</p>' +
+      `<div class="history-toolbar"><button type="button" id="history-undo-btn" ${undoCount === 0 ? "disabled" : ""}>${svgIcon("rotateCcw", 13)}撤销上一步 (${undoCount})</button><button type="button" id="history-redo-btn" class="${redoCount > 0 ? "has-redo" : ""}" ${redoCount === 0 ? "disabled" : ""}>${svgIcon("rotateCw", 13)}重做下一步 (${redoCount})</button></div>` +
       data.entries
         .map(
           (e: any, i: number) =>
             `<div class="history-item ${e.applied ? "" : "future"}"><b>${i + 1}. ${esc(e.summary)}</b><small>${esc(e.at)} · ${e.applied ? "已应用" : "可重做"}</small></div>`,
         )
         .join("");
+    host.querySelector<HTMLButtonElement>("#history-undo-btn")?.addEventListener("click", () => {
+      void mutate("undo");
+    });
+    host.querySelector<HTMLButtonElement>("#history-redo-btn")?.addEventListener("click", () => {
+      void mutate("redo");
+    });
   }
   if (panel === "checks") {
     const data = await api(`/projects/${project.id}/checks`);
@@ -1337,8 +1346,19 @@ async function display(next: Project, frame = false) {
       .map((f) => `<option value="${esc(f.id)}">${esc(f.name)}</option>`)
       .join("");
   $("#openable-jump").hidden = openables.length === 0;
-  $<HTMLButtonElement>("#undo").disabled = next.history.undo === 0;
-  $<HTMLButtonElement>("#redo").disabled = next.history.redo === 0;
+  const undoBtn = $<HTMLButtonElement>("#undo");
+  const redoBtn = $<HTMLButtonElement>("#redo");
+  undoBtn.disabled = next.history.undo === 0;
+  redoBtn.disabled = next.history.redo === 0;
+  undoBtn.title =
+    next.history.undo > 0
+      ? `撤销上一步 (Ctrl+Z)，可回退 ${next.history.undo} 步`
+      : "当前没有可撤销的修改";
+  redoBtn.title =
+    next.history.redo > 0
+      ? `重做下一步 (Ctrl+Y / Ctrl+Shift+Z)，可前进 ${next.history.redo} 步`
+      : "当前已是最新一步，没有可重做的修改";
+  redoBtn.classList.toggle("has-redo", next.history.redo > 0);
   if (
     selection &&
     !next.plan[selection.collection].some((o) => o.id === selection!.id)
@@ -1573,7 +1593,7 @@ async function mutate(
   // Seamless Auto-Fork: any real edit on a public showcase automatically forks a private editable copy first!
   if (isPublicReadonly) {
     if (kind !== "commands") {
-      message("公共只读演示暂不可撤销，开始任意编辑时将自动为您派生专属副本。");
+      message("公共只读演示暂不可撤销或重做，开始任意编辑时将自动为您派生专属副本。");
       return;
     }
     try {
@@ -1584,6 +1604,14 @@ async function mutate(
       fail(error);
       return;
     }
+  }
+  if (kind === "undo" && project.history.undo === 0) {
+    message("已回到最初一步，没有可撤销的记录");
+    return;
+  }
+  if (kind === "redo" && project.history.redo === 0) {
+    message("当前已是最新一步，没有可重做的记录");
+    return;
   }
   busy = true;
   lastFailure = false;
@@ -3038,6 +3066,11 @@ window.addEventListener("keydown", async (e) => {
   if (mod && e.code === "KeyZ") {
     e.preventDefault();
     await mutate(e.shiftKey ? "redo" : "undo");
+    return;
+  }
+  if (mod && !e.shiftKey && e.code === "KeyY") {
+    e.preventDefault();
+    await mutate("redo");
     return;
   }
   if (e.code === "Escape") {

@@ -16,6 +16,7 @@ test("prepare-agentarts-bundle creates a self-contained ARM64 deploy package", (
     "task_runtime.py",
     "mcp_gateway.py",
     "actiscape_agent",
+    "kb-corpus",
     "requirements.txt",
     "Dockerfile",
     ".dockerignore",

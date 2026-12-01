@@ -39,10 +39,29 @@ async def test_gb_rag_standard_citations_cover_safety_codes():
 async def test_gb_rag_console_internal_kb_id_and_synced_corpus(monkeypatch):
     monkeypatch.setenv("AGENTARTS_KB_ID", "5498b33119c8456f9bbe20404191cf2a")
     monkeypatch.setenv("AGENTARTS_KB_RETRIEVE_URL", "console-internal")
-    citations = await retrieve_standard_citations(["SENSOR_BLIND_SPOT", "THRESHOLD_TRIP_HAZARD"])
-    assert len(citations) >= 1
-    assert citations[0]["source"] == "agentarts-kb"
+    citations = await retrieve_standard_citations(
+        ["SENSOR_BLIND_SPOT", "WHEELCHAIR_CORRIDOR_BLOCKED", "THRESHOLD_TRIP_HAZARD"]
+    )
+    assert len(citations) >= 2
+    assert citations[0]["source"] == "agentarts-kb-synced-mirror"
+    assert citations[0]["retrievalMode"] == "synced-corpus-mirror"
     assert citations[0]["knowledgeBaseId"] == "5498b33119c8456f9bbe20404191cf2a"
+
+
+@pytest.mark.asyncio
+async def test_gb_rag_live_http_marks_cloud_live(monkeypatch):
+    from actiscape_agent import rag_standards
+
+    monkeypatch.setenv("AGENTARTS_KB_ID", "5498b33119c8456f9bbe20404191cf2a")
+    monkeypatch.setenv("AGENTARTS_KB_RETRIEVE_URL", "https://example.huaweicloud.test/kb/retrieve")
+    monkeypatch.setattr(
+        rag_standards,
+        "_query_cloud_kb_sync",
+        lambda *_args, **_kwargs: [{"id": "KB-HMS-001", "title": "鸿蒙规范", "content": "覆盖率>=85%"}],
+    )
+    citations = await retrieve_standard_citations(["SENSOR_BLIND_SPOT"])
+    assert citations[0]["source"] == "agentarts-kb-live"
+    assert citations[0]["retrievalMode"] == "cloud-http-live"
 
 
 def test_agentarts_sse_parser_handles_summary_response_without_duplication():

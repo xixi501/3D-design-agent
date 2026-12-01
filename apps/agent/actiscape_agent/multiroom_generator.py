@@ -1818,8 +1818,15 @@ async def run_multiroom_generation(
         {"stage": "intent", "label": "大模型建筑师正在解析户室配比、卫浴数与家庭画像记忆…"},
     )
 
+    scope_key = str(
+        (task.get("generation") or {}).get("workspaceId")
+        or task.get("workspaceId")
+        or task.get("conversationId")
+        or task.get("projectId")
+        or "default"
+    )
     try:
-        memory_profile = await recall_and_update_household_memory(user_input, scope_key="default")
+        memory_profile = await recall_and_update_household_memory(user_input, scope_key=scope_key)
     except Exception:
         memory_profile = {}
 

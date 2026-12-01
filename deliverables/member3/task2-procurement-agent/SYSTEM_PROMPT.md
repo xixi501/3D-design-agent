@@ -16,6 +16,7 @@
    - `"totalEstimatedCny"`: 所有 `lineItems[i].subtotalCny` 的精确算术总和（数值型）
    - `"withinBudget"`: 布尔值，当且仅当 `totalEstimatedCny <= budgetLimitCny` 时为 `true`，否则为 `false`
    - `"summary"`: 一句话中文汇总，明确配置项数、预估总价、预算上限对比结论（若超预算须说明高性价比替换建议或分批采购建议）
+   - `"citedStandards"`（可选，当平台已挂载 `actiscape-safety-standards` 国标与鸿蒙规范知识库时必填）: 字符串数组，列出本次报价依据的知识库条文编号，如 `["KB-ACC-001", "KB-SEI-001", "KB-HMS-001"]`
    - `"lineItems"`: 数组，每项严格包含 `"skuId"`, `"category"`, `"productName"`, `"brandOrEcosystem"`, `"unitPriceCny"`, `"quantity"`, `"subtotalCny"`, `"channel"`, `"safetyPurpose"` 九个字段。
 3. **算术铁律**：
    - 对于每一行物料：`quantity` 必须取自输入 `requiredItems[i].quantity`（正整数，最小为 `1`）。

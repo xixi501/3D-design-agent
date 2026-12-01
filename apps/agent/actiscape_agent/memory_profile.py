@@ -89,7 +89,8 @@ def _read_local_memory(scope_key: str) -> dict[str, Any]:
         return {}
     try:
         all_mem = json.loads(p.read_text(encoding="utf-8"))
-        return dict(all_mem.get(scope_key) or all_mem.get("default") or {})
+        key = scope_key.strip() if isinstance(scope_key, str) and scope_key.strip() else "default"
+        return dict(all_mem.get(key) or {})
     except Exception:
         return {}
 
@@ -100,12 +101,12 @@ def _write_local_memory(scope_key: str, profile: dict[str, Any], replace: bool =
         all_mem = json.loads(p.read_text(encoding="utf-8")) if p.exists() else {}
     except Exception:
         all_mem = {}
+    key = scope_key.strip() if isinstance(scope_key, str) and scope_key.strip() else "default"
     if replace:
         merged = dict(profile)
     else:
-        merged = {**(all_mem.get("default") or {}), **(all_mem.get(scope_key) or {}), **profile}
-    all_mem[scope_key] = merged
-    all_mem["default"] = merged
+        merged = {**(all_mem.get(key) or {}), **profile}
+    all_mem[key] = merged
     p.write_text(json.dumps(all_mem, ensure_ascii=False, indent=2), encoding="utf-8")
     return merged
 

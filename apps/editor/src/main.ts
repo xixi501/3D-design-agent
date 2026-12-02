@@ -59,11 +59,11 @@ root.innerHTML = `<header class="app-bar">
     <button id="new-project" class="quiet">新建空间</button>
     <button id="open-project" class="quiet">打开项目</button>
     <details class="export-actions"><summary>导出${svgIcon("chevronDown", 13)}</summary><div class="export-menu-list"><button id="export-dxf">导出 CAD 平面图 (.dxf)</button><button id="export-image">导出完整平面图 PNG</button><button id="export-image-3d">导出当前 3D 视图 PNG</button><button id="export-glb">导出 3D 场景 GLB（VR）</button><button id="export-moodboard">可编辑材质色卡与改造方案书 (PNG/PDF)</button><button id="export-pdf">打印 / 保存为 PDF</button><button id="export-project">导出项目 JSON</button></div></details>
-    <details class="more-actions"><summary aria-label="更多项目操作">•••</summary><div class="more-menu-list"><button id="open-structure">结构编辑（2D 建墙）</button><button id="import-project">导入 JSON</button></div></details>
+    <details class="more-actions"><summary aria-label="更多项目操作">更多${svgIcon("chevronDown", 12)}</summary><div class="more-menu-list"><button id="open-structure">结构编辑（2D 建墙）</button><button id="import-project">导入 JSON</button></div></details>
     <button id="mobile-agent" class="mobile-only" title="打开 AI 设计搭档">AI</button>
     <button id="context-toggle" class="mobile-only" title="打开项目上下文">属性</button>
     <button id="save-project" class="primary">保存</button>
-    <button id="open-guide" class="rail-toggle-btn guide-btn" type="button" title="演境 4 步核心功能与演示指引" aria-label="使用指引">?</button>
+    <button id="open-guide" class="quiet guide-pill-btn" type="button" title="打开 3 步快速上手与功能说明" aria-label="使用指引">? 指引</button>
     <button id="toggle-right-rail" class="rail-toggle-btn active" type="button" title="展开或收起右侧检视与孪生栏">${svgIcon("panelRight", 15)}</button>
   </div>
 </header>
@@ -94,26 +94,26 @@ root.innerHTML = `<header class="app-bar">
         <button id="toggle-cutaway" class="active" title="3D 俯视时自动剖切背向镜头的外墙，便于看清室内全貌">${svgIcon("cutaway", 13)}剖切墙</button>
         <button id="toggle-mood" title="切换晴朗日光 / 傍晚暖居光影氛围">${svgIcon("sun", 13)}日光</button>
         <button id="toggle-camera-preset" title="切换 3D 俯视鸟瞰 / 1.52m 室内平视摄影视角">${svgIcon("camera", 13)}鸟瞰</button>
-        <button id="toggle-orbit" title="开启电影感缓慢自动环绕展示（拖动鼠标立即交还控制）">${svgIcon("rotateCw", 13)}环绕</button>
-        <button id="toggle-quality" title="切换 3D 渲染档位：流畅（核显推荐）/ 精绘（独显推荐）">流畅</button>
         <span id="hero-load-pill" class="hero-load-pill" hidden>精模加载中…</span>
         <button id="source-image" hidden>原图</button>
-        <button id="walk" title="第一人称漫游">漫游</button>
+        <button id="walk" title="进入房间第一人称漫游">漫游</button>
         <span class="toolbar-sep" aria-hidden="true"></span>
         <button id="undo" title="撤销上一步 (Ctrl+Z)">${svgIcon("rotateCcw", 13)}撤销</button>
         <button id="redo" title="重做下一步 (Ctrl+Y / Ctrl+Shift+Z)">${svgIcon("rotateCw", 13)}重做</button>
         <details class="stage-more" id="stage-more">
-          <summary title="更多视图与检验工具">工具${svgIcon("chevronDown", 12)}</summary>
+          <summary title="更多视图与检验选项">更多${svgIcon("chevronDown", 12)}</summary>
           <div class="stage-more-menu">
-            <button id="ai-photoreal-btn" title="基于当前真 3D 视口一键生成杂志级照片写实效果图并支持滑杆对比">AI 照片级写实出图</button>
-            <button id="photoreal" title="在当前视口实时累积路径追踪采样（不刷新页面）">影棚光追出图</button>
-            <button id="frame" title="居中视图">居中视图</button>
+            <button id="frame" title="将户型居中对齐画布">居中视图</button>
             <button id="toggle-labels" class="active" title="显示或隐藏 3D 房间名称标签">房间名标签</button>
-            <button id="open-all" data-testid="open-all">一键全开检验</button>
+            <button id="toggle-orbit" title="开启缓慢自动旋转展示">${svgIcon("rotateCw", 13)}自动环绕</button>
+            <button id="toggle-quality" title="切换 3D 渲染画质：流畅 / 精绘">画质：流畅</button>
+            <button id="open-all" data-testid="open-all">门窗柜门全开检验</button>
+            <button id="photoreal" title="在当前视口实时累积路径追踪采样">影棚光追采样</button>
           </div>
         </details>
       </div>
     </div>
+    <div id="workflow-guide-strip" class="workflow-guide-strip" role="region" aria-label="三步上手流程"><span class="wg-steps"><b>①</b> 选样板或建户型 <i>→</i> <b>②</b> 摆家具做体检 <i>→</i> <b>③</b> 多机位出写实图</span><button type="button" class="wg-help-link" id="wg-open-guide">详细指引</button><button type="button" class="wg-dismiss-btn" id="wg-dismiss-guide" title="关闭提示" aria-label="关闭上手指引">×</button></div>
     <div id="viewport" data-mode="2d">
       <div id="plan-view"></div>
       <div id="three-view"></div>
@@ -163,8 +163,35 @@ root.innerHTML = `<header class="app-bar">
               <span>AI 3D 空间智演工作台</span>
             </div>
 
+// actiscape-sse-cleanup: close active EventSource streams cleanly before navigation so reverse-proxy tunnels never log ERR_INCOMPLETE_CHUNKED_ENCODING
+(() => {
+  const NativeES = window.EventSource;
+  if (!NativeES) return;
+  const openStreams = new Set<EventSource>();
+  const WrappedES = function (this: unknown, url: string | URL, init?: EventSourceInit) {
+    const es = new NativeES(url, init);
+    openStreams.add(es);
+    es.addEventListener("error", () => {
+      if (es.readyState === NativeES.CLOSED) openStreams.delete(es);
+    });
+    return es;
+  } as unknown as typeof EventSource;
+  Object.assign(WrappedES, NativeES);
+  WrappedES.prototype = NativeES.prototype;
+  window.EventSource = WrappedES;
+  const closeAll = () => {
+    for (const es of openStreams) {
+      try { es.close(); } catch {}
+    }
+    openStreams.clear();
+  };
+  window.addEventListener("beforeunload", closeAll);
+  window.addEventListener("pagehide", closeAll);
+})();
+
+
             <h1 class="landing-title">
-              <span class="landing-title-line">空间，从此</span>
+              <span style="position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0,0,0,0)">AI </span><span class="landing-title-line">空间，从此</span>
               <span class="landing-title-accent">可推演、可验证、可落地</span>
             </h1>
 
@@ -287,7 +314,7 @@ root.innerHTML = `<header class="app-bar">
       <div class="view-caption">单层设计 · mm</div>
     </div>
     <div class="stage-footer">
-      <div class="tools"><button data-tool="select" class="active">选择</button><button id="structural-toggle" title="墙体、门窗、柱梁等结构工具">结构工具</button><span id="structural-tools"><button data-tool="select" class="active">选择</button><button data-tool="wall">自由画墙</button><button id="preset-l-room" type="button" title="一键生成标准可编辑 L 型大空间草图">＋L型户型</button><button data-tool="opening:door">加门</button><button data-tool="opening:window">加窗</button><button data-tool="struct:column">柱</button><button data-tool="beam">梁</button><button data-tool="room">标注房间</button><button data-tool="measure">标尺</button></span></div>
+      <div class="tools"><button data-tool="select" class="active">选择</button><button id="structural-toggle" title="墙体、门窗、柱梁等结构工具">结构工具</button><span id="structural-tools"><button data-tool="wall">自由画墙</button><button id="preset-l-room" type="button" title="一键生成标准可编辑 L 型大空间草图">＋L型户型</button><button data-tool="opening:door">加门</button><button data-tool="opening:window">加窗</button><button data-tool="struct:column">柱</button><button data-tool="beam">梁</button><button data-tool="room">标注房间</button><button data-tool="measure">标尺</button></span></div>
       <select id="openable-jump" title="定位可开启家具" aria-label="定位可开启家具"><option value="">可开启家具…</option></select>
       <button id="open-catalog" class="catalog-trigger">＋ 添加家具</button>
       <span class="stage-help">空格拖动画布 · 滚轮缩放 · E 开关柜门</span>
@@ -949,7 +976,7 @@ async function inspector() {
     if (structure)
       structure.onclick = () => {
         $<HTMLDialogElement>("#dialog").close();
-        $("#open-structure").click();
+        toggleStructureBar();
       };
   }
 }
@@ -2849,7 +2876,7 @@ $("#frame").onclick = () => {
 };
 const toggleStructureBar = () => {
   const open = document.body.classList.toggle("structure-open");
-  $("#open-structure").textContent = open ? "收起建墙工具" : "结构编辑（2D 建墙）";
+  const openStructEl = document.querySelector("#open-structure"); if (openStructEl) openStructEl.textContent = open ? "收起建墙工具" : "结构编辑（2D 建墙）";
   document.querySelector("#quick-structure-btn")?.classList.toggle("active", open);
   if (open) {
     if (document.body.classList.contains("is-empty-stage")) {
@@ -2860,7 +2887,7 @@ const toggleStructureBar = () => {
     planView.setTool("select");
   }
 };
-$("#open-structure").onclick = toggleStructureBar;
+document.querySelector<HTMLButtonElement>("#open-structure")?.addEventListener("click", toggleStructureBar);
 $("#quick-structure-btn").onclick = toggleStructureBar;
 $("#quick-catalog-btn").onclick = openCatalog;
 document.addEventListener("click", (e) => {
@@ -3020,7 +3047,7 @@ $("#empty-example").onclick = () => document.getElementById("scene-gallery-btn")
         await open(res.project);
         setView("3d", false);
         if (openTwin) {
-          setTimeout(() => document.getElementById("open-twin-btn")?.click(), 180);
+          setTimeout(() => document.getElementById("safety-twin-btn")?.click(), 180);
         }
         message(`已载入「${tplName}」（${res.project.plan.rooms.length} 空间 · ${res.project.plan.furniture.length} 件资产）`);
       } catch (err) {
@@ -3495,11 +3522,18 @@ const aiRenderPlugin = initAiRenderPlugin({
   setViewMode: (m) => setView(m, false),
   notifyMessage: message,
 });
-$("#ai-photoreal-btn").onclick = () => {
-  const details = $("#stage-more") as HTMLDetailsElement | null;
+document.querySelector<HTMLButtonElement>("#ai-photoreal-btn")?.addEventListener("click", () => {
+  const details = document.querySelector<HTMLDetailsElement>("#stage-more");
   if (details) details.open = false;
   void aiRenderPlugin.open();
-};
+});
+document.getElementById("wg-dismiss-guide")?.addEventListener("click", () => {
+  const strip = document.getElementById("workflow-guide-strip");
+  if (strip) strip.hidden = true;
+});
+document.getElementById("wg-open-guide")?.addEventListener("click", () => {
+  document.getElementById("open-guide")?.click();
+});
 const moodboardPlugin = initMoodboardPlugin({
   getProject: () => project,
   capture3dSnapshot: () => aiRenderPlugin.captureClean3dSnapshot(),

@@ -432,9 +432,13 @@ const CHAT_UX_CSS = `
 }
 .chat-mem-chip button:hover { color: #dc2626 !important; }
 .chat-mem-preset {
-  font-size: 10px !important;
-  padding: 2px 7px !important;
-  height: 21px !important;
+  font-size: 11.5px !important;
+  padding: 0 10px !important;
+  height: 29px !important;
+  min-height: 29px !important;
+  display: inline-flex !important;
+  align-items: center !important;
+  justify-content: center !important;
   border-radius: 999px !important;
   border: 1px dashed rgba(24, 24, 27, 0.22) !important;
   background: #fafaf8 !important;
@@ -1154,9 +1158,15 @@ export class ChatPanel {
     this.input.focus();
   }
 
+  private lastBlankModeState?: boolean;
+
   private renderMode() {
     const isBlank = !!this.getContext().blank;
     const hasActive = !!this.current();
+    if (this.lastBlankModeState !== isBlank) {
+      this.lastBlankModeState = isBlank;
+      this.starterUserToggled = false;
+    }
     if (!this.starterUserToggled) {
       this.starterDeck.open = isBlank && this.tasks.length === 0;
     }

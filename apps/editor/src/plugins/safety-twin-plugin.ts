@@ -38,448 +38,527 @@ const ISSUE_META: Record<string, { title: string; std: string }> = {
 
 const PLUGIN_CSS = `
 #safety-twin-btn {
-  height: 30px !important;
-  padding: 0 11px !important;
-  border-radius: 999px !important;
-  font-size: 11.5px !important;
-  font-weight: 600 !important;
-  background: rgba(15, 118, 110, 0.1) !important;
-  color: #0f766e !important;
-  border: 1px solid rgba(15, 118, 110, 0.28) !important;
   display: inline-flex;
   align-items: center;
-  gap: 5px;
+  gap: 6px;
+  border-radius: 9px;
+  padding: 0 12px;
+  height: 35px;
+  font-size: 12.5px;
+  font-weight: 600;
+  border: 1px solid rgba(15, 118, 110, 0.28);
+  background: #f2fbf9;
+  color: #0e5a53;
   cursor: pointer;
+  white-space: nowrap;
   transition: all 0.16s ease;
 }
 #safety-twin-btn:hover {
-  background: rgba(15, 118, 110, 0.16) !important;
-  border-color: rgba(15, 118, 110, 0.45) !important;
+  background: #e4f5f1;
+  border-color: rgba(14, 90, 83, 0.45);
 }
 #safety-twin-btn.active {
-  background: #0f766e !important;
-  color: #ffffff !important;
-  border-color: #0f766e !important;
+  background: #0e5a53;
+  color: #ffffff;
+  border-color: #0e5a53;
+  box-shadow: 0 6px 16px -6px rgba(14, 90, 83, 0.45);
 }
+
 .st-studio-root {
   display: flex;
   flex-direction: column;
-  gap: 10px;
-  font-size: 12px;
-  line-height: 1.45;
-  color: #18181b;
-}
-.st-studio-hero {
-  background: #ffffff;
-  border: 1px solid rgba(24, 24, 27, 0.08);
-  border-radius: 12px;
-  padding: 10px 11px;
-  box-shadow: 0 2px 8px rgba(15, 23, 42, 0.03);
-}
-.st-studio-hero strong {
-  display: flex;
-  align-items: center;
-  gap: 6px;
+  gap: 12px;
+  padding: 2px 0 18px;
+  color: #141b23;
   font-size: 13px;
-  color: #18181b;
+  line-height: 1.5;
+  box-sizing: border-box;
+  max-width: 100%;
+  overflow-x: hidden;
 }
-.st-badge-row {
+.st-studio-root * {
+  box-sizing: border-box;
+}
+
+.st-intro-card {
+  background: linear-gradient(180deg, #ffffff 0%, #f8faf9 100%);
+  border: 1px solid rgba(17, 22, 29, 0.08);
+  border-radius: 14px;
+  padding: 14px;
   display: flex;
-  flex-wrap: wrap;
-  gap: 4px;
-  margin-top: 5px;
+  flex-direction: column;
+  gap: 6px;
 }
-.st-badge {
-  font-size: 10px;
-  font-weight: 600;
-  padding: 2px 7px;
-  border-radius: 999px;
-  background: #f0fdfa;
-  color: #0f766e;
-  border: 1px solid #99f6e4;
-}
-.st-cloud-trace {
+.st-intro-head {
   display: flex;
-  flex-wrap: wrap;
-  gap: 4px;
   align-items: center;
-  margin-top: 6px;
-  padding: 6px 8px;
-  border-radius: 8px;
-  background: rgba(23, 55, 94, 0.05);
-  border: 1px solid rgba(23, 55, 94, 0.14);
-  font-size: 10.5px;
-  color: #274366;
+  justify-content: space-between;
+  gap: 8px;
 }
-.st-cloud-pill {
+.st-intro-head strong {
   display: inline-flex;
   align-items: center;
-  gap: 4px;
-  padding: 2px 6px;
-  border-radius: 999px;
-  background: #ffffff;
-  border: 1px solid rgba(32, 137, 127, 0.28);
-  color: #165e57;
-  font-weight: 600;
-}
-.st-cloud-pill.live::before {
-  content: "";
-  width: 6px;
-  height: 6px;
-  border-radius: 50%;
-  background: #16a34a;
-}
-.st-badge.rapier {
-  background: #fff7ed;
-  color: #c2410c;
-  border-color: #fed7aa;
-}
-.st-act-label {
-  font-size: 10.5px;
-  font-weight: 650;
-  color: #71717a;
-  letter-spacing: 0.03em;
-}
-.st-presets {
-  display: grid;
-  grid-template-columns: repeat(3, 1fr);
-  gap: 5px;
-}
-.st-preset-btn {
-  background: #ffffff !important;
-  color: #18181b !important;
-  border: 1px solid rgba(24, 24, 27, 0.1) !important;
-  border-radius: 10px !important;
-  padding: 7px 7px !important;
-  height: auto !important;
-  font-size: 11px !important;
-  cursor: pointer;
-  text-align: left;
-  display: flex !important;
-  flex-direction: column;
-  align-items: flex-start !important;
-  gap: 2px;
-  box-shadow: 0 1px 2px rgba(15, 23, 42, 0.03);
-}
-.st-preset-btn b { display: block; font-size: 11px; color: #18181b; }
-.st-preset-btn small { display: block; font-size: 9.5px; color: #71717a; line-height: 1.25; white-space: normal; }
-.st-preset-btn:hover {
-  border-color: #0f766e !important;
-  background: #f0fdfa !important;
-}
-.st-preset-btn.active {
-  border-color: #0f766e !important;
-  background: #f0fdfa !important;
-  box-shadow: 0 0 0 1.5px rgba(15, 118, 110, 0.25);
-}
-.st-preset-tag {
-  font-size: 9px;
+  gap: 6px;
+  font-size: 14.5px;
   font-weight: 700;
-  color: #0f766e;
+  color: #11161d;
 }
-.st-delta-card {
-  padding: 8px 10px;
-  border-radius: 10px;
-  background: #ecfdf5;
-  border: 1px solid #6ee7b7;
+.st-tech-pill {
+  font-size: 11px;
+  font-weight: 600;
+  color: #0e5a53;
+  background: #eaf6f3;
+  padding: 2px 8px;
+  border-radius: 999px;
+  white-space: nowrap;
 }
-.st-delta-card[hidden] { display: none !important; }
-.st-delta-title {
+.st-desc {
+  margin: 0;
+  font-size: 12.5px;
+  line-height: 1.6;
+  color: #525c68;
+}
+
+.st-step-card {
+  background: #ffffff;
+  border: 1px solid rgba(17, 22, 29, 0.08);
+  border-radius: 14px;
+  padding: 14px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  box-shadow: 0 2px 8px rgba(15, 23, 42, 0.02);
+}
+.st-step-head {
   display: flex;
   align-items: center;
-  gap: 5px;
-  font-size: 11px;
-  font-weight: 700;
-  color: #047857;
-  margin-bottom: 4px;
+  gap: 8px;
 }
-.st-delta-grid {
+.st-step-num {
+  width: 22px;
+  height: 22px;
+  border-radius: 50%;
+  background: #141b23;
+  color: #ffffff;
+  font-size: 11.5px;
+  font-weight: 700;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex: 0 0 auto;
+}
+.st-step-head strong {
+  font-size: 13.5px;
+  font-weight: 700;
+  color: #11161d;
+}
+.st-explain,
+.st-note,
+.st-radar-tip {
+  margin: 0;
+  font-size: 12px;
+  line-height: 1.55;
+  color: #5b6572;
+}
+.st-radar-tip {
+  background: #f7f8f6;
+  border: 1px solid rgba(17, 22, 29, 0.06);
+  border-radius: 9px;
+  padding: 7px 10px;
+}
+
+/* Step 1: Sample Scene Presets */
+.st-presets {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 7px;
+}
+.st-preset-btn {
+  border: 1px solid rgba(17, 22, 29, 0.10) !important;
+  background: #faf9f6 !important;
+  border-radius: 10px !important;
+  padding: 9px 7px !important;
+  min-height: 68px !important;
+  height: auto !important;
+  display: flex !important;
+  flex-direction: column !important;
+  align-items: flex-start !important;
+  justify-content: space-between !important;
+  gap: 3px !important;
+  text-align: left !important;
+  white-space: normal !important;
+  cursor: pointer;
+  transition: all 0.15s ease !important;
+}
+.st-preset-btn:hover {
+  background: #f0f7f5 !important;
+  border-color: rgba(14, 90, 83, 0.36) !important;
+}
+.st-preset-btn.active {
+  background: #ecf7f4 !important;
+  border-color: #0e5a53 !important;
+  box-shadow: inset 0 0 0 1px #0e5a53;
+}
+.st-preset-tag {
+  font-size: 10px;
+  font-weight: 600;
+  color: #0e5a53;
+}
+.st-preset-btn b {
+  font-size: 12.5px;
+  font-weight: 700;
+  color: #11161d;
+  line-height: 1.25;
+}
+.st-preset-btn small {
+  font-size: 10.5px;
+  color: #64707d;
+  line-height: 1.25;
+}
+
+/* KPI Strip */
+.st-kpis {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 7px;
+}
+.st-kpi {
+  background: #f8f8f6;
+  border: 1px solid rgba(17, 22, 29, 0.08);
+  border-radius: 10px;
+  padding: 8px 6px;
+  text-align: center;
   display: flex;
   flex-direction: column;
   gap: 3px;
+}
+.st-kpi small {
   font-size: 11px;
+  color: #64707d;
 }
-.st-delta-row {
+.st-kpi b,
+.st-kpi strong {
+  font-size: 13px;
+  font-weight: 700;
+  color: #141b23;
+}
+.st-kpi.ok {
+  background: #eef8f5;
+  border-color: rgba(14, 90, 83, 0.25);
+}
+.st-kpi.ok b,
+.st-kpi.ok strong { color: #0e5a53; }
+.st-kpi.bad {
+  background: #fef3f2;
+  border-color: rgba(220, 38, 38, 0.26);
+}
+.st-kpi.bad b,
+.st-kpi.bad strong { color: #b91c1c; }
+
+/* Unified Calm Ergonomic Buttons (>= 38px height, zero rainbow clash) */
+.st-actions {
   display: flex;
-  justify-content: space-between;
-  align-items: center;
+  flex-direction: column;
+  gap: 8px;
 }
-.st-delta-row span { color: #065f46; font-size: 10.5px; }
-.st-delta-row strong { color: #064e3b; font-family: ui-monospace, monospace; font-size: 11px; }
-.st-kpis {
+.st-btn {
+  border-radius: 10px !important;
+  min-height: 38px !important;
+  height: 38px !important;
+  padding: 0 12px !important;
+  font-size: 13px !important;
+  font-weight: 600 !important;
+  cursor: pointer;
+  display: inline-flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+  gap: 6px !important;
+  white-space: nowrap !important;
+  border: 1px solid rgba(17, 22, 29, 0.13) !important;
+  background: #ffffff !important;
+  color: #141b23 !important;
+  transition: background 0.15s ease, border-color 0.15s ease, color 0.15s ease !important;
+}
+.st-btn:hover:not(:disabled) {
+  background: #f5f5f2 !important;
+  border-color: rgba(17, 22, 29, 0.28) !important;
+}
+.st-btn-scan {
+  width: 100%;
+  background: #141b23 !important;
+  color: #ffffff !important;
+  border-color: #141b23 !important;
+}
+.st-btn-scan:hover:not(:disabled) {
+  background: #24303d !important;
+  color: #ffffff !important;
+}
+.st-btn-agent {
+  width: 100%;
+  min-height: 40px !important;
+  height: 40px !important;
+  background: #0e5a53 !important;
+  color: #ffffff !important;
+  border-color: #0e5a53 !important;
+}
+.st-btn-agent:hover:not(:disabled) {
+  background: #0a4640 !important;
+  color: #ffffff !important;
+}
+.st-btn-anchor {
+  width: 100%;
+  background: #f7f8f6 !important;
+  color: #141b23 !important;
+}
+.st-btn-night.active {
+  background: #141b23 !important;
+  color: #ffffff !important;
+  border-color: #141b23 !important;
+}
+.st-btn-quake {
+  background: #fff7ed !important;
+  color: #9a3412 !important;
+  border-color: rgba(194, 65, 12, 0.32) !important;
+}
+.st-btn-quake:hover:not(:disabled) {
+  background: #ffedd5 !important;
+  border-color: rgba(194, 65, 12, 0.5) !important;
+}
+.st-btn-quote {
+  background: #f0f9f7 !important;
+  color: #0e5a53 !important;
+  border-color: rgba(14, 90, 83, 0.34) !important;
+}
+.st-btn-quote:hover:not(:disabled) {
+  background: #e1f3ef !important;
+}
+
+.st-two-col {
   display: grid;
-  grid-template-columns: repeat(3, 1fr);
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+}
+.st-quake-row {
+  display: grid;
+  grid-template-columns: 1.35fr 1fr;
+  gap: 8px;
+}
+
+/* 3D Viewport Marker & Layer Controls */
+.st-marker-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+  padding-top: 2px;
+}
+.st-marker-bar > span {
+  font-size: 12px;
+  font-weight: 600;
+  color: #374151;
+}
+.st-marker-btns {
+  display: inline-flex;
   gap: 6px;
 }
-.st-kpi {
-  background: #ffffff;
-  border: 1px solid rgba(24, 24, 27, 0.09);
-  border-radius: 10px;
-  padding: 7px 6px;
-  text-align: center;
+.st-mini-pill {
+  height: 30px !important;
+  padding: 0 10px !important;
+  border-radius: 999px !important;
+  border: 1px solid rgba(17, 22, 29, 0.14) !important;
+  background: #faf9f6 !important;
+  color: #374151 !important;
+  font-size: 11.5px !important;
+  font-weight: 600 !important;
+  cursor: pointer;
+  white-space: nowrap !important;
 }
-.st-kpi small { display: block; color: #71717a; font-size: 10px; margin-bottom: 2px; }
-.st-kpi b { font-size: 12.5px; color: #18181b; }
-.st-kpi.ok { border-color: #6ee7b7; background: #f0fdf4; }
-.st-kpi.ok b { color: #047857; }
-.st-kpi.danger { border-color: #fca5a5; background: #fef2f2; }
-.st-kpi.danger b { color: #b91c1c; }
+.st-mini-pill.active {
+  background: #141b23 !important;
+  color: #ffffff !important;
+  border-color: #141b23 !important;
+}
+
 .st-layers {
-  display: flex;
-  gap: 8px;
-  flex-wrap: wrap;
-  padding: 6px 9px;
-  background: #ffffff;
-  border: 1px solid rgba(24, 24, 27, 0.08);
-  border-radius: 9px;
-  font-size: 11px;
-  color: #3f3f46;
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 6px;
 }
-.st-layers label { display: inline-flex; align-items: center; gap: 4px; cursor: pointer; margin: 0; }
-.st-radar-tip {
-  font-size: 10.5px;
-  color: #0f766e;
-  background: #f0fdfa;
-  border: 1px dashed #5eead4;
+.st-layers label {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+  height: 30px;
+  padding: 0 6px;
   border-radius: 8px;
-  padding: 5px 8px;
+  background: #f7f7f4;
+  border: 1px solid rgba(17, 22, 29, 0.08);
+  font-size: 11.5px;
+  color: #374151;
+  cursor: pointer;
+  white-space: nowrap;
 }
-.st-night-status {
-  font-size: 11px;
-  padding: 6px 9px;
-  border-radius: 9px;
-  background: #fffbeb;
-  border: 1px solid #fcd34d;
-  color: #92400e;
-  font-weight: 600;
+.st-layers input[type="checkbox"] {
+  margin: 0;
+  accent-color: #0e5a53;
 }
-.st-night-status.blind {
-  background: #fef2f2;
-  border-color: #fca5a5;
-  color: #b91c1c;
-}
-.st-night-status[hidden] { display: none !important; }
+
+/* Seismic Intensity Segmented Row */
 .st-intensity-row {
   display: grid;
   grid-template-columns: repeat(3, 1fr);
-  gap: 4px;
+  gap: 5px;
   padding: 3px;
-  border-radius: 9px;
-  background: #f4f4f0;
-  border: 1px solid rgba(24, 24, 27, 0.08);
+  border-radius: 10px;
+  background: #f3f3ef;
+  border: 1px solid rgba(17, 22, 29, 0.08);
 }
 .st-int-btn {
-  border: none !important;
+  border: 0 !important;
   border-radius: 7px !important;
-  height: 26px !important;
-  padding: 0 5px !important;
-  font-size: 10.5px !important;
+  height: 30px !important;
+  padding: 0 6px !important;
+  font-size: 12px !important;
   font-weight: 600 !important;
-  color: #52525b !important;
+  color: #525c68 !important;
   background: transparent !important;
   cursor: pointer;
 }
 .st-int-btn.active {
-  background: #ea580c !important;
-  color: #ffffff !important;
+  background: #ffffff !important;
+  color: #141b23 !important;
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.1);
 }
+
+.st-night-status {
+  padding: 8px 10px;
+  border-radius: 9px;
+  font-size: 12px;
+  background: #f0fdf4;
+  border: 1px solid #bbf7d0;
+  color: #166534;
+}
+.st-night-status.blind {
+  background: #fef2f2;
+  border-color: #fecaca;
+  color: #991b1b;
+}
+.st-night-status[hidden] { display: none !important; }
+
 .st-seismo-box {
-  background: #18181b;
-  color: #fafafa;
+  background: #141b23;
+  color: #f8fafc;
   border-radius: 10px;
-  padding: 8px 9px;
+  padding: 10px;
 }
 .st-seismo-box[hidden] { display: none !important; }
-.st-seismo-svg {
-  width: 100%;
-  height: 42px;
-  display: block;
-  margin: 4px 0;
-}
-.st-quake-verdict {
-  margin-top: 6px;
-  padding: 5px 8px;
-  border-radius: 7px;
-  font-size: 11px;
-  font-weight: 650;
-  line-height: 1.38;
-}
+.st-seismo-svg { width: 100%; height: 42px; display: block; margin: 4px 0; }
+.st-quake-verdict { margin-top: 6px; padding: 6px 8px; border-radius: 7px; font-size: 12px; font-weight: 600; }
 .st-quake-verdict[hidden] { display: none !important; }
-.st-quake-verdict.danger {
-  background: rgba(220, 38, 38, 0.24);
-  border: 1px solid rgba(248, 113, 113, 0.65);
-  color: #fecaca;
+.st-quake-verdict.danger { background: rgba(220, 38, 38, 0.24); border: 1px solid rgba(248, 113, 113, 0.65); color: #fecaca; }
+.st-quake-verdict.safe { background: rgba(16, 185, 129, 0.2); border: 1px solid rgba(52, 211, 153, 0.62); color: #a7f3d0; }
+.st-progress { height: 5px; background: rgba(255, 255, 255, 0.16); border-radius: 999px; overflow: hidden; margin-top: 4px; }
+.st-progress > i { display: block; height: 100%; width: 0%; background: linear-gradient(90deg, #f59e0b, #ef4444); transition: width 0.08s linear; }
+
+/* Issue List, Delta Card & Quote Panel */
+.st-list { display: flex; flex-direction: column; gap: 6px; max-height: 210px; overflow-y: auto; }
+.st-issue {
+  background: #fef3f2;
+  border-left: 3px solid #dc2626;
+  border-radius: 8px;
+  padding: 8px 10px;
+  font-size: 12px;
+  color: #7f1d1d;
 }
-.st-quake-verdict.safe {
-  background: rgba(16, 185, 129, 0.2);
-  border: 1px solid rgba(52, 211, 153, 0.62);
-  color: #a7f3d0;
+.st-issue.warn { background: #fffbeb; border-left-color: #d97706; color: #78350f; }
+.st-issue.ok { background: #f0fdf4; border-left-color: #10b981; color: #14532d; }
+.st-issue-head { display: flex; justify-content: space-between; align-items: center; gap: 6px; margin-bottom: 3px; }
+.st-issue-head b { font-size: 12.5px; color: inherit; }
+.st-issue-std { font-size: 10.5px; padding: 1px 6px; border-radius: 999px; background: rgba(17, 22, 29, 0.06); color: #374151; white-space: nowrap; }
+.st-issue-body { font-size: 12px; line-height: 1.48; opacity: 0.92; }
+
+.st-delta-card {
+  background: #eef8f5;
+  border: 1px solid rgba(14, 90, 83, 0.28);
+  border-radius: 11px;
+  padding: 10px 12px;
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
 }
-.st-actions { display: flex; flex-direction: column; gap: 6px; }
-.st-btn {
-  border-radius: 9px !important;
-  height: 33px !important;
-  padding: 0 10px !important;
-  font-size: 11.5px !important;
-  font-weight: 600 !important;
-  cursor: pointer;
-  display: inline-flex !important;
+.st-delta-card[hidden] { display: none !important; }
+.st-delta-title { display: inline-flex; align-items: center; gap: 5px; font-size: 13px; font-weight: 700; color: #0e5a53; }
+.st-delta-grid { display: flex; flex-direction: column; gap: 4px; }
+.st-delta-row { display: flex; justify-content: space-between; font-size: 12px; color: #1f2937; }
+.st-delta-row strong { color: #0e5a53; }
+
+.st-quote-row {
+  display: grid;
+  grid-template-columns: 118px minmax(0, 1fr);
+  gap: 8px;
   align-items: center;
-  justify-content: center;
-  gap: 5px;
-  border: 1px solid rgba(24, 24, 27, 0.1) !important;
-  background: #ffffff !important;
-  color: #18181b !important;
 }
-.st-btn:hover { background: #f4f4f0 !important; }
-.st-btn-scan { background: #18181b !important; color: #ffffff !important; border-color: #18181b !important; }
-.st-btn-scan:hover { background: #27272a !important; }
-.st-btn-gravity { background: #fff7ed !important; color: #c2410c !important; border-color: #fdba74 !important; }
-.st-btn-quake { background: #dc2626 !important; color: #ffffff !important; border-color: #dc2626 !important; }
-.st-btn-quake:hover { background: #b91c1c !important; }
-.st-btn-night { background: #fef3c7 !important; color: #92400e !important; border-color: #fcd34d !important; }
-.st-btn-night.active { background: #d97706 !important; color: #ffffff !important; border-color: #d97706 !important; }
-.st-btn-anchor { background: #eff6ff !important; color: #1d4ed8 !important; border-color: #93c5fd !important; }
-.st-btn-agent { background: #0f766e !important; color: #ffffff !important; border-color: #0f766e !important; }
-.st-btn-agent:hover { background: #115e59 !important; }
-.st-btn-quote { background: #f0fdfa !important; color: #0f766e !important; border-color: #5eead4 !important; }
-.st-quote-row { display: grid; grid-template-columns: 108px 1fr; gap: 6px; align-items: center; }
 .st-budget-select {
   background: #ffffff !important;
-  color: #18181b !important;
-  border: 1px solid rgba(24, 24, 27, 0.14) !important;
-  border-radius: 9px !important;
-  height: 33px !important;
-  padding: 0 7px !important;
-  font-size: 11px !important;
+  color: #141b23 !important;
+  border: 1px solid rgba(17, 22, 29, 0.14) !important;
+  border-radius: 10px !important;
+  height: 38px !important;
+  padding: 0 8px !important;
+  font-size: 12px !important;
 }
 .st-quote-panel {
   background: #ffffff;
-  border: 1px solid rgba(15, 118, 110, 0.3);
+  border: 1px solid rgba(14, 90, 83, 0.28);
   border-radius: 11px;
-  padding: 9px 10px;
+  padding: 11px 12px;
 }
 .st-quote-panel[hidden] { display: none !important; }
-.st-quote-head {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  gap: 6px;
-  margin-bottom: 5px;
+.st-quote-head { display: flex; justify-content: space-between; align-items: center; gap: 6px; margin-bottom: 6px; }
+.st-quote-badge { display: inline-flex; align-items: center; gap: 4px; font-size: 11px; font-weight: 600; padding: 2px 8px; border-radius: 999px; background: #dcfce7; color: #166534; }
+.st-quote-badge.local { background: #fef3c7; color: #92400e; }
+.st-quote-total { font-size: 14px; font-weight: 700; color: #0e5a53; }
+.st-quote-summary { font-size: 12px; color: #525c68; margin-bottom: 8px; line-height: 1.5; }
+.st-quote-items { display: flex; flex-direction: column; gap: 6px; max-height: 210px; overflow-y: auto; }
+.st-quote-item { background: #f8f8f6; border: 1px solid rgba(17, 22, 29, 0.08); border-radius: 8px; padding: 8px 9px; font-size: 12px; }
+.st-quote-item-top { display: flex; justify-content: space-between; gap: 6px; font-weight: 650; color: #141b23; }
+.st-quote-item-meta { font-size: 11px; color: #64707d; margin-top: 3px; }
+.st-quote-item-purpose { font-size: 11.5px; color: #0e5a53; margin-top: 3px; }
+.st-quote-stds { margin-top: 8px; padding-top: 7px; border-top: 1px dashed rgba(17, 22, 29, 0.12); font-size: 11px; color: #525c68; line-height: 1.45; }
+.st-quote-actions { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-top: 9px; }
+
+.st-citations {
+  background: #faf9f6;
+  border: 1px solid rgba(17, 22, 29, 0.08);
+  border-radius: 11px;
+  padding: 8px 12px;
 }
-.st-quote-badge {
-  display: inline-flex;
-  align-items: center;
-  gap: 4px;
-  font-size: 10px;
+.st-citations > summary {
+  cursor: pointer;
+  font-size: 12px;
   font-weight: 600;
-  padding: 2px 7px;
-  border-radius: 999px;
-  background: #dcfce7;
-  color: #166534;
-}
-.st-quote-badge.local {
-  background: #fef3c7;
-  color: #92400e;
-}
-.st-quote-total { font-size: 12.5px; font-weight: 700; color: #0f766e; }
-.st-quote-summary { font-size: 11px; color: #52525b; margin-bottom: 6px; }
-.st-quote-items { display: flex; flex-direction: column; gap: 5px; max-height: 190px; overflow-y: auto; }
-.st-quote-item {
-  background: #f8f8f6;
-  border: 1px solid rgba(24, 24, 27, 0.08);
-  border-radius: 8px;
-  padding: 6px 8px;
-  font-size: 11px;
-}
-.st-quote-item-top { display: flex; justify-content: space-between; gap: 6px; font-weight: 650; color: #18181b; }
-.st-quote-item-meta { font-size: 10px; color: #71717a; margin-top: 2px; }
-.st-quote-item-purpose { font-size: 10px; color: #0f766e; margin-top: 2px; }
-.st-quote-actions { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; margin-top: 7px; }
-.st-progress {
-  height: 5px;
-  background: rgba(255, 255, 255, 0.16);
-  border-radius: 999px;
-  overflow: hidden;
-  margin-top: 4px;
-}
-.st-progress > i {
-  display: block;
-  height: 100%;
-  width: 0%;
-  background: linear-gradient(90deg, #f59e0b, #ef4444);
-  transition: width 0.08s linear;
-}
-.st-list { display: flex; flex-direction: column; gap: 5px; max-height: 185px; overflow-y: auto; }
-.st-issue {
-  background: #fef2f2;
-  border-left: 3px solid #ef4444;
-  border-radius: 7px;
-  padding: 6px 8px;
-  font-size: 11px;
-  color: #7f1d1d;
-}
-.st-issue-head {
+  color: #374151;
   display: flex;
-  justify-content: space-between;
   align-items: center;
   gap: 6px;
-  margin-bottom: 2px;
-}
-.st-issue-head b { font-size: 11px; color: #991b1b; }
-.st-issue-std {
-  font-size: 9.5px;
-  padding: 1px 6px;
-  border-radius: 999px;
-  background: rgba(24, 24, 27, 0.07);
-  color: #3f3f46;
+  min-height: 28px;
   white-space: nowrap;
 }
-.st-issue-body { font-size: 10.5px; color: #991b1b; line-height: 1.38; }
-.st-issue.warn {
-  background: #fffbeb;
-  border-left-color: #f59e0b;
-}
-.st-issue.warn .st-issue-head b,
-.st-issue.warn .st-issue-body { color: #92400e; }
-.st-issue.ok {
-  background: #f0fdf4;
-  border-left-color: #10b981;
-}
-.st-issue.ok .st-issue-head b,
-.st-issue.ok .st-issue-body { color: #065f46; }
-.st-citations {
-  background: #ffffff;
-  border: 1px solid rgba(24, 24, 27, 0.08);
-  border-radius: 10px;
-  padding: 8px 10px;
-  font-size: 10.5px;
-  color: #52525b;
-}
-.st-citations summary {
-  cursor: pointer;
-  color: #18181b;
-  font-weight: 650;
-  display: inline-flex;
-  align-items: center;
+.st-citations ul {
+  margin: 8px 0 2px;
+  padding-left: 16px;
+  font-size: 11.5px;
+  color: #525c68;
+  line-height: 1.55;
+  display: flex;
+  flex-direction: column;
   gap: 5px;
 }
-.st-citations ul { margin: 6px 0 0 15px; padding: 0; }
-.st-citations li { margin-bottom: 5px; line-height: 1.4; }
-.st-cloud-strip {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 4px;
-}
-.st-cloud-chip {
-  font-size: 9.5px;
-  font-weight: 600;
-  padding: 2px 7px;
-  border-radius: 999px;
-  background: #f4f4f0;
-  border: 1px solid rgba(24, 24, 27, 0.09);
-  color: #52525b;
-}
+
+.st-hero-head, .st-hero-title { flex-wrap: nowrap !important; gap: 6px !important; }
+.st-hero-title strong, .st-hero-head strong { white-space: nowrap !important; font-size: 13.5px !important; }
+#st-kb-chip, .st-kb-chip { white-space: nowrap !important; font-size: 10.5px !important; padding: 2px 7px !important; flex-shrink: 0 !important; }
 `;
 
 interface BaselineMetrics {
@@ -528,77 +607,92 @@ export function initSafetyTwinPlugin(host: SafetyTwinHostBridge) {
   const rootEl = document.createElement("div");
   rootEl.className = "st-studio-root";
   rootEl.innerHTML = `
-    <div class="st-studio-hero">
-      <strong>${svgIcon("shield", 14)}物理刚体与鸿蒙康养数字孪生</strong>
-      <div class="st-badge-row">
-        <span class="st-badge rapier">Rapier3D WASM 刚体物理</span>
-        <span class="st-badge">AgentArts 国标知识库 · 鸿蒙 60GHz</span>
+    <div class="st-intro-card">
+      <div class="st-intro-head">
+        <strong>${svgIcon("shield", 15)}居家安全与鸿蒙看护体检</strong>
+        <span class="st-tech-pill" id="st-kb-chip">国标 + 鸿蒙 60GHz</span>
       </div>
-      <div class="st-cloud-trace" id="st-cloud-trace">
-        <span class="st-cloud-pill live">AgentArts Runtime v7</span>
-        <span class="st-cloud-pill" id="st-trace-kb">41 切片国标知识库</span>
-        <span class="st-cloud-pill" id="st-trace-a2a">A2A 采买待联动</span>
-        <span class="st-cloud-pill">工作区隔离记忆</span>
+      <p class="st-desc">自动检查老人轮椅通行宽度、高柜地震倾倒风险与华为鸿蒙防跌倒雷达盲区，支持一键优化布局并生成改造清单。</p>
+    </div>
+
+    <div class="st-step-card">
+      <div class="st-step-head">
+        <span class="st-step-num">1</span>
+        <strong>选择体验样板或体检当前空间</strong>
+      </div>
+      <div class="st-presets">
+        <button type="button" class="st-preset-btn" data-preset="elderly-care-hazard">
+          <span class="st-preset-tag">样板一</span>
+          <b>适老隐患房</b>
+          <small>轮椅受阻 + 看护盲区</small>
+        </button>
+        <button type="button" class="st-preset-btn" data-preset="seismic-bedroom-hazard">
+          <span class="st-preset-tag">样板二</span>
+          <b>地震测试房</b>
+          <small>高柜倾倒对比墙锚</small>
+        </button>
+        <button type="button" class="st-preset-btn" data-preset="elderly-master-suite">
+          <span class="st-preset-tag">样板三</span>
+          <b>康养标准房</b>
+          <small>无障碍达标范本</small>
+        </button>
+      </div>
+
+      <div class="st-kpis">
+        <div class="st-kpi" id="st-kpi-wheel"><small>轮椅通行</small><b>待检测</b></div>
+        <div class="st-kpi" id="st-kpi-seismic"><small>高柜防倒</small><b>待检测</b></div>
+        <div class="st-kpi" id="st-kpi-radar"><small>雷达覆盖</small><b>待检测</b></div>
+      </div>
+
+      <button type="button" class="st-btn st-btn-scan" id="st-run-audit">${svgIcon("shield", 14)}重新体检全屋安全</button>
+
+      <div class="st-marker-bar">
+        <span>3D 视口标注</span>
+        <div class="st-marker-btns">
+          <button type="button" class="st-mini-pill" id="st-badge-all" aria-pressed="false">显示全部标注</button>
+          <button type="button" class="st-mini-pill" id="st-badge-hide" aria-pressed="false">隐藏浮标</button>
+        </div>
+      </div>
+
+      <div class="st-layers">
+        <label><input type="checkbox" data-layer="radar" checked> 雷达范围</label>
+        <label><input type="checkbox" data-layer="wheelchair" checked> 轮椅回转</label>
+        <label><input type="checkbox" data-layer="seismic" checked> 倾覆区域</label>
+      </div>
+      <p class="st-radar-tip">小贴士：在 3D 天花板直接拖动白色雷达传感器，可实时重算地面看护盲区。</p>
+
+      <div id="st-issue-list" class="st-list">
+        <div class="st-issue ok">
+          <div class="st-issue-head"><b>等待运行全屋安全体检</b><span class="st-issue-std">国标合规</span></div>
+          <div class="st-issue-body">点击上方样板房快速体验，或点击「重新体检全屋安全」扫描当前户型的通行、防震与看护盲区。</div>
+        </div>
       </div>
     </div>
 
-    <div class="st-act-label">三幕标准数字孪生样板（点选即刻载入）</div>
-    <div class="st-presets">
-      <button type="button" class="st-preset-btn" data-preset="elderly-care-hazard">
-        <span class="st-preset-tag">第一幕 · 痛点</span>
-        <b>适老隐患房</b>
-        <small>轮椅受阻 + 雷达盲区</small>
-      </button>
-      <button type="button" class="st-preset-btn" data-preset="seismic-bedroom-hazard">
-        <span class="st-preset-tag">第二幕 · 压测</span>
-        <b>地震推演房</b>
-        <small>高柜砸床/堵门 vs 墙锚</small>
-      </button>
-      <button type="button" class="st-preset-btn" data-preset="elderly-master-suite">
-        <span class="st-preset-tag">第三幕 · 范本</span>
-        <b>鸿蒙康养套间</b>
-        <small>62.7㎡ 4雷达98%</small>
-      </button>
-    </div>
-
-    <div id="st-delta-card" class="st-delta-card" hidden>
-      <div class="st-delta-title">${svgIcon("check", 13)}改造前后量化跃迁</div>
-      <div id="st-delta-grid" class="st-delta-grid"></div>
-      <button type="button" class="st-btn st-btn-quote" id="st-delta-to-quote" style="margin-top:6px;width:100%;">${svgIcon("receipt", 12)}同步生成改造后华为云 A2A 采购清单</button>
-      <button type="button" class="st-btn" id="st-open-moodboard" style="margin-top:5px;width:100%;">${svgIcon("palette", 12)}一键生成可编辑物料色卡与方案书</button>
-    </div>
-
-    <div class="st-kpis">
-      <div class="st-kpi" id="st-kpi-wheel"><small>无障碍轮椅圆</small><b>待检测</b></div>
-      <div class="st-kpi" id="st-kpi-seismic"><small>抗震防倾覆</small><b>待检测</b></div>
-      <div class="st-kpi" id="st-kpi-radar"><small>鸿蒙毫米波覆盖</small><b>待检测</b></div>
-    </div>
-
-    <div class="st-layers">
-      <label><input type="checkbox" data-layer="radar" checked> 60GHz 雷达热力场</label>
-      <label><input type="checkbox" data-layer="wheelchair" checked> 1.5m 轮椅圆</label>
-      <label><input type="checkbox" data-layer="seismic" checked> 倾覆与 L 型墙锚</label>
-    </div>
-    <div class="st-radar-tip">提示：在 3D 顶棚直接拖动白色「鸿蒙毫米波传感器」，地面盲区热力图将 60FPS 实时重算！</div>
-
-    <div class="st-actions">
-      <button type="button" class="st-btn st-btn-scan" id="st-run-audit">${svgIcon("shield", 13)}运行全屋安全体检与鸿蒙雷达仿真</button>
-      <button type="button" class="st-btn st-btn-gravity" id="st-gravity-drop">${svgIcon("cube", 13)}Rapier3D 物理重力落位（消除悬空/穿模）</button>
-      <button type="button" class="st-btn st-btn-night" id="st-night-linkage">${svgIcon("moon", 13)}<span id="st-night-btn-text">鸿蒙夜间起夜 2700K 柔光联动预览</span></button>
+    <div class="st-step-card">
+      <div class="st-step-head">
+        <span class="st-step-num">2</span>
+        <strong>物理碰撞与夜间看护模拟</strong>
+      </div>
+      <p class="st-explain">在真 3D 环境中直观测试家具重力贴合度、老人夜间下床柔光感应与抗震稳定性：</p>
+      <div class="st-two-col">
+        <button type="button" class="st-btn st-btn-gravity" id="st-gravity-drop">${svgIcon("cube", 13)}家具重力落位</button>
+        <button type="button" class="st-btn st-btn-night" id="st-night-linkage">${svgIcon("moon", 13)}<span id="st-night-btn-text">夜间起夜柔光</span></button>
+      </div>
       <div id="st-night-status" class="st-night-status" hidden></div>
 
       <div class="st-intensity-row" role="group" aria-label="地震设防烈度">
-        <button type="button" class="st-int-btn" data-intensity="6">6度 · 0.18g</button>
-        <button type="button" class="st-int-btn active" data-intensity="7">7度 · 0.34g</button>
-        <button type="button" class="st-int-btn" data-intensity="8">8度 · 0.48g</button>
+        <button type="button" class="st-int-btn" data-intensity="6">6度 轻微</button>
+        <button type="button" class="st-int-btn active" data-intensity="7">7度 标准</button>
+        <button type="button" class="st-int-btn" data-intensity="8">8度 强震</button>
       </div>
-      <div style="display:grid;grid-template-columns:1.48fr 1fr;gap:6px;">
-        <button type="button" class="st-btn st-btn-quake" id="st-run-quake">${svgIcon("bolt", 13)}<span id="st-quake-btn-text">8秒 7度刚体地震推演</span></button>
+      <div class="st-quake-row">
+        <button type="button" class="st-btn st-btn-quake" id="st-run-quake">${svgIcon("bolt", 13)}<span id="st-quake-btn-text">模拟 7度地震</span></button>
         <button type="button" class="st-btn" id="st-reset-quake">无损复位</button>
       </div>
       <div id="st-quake-hud" class="st-seismo-box" hidden>
-        <div style="display:flex;justify-content:space-between;font-size:10.5px;color:#fcd34d;">
-          <span id="st-quake-label">Rapier3D 刚体推演中…</span>
+        <div style="display:flex;justify-content:space-between;font-size:11.5px;color:#fcd34d;">
+          <span id="st-quake-label">物理引擎推演中…</span>
           <span id="st-quake-time">0.0 / 8.0s</span>
         </div>
         <svg id="st-seismo-svg" class="st-seismo-svg" viewBox="0 0 280 42" preserveAspectRatio="none">
@@ -608,9 +702,25 @@ export function initSafetyTwinPlugin(host: SafetyTwinHostBridge) {
         <div class="st-progress"><i id="st-quake-bar"></i></div>
         <div id="st-quake-verdict" class="st-quake-verdict" hidden></div>
       </div>
+    </div>
 
-      <button type="button" class="st-btn st-btn-anchor" id="st-anchor-all">${svgIcon("lock", 13)}一键全屋高柜加装 L 型防震墙锚</button>
-      <button type="button" class="st-btn st-btn-agent" id="st-ask-agent">${svgIcon("cpu", 13)}一键 0.01mm 安全合规自动整改</button>
+    <div class="st-step-card">
+      <div class="st-step-head">
+        <span class="st-step-num">3</span>
+        <strong>一键整改与改造硬件报价</strong>
+      </div>
+      <p class="st-note">自动微调阻挡通道的家具、补齐防倒墙锚，并调用华为云采购子智能体生成预算内改造清单：</p>
+      <div class="st-actions">
+        <button type="button" class="st-btn st-btn-agent" id="st-ask-agent">${svgIcon("cpu", 14)}一键自动优化安全布局</button>
+        <button type="button" class="st-btn st-btn-anchor" id="st-anchor-all">${svgIcon("lock", 13)}为高柜加装防倾倒墙锚</button>
+      </div>
+
+      <div id="st-delta-card" class="st-delta-card" hidden>
+        <div class="st-delta-title">${svgIcon("check", 13)}安全整改前后对比</div>
+        <div id="st-delta-grid" class="st-delta-grid"></div>
+        <button type="button" class="st-btn st-btn-quote" id="st-delta-to-quote" style="width:100%;">${svgIcon("receipt", 13)}同步生成改造硬件报价单</button>
+        <button type="button" class="st-btn" id="st-open-moodboard" style="width:100%;">${svgIcon("palette", 13)}打开材质色卡与改造方案书</button>
+      </div>
 
       <div class="st-quote-row">
         <select id="st-budget-select" class="st-budget-select" title="改造采购预算上限">
@@ -618,34 +728,19 @@ export function initSafetyTwinPlugin(host: SafetyTwinHostBridge) {
           <option value="5000" selected>预算 ≤ ¥5,000</option>
           <option value="10000">预算 ≤ ¥10,000</option>
         </select>
-        <button type="button" class="st-btn st-btn-quote" id="st-gen-quote">${svgIcon("receipt", 13)}生成华为云改造报价 (A2A)</button>
+        <button type="button" class="st-btn st-btn-quote" id="st-gen-quote">${svgIcon("receipt", 13)}生成改造报价 (A2A)</button>
       </div>
+      <div id="st-quote-panel" class="st-quote-panel" hidden></div>
     </div>
 
-    <div id="st-issue-list" class="st-list">
-      <div class="st-issue ok">
-        <div class="st-issue-head"><b>Rapier3D 与鸿蒙孪生引擎就绪</b><span class="st-issue-std">0.01mm 门禁</span></div>
-        <div class="st-issue-body">可点选三幕样板间，或对当前空间运行安全体检、重力落位、起夜柔光联动与双向地震推演。</div>
-      </div>
-    </div>
-    <div id="st-quote-panel" class="st-quote-panel" hidden></div>
-
-    <details class="st-citations" id="st-citations-box" open>
-      <summary id="st-citations-summary">${svgIcon("file", 12)}国标与鸿蒙规范条文溯源（AgentArts 41切片同源库）</summary>
+    <details class="st-citations" id="st-citations-box">
+      <summary id="st-citations-summary">${svgIcon("file", 13)}查看参考国家标准与鸿蒙技术规范</summary>
       <ul id="st-citations-list">
-        <li><b>[KB-ACC-001]</b> GB 50763-2012《无障碍设计规范》：轮椅回转直径 ≥ 1500mm，户内通道净宽 ≥ 850mm</li>
-        <li><b>[KB-SEI-001]</b> GB 50011-2010《建筑抗震设计规范》§13.2：高深比 ≥ 2.2 高柜须入墙机械锚固</li>
-        <li><b>[KB-HMS-001]</b> 华为鸿蒙智家 60GHz 毫米波防跌倒雷达：地面 0.35m 监测面无遮挡覆盖 ≥ 85%</li>
+        <li><b>[KB-ACC-001]</b> GB 50763-2012《无障碍设计规范》：轮椅回转直径 ≥ 1500mm，通道净宽 ≥ 850mm</li>
+        <li><b>[KB-SEI-001]</b> GB 50011-2010《建筑抗震设计规范》：高深比 ≥ 2.0 高大柜体须入墙机械固定</li>
+        <li><b>[KB-HMS-001]</b> 华为鸿蒙智家 60GHz 毫米波防跌倒雷达：地面监测无遮挡覆盖率 ≥ 85%</li>
       </ul>
-    </details>
-
-    <div class="st-cloud-strip">
-      <span class="st-cloud-chip">Rapier3D WASM</span>
-      <span class="st-cloud-chip">贵阳专线 MCP</span>
-      <span class="st-cloud-chip" id="st-kb-chip">AgentArts 知识库 · 41切片镜像</span>
-      <span class="st-cloud-chip">A2A 采购子智能体</span>
-    </div>
-  `;
+    </details>  `;
   twinHost.replaceChildren(rootEl);
 
   const escHtml = (s: any) =>
@@ -676,12 +771,13 @@ export function initSafetyTwinPlugin(host: SafetyTwinHostBridge) {
         host.setViewMode("3d");
         void runAudit().catch(() => {});
       } else if (!activeTwin) {
+        auditSeq++;
         drill.reset();
         overlay.hide();
         rootEl.querySelector<HTMLElement>("#st-night-status")!.hidden = true;
         rootEl.querySelector("#st-night-linkage")?.classList.remove("active");
         const nLblTab = rootEl.querySelector("#st-night-btn-text");
-        if (nLblTab) nLblTab.textContent = "鸿蒙夜间起夜 2700K 柔光联动预览";
+        if (nLblTab) nLblTab.textContent = "夜间起夜柔光";
       }
     });
   });
@@ -740,20 +836,19 @@ export function initSafetyTwinPlugin(host: SafetyTwinHostBridge) {
     const chipEl = rootEl.querySelector("#st-kb-chip");
     if (firstSource === "agentarts-kb-live" || firstMode === "cloud-http-live") {
       if (summaryEl)
-        summaryEl.innerHTML = `${svgIcon("file", 12)}华为云 AgentArts 知识库实时召回条文（41切片）`;
-      if (chipEl) chipEl.textContent = "AgentArts 知识库 · 云端实时";
+        summaryEl.innerHTML = `${svgIcon("file", 13)}参考国标与鸿蒙规范（云端实时）`;
+      if (chipEl) chipEl.textContent = "云端实时规范库";
     } else if (
       firstSource === "agentarts-kb-synced-mirror" ||
       firstMode === "synced-corpus-mirror"
     ) {
       if (summaryEl)
-        summaryEl.innerHTML = `${svgIcon("file", 12)}国标与鸿蒙规范条文溯源（AgentArts 41切片同源镜像${kbIdShort ? ` · KB:${kbIdShort}` : ""}）`;
-      if (chipEl)
-        chipEl.textContent = `AgentArts 知识库 · 41切片镜像${kbIdShort ? ` (${kbIdShort})` : ""}`;
+        summaryEl.innerHTML = `${svgIcon("file", 13)}参考国标与鸿蒙规范（41切片库）`;
+      if (chipEl) chipEl.textContent = "国标 + 鸿蒙 60GHz";
     } else {
       if (summaryEl)
-        summaryEl.innerHTML = `${svgIcon("file", 12)}国标与鸿蒙规范条文溯源（内置规范引擎）`;
-      if (chipEl) chipEl.textContent = "内置国标与鸿蒙规范库";
+        summaryEl.innerHTML = `${svgIcon("file", 13)}查看参考国家标准与鸿蒙技术规范`;
+      if (chipEl) chipEl.textContent = "国标 + 鸿蒙 60GHz";
     }
     for (const c of citations) {
       const li = document.createElement("li");
@@ -784,10 +879,10 @@ export function initSafetyTwinPlugin(host: SafetyTwinHostBridge) {
     );
     if (minWheel) {
       kpiWheel.className = `st-kpi ${minWheel.passed ? "ok" : "danger"}`;
-      kpiWheel.querySelector("b")!.textContent = `Ø${minWheel.maxDiameterMm}mm`;
+      (kpiWheel.querySelector("b, strong") || kpiWheel).textContent = `Ø${minWheel.maxDiameterMm}mm`;
     } else {
       kpiWheel.className = "st-kpi ok";
-      kpiWheel.querySelector("b")!.textContent = "达标";
+      (kpiWheel.querySelector("b, strong") || kpiWheel).textContent = "达标";
     }
 
     const kpiSeismic = rootEl.querySelector("#st-kpi-seismic")!;
@@ -800,10 +895,10 @@ export function initSafetyTwinPlugin(host: SafetyTwinHostBridge) {
     const anchoredCount = (sa.toppleZones || []).filter((z: any) => z.anchored).length;
     if (unanchoredCrit.length > 0) {
       kpiSeismic.className = "st-kpi danger";
-      kpiSeismic.querySelector("b")!.textContent = `${unanchoredCrit.length} 处高危`;
+      (kpiSeismic.querySelector("b, strong") || kpiSeismic).textContent = `${unanchoredCrit.length} 处高危`;
     } else {
       kpiSeismic.className = "st-kpi ok";
-      kpiSeismic.querySelector("b")!.textContent =
+      (kpiSeismic.querySelector("b, strong") || kpiSeismic).textContent =
         anchoredCount > 0 ? `${anchoredCount}柜已锚固` : "全屋稳固";
     }
 
@@ -811,7 +906,7 @@ export function initSafetyTwinPlugin(host: SafetyTwinHostBridge) {
     const covNum = Number(((sa.radar?.coverageRatio ?? 1) * 100).toFixed(1));
     const radarOk = (sa.radar?.coverageRatio ?? 1) >= 0.85;
     kpiRadar.className = `st-kpi ${radarOk ? "ok" : "danger"}`;
-    kpiRadar.querySelector("b")!.textContent = `${covNum.toFixed(1)}%`;
+    (kpiRadar.querySelector("b, strong") || kpiRadar).textContent = `${covNum.toFixed(1)}%`;
 
     updateDeltaCard(
       res.projectId || host.getProject()?.id || "",
@@ -954,8 +1049,33 @@ export function initSafetyTwinPlugin(host: SafetyTwinHostBridge) {
         b.classList.toggle("active", b === btn),
       );
       const lbl = rootEl.querySelector("#st-quake-btn-text");
-      if (lbl) lbl.textContent = `8秒 ${val}度刚体地震推演`;
+      if (lbl) lbl.textContent = `模拟 ${val}度地震`;
     };
+  });
+
+  const badgeAllBtn = rootEl.querySelector<HTMLButtonElement>("#st-badge-all");
+  const badgeHideBtn = rootEl.querySelector<HTMLButtonElement>("#st-badge-hide");
+  const syncBadgeBtns = () => {
+    const hiddenNow = !overlay.isBadgesVisible();
+    const allNow = !hiddenNow && overlay.getBadgeMode() === "all";
+    if (badgeAllBtn) {
+      badgeAllBtn.classList.toggle("active", allNow);
+      badgeAllBtn.setAttribute("aria-pressed", allNow ? "true" : "false");
+    }
+    if (badgeHideBtn) {
+      badgeHideBtn.classList.toggle("active", hiddenNow);
+      badgeHideBtn.setAttribute("aria-pressed", hiddenNow ? "true" : "false");
+    }
+  };
+  badgeAllBtn?.addEventListener("click", () => {
+    const nextMode = overlay.isBadgesVisible() && overlay.getBadgeMode() === "all" ? "hazards" : "all";
+    overlay.setBadgeMode(nextMode);
+    syncBadgeBtns();
+  });
+  badgeHideBtn?.addEventListener("click", () => {
+    const nextVis = !overlay.isBadgesVisible();
+    overlay.setBadgesVisible(nextVis);
+    syncBadgeBtns();
   });
 
   rootEl
@@ -1043,7 +1163,7 @@ export function initSafetyTwinPlugin(host: SafetyTwinHostBridge) {
       overlay.stopNightRiseSimulation();
       nightBtn.classList.remove("active");
       const nLbl = rootEl.querySelector("#st-night-btn-text");
-      if (nLbl) nLbl.textContent = "鸿蒙夜间起夜 2700K 柔光联动预览";
+      if (nLbl) nLbl.textContent = "夜间起夜柔光";
       nightStatus.hidden = true;
       host.three.setLightingMood("day");
       document.querySelector("#toggle-mood")?.classList.remove("active");
@@ -1059,7 +1179,7 @@ export function initSafetyTwinPlugin(host: SafetyTwinHostBridge) {
     document.querySelector("#toggle-mood")?.classList.add("active");
     nightBtn.classList.add("active");
     const nLblOn = rootEl.querySelector("#st-night-btn-text");
-    if (nLblOn) nLblOn.textContent = "退出夜间 2700K 起夜联动（恢复日光）";
+    if (nLblOn) nLblOn.textContent = "退出起夜柔光";
     overlay.startNightRiseSimulation(
       proj.plan,
       lastAudit?.safetyAudit,
@@ -1348,6 +1468,13 @@ export function initSafetyTwinPlugin(host: SafetyTwinHostBridge) {
             : '<div class="st-quote-item">当前房间暂无待补充硬件采购项。</div>'
         }
       </div>
+      <div class="st-quote-stds">依据规范：${escHtml(
+        Array.isArray(q.citedStandards) && q.citedStandards.length
+          ? q.citedStandards.join(" · ")
+          : Array.isArray(res.citations) && res.citations.length
+            ? res.citations.map((c: any) => c.id || c.code || c.standard || "GB 50763").join(" · ")
+            : "GB 50763 无障碍设计规范 · GB 50011 抗震规范 · 鸿蒙康养规范",
+      )}</div>
       <div class="st-quote-actions">
         <button type="button" class="st-btn" id="st-quote-copy">${svgIcon("file", 12)}复制清单</button>
         <button type="button" class="st-btn" id="st-quote-csv">${svgIcon("receipt", 12)}导出 BOM (.csv)</button>
@@ -1390,7 +1517,7 @@ export function initSafetyTwinPlugin(host: SafetyTwinHostBridge) {
     });
     if (Array.isArray(res.citations) && res.citations.length) {
       renderCitations(res.citations);
-      (rootEl.querySelector("#st-citations-box") as HTMLDetailsElement).open = true;
+      /* keep citations collapsed unless user clicks summary */
     }
   };
 
@@ -1440,9 +1567,9 @@ export function initSafetyTwinPlugin(host: SafetyTwinHostBridge) {
       drill.reset();
       overlay.hide();
       lastAudit = undefined as any;
-      const rk = rootEl.querySelector("#st-kpi-radar strong");
-      const wk = rootEl.querySelector("#st-kpi-wheel strong");
-      const sk = rootEl.querySelector("#st-kpi-seismic strong");
+      const rk = rootEl.querySelector("#st-kpi-radar b, #st-kpi-radar strong");
+      const wk = rootEl.querySelector("#st-kpi-wheel b, #st-kpi-wheel strong");
+      const sk = rootEl.querySelector("#st-kpi-seismic b, #st-kpi-seismic strong");
       if (rk) rk.textContent = "—";
       if (wk) wk.textContent = "—";
       if (sk) sk.textContent = "—";

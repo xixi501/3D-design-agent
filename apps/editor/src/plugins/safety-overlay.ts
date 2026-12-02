@@ -207,6 +207,8 @@ function makeVectorBadge(
   sprite.userData.minWorldHeight = 0.16;
   sprite.userData.maxWorldHeight = 0.44;
   sprite.userData.isSafetyBadge = true;
+  sprite.userData.badgeKind = icon;
+  sprite.userData.badgeText = text;
   sprite.renderOrder = 999;
   return sprite;
 }
@@ -225,6 +227,7 @@ export class SafetyTwinOverlay {
   private nightRaf = 0;
   private placedBadges: Array<{ x: number; y: number; z: number }> = [];
   private badgesVisible = true;
+  private badgeMode: "hazards" | "all" = "hazards";
 
   constructor(
     private scene: THREE.Scene,
@@ -233,6 +236,21 @@ export class SafetyTwinOverlay {
     this.group.name = "actiscape-safety-twin-overlay";
     this.nightGroup.name = "actiscape-harmony-night-linkage";
     this.scene.add(this.group, this.nightGroup);
+  }
+
+  public isBadgesVisible(): boolean {
+    return this.badgesVisible;
+  }
+
+  public getBadgeMode(): "hazards" | "all" {
+    return this.badgeMode;
+  }
+
+  public setBadgeMode(mode: "hazards" | "all") {
+    this.badgeMode = mode;
+    this.badgesVisible = true;
+    if (this.lastData) this.render(this.lastData);
+    else this.onInvalidate?.();
   }
 
   public setBadgesVisible(on: boolean) {
@@ -323,6 +341,8 @@ export class SafetyTwinOverlay {
     this.lastData = undefined;
     this.stopNightRiseSimulation();
     this.clear();
+    this.group.visible = false;
+    this.onInvalidate?.();
   }
 
   public isNightRiseActive(): boolean {
@@ -641,6 +661,7 @@ export class SafetyTwinOverlay {
   }
 
   public render(data: SafetyOverlayData) {
+    this.group.visible = true;
     this.lastData = data;
     this.clear();
 
@@ -811,8 +832,8 @@ export class SafetyTwinOverlay {
       );
       this.group.add(frustumLines);
 
-      // Show concise sensor badge (on multi-sensor suites, show summary on first sensor to avoid clutter)
-      if (idx === 0 || radar.sensors.length <= 2) {
+      // In default "hazards" mode show at most 1 summary badge; in "all" mode show per-sensor if <= 2
+      if (idx === 0 || (this.badgeMode === "all" && radar.sensors.length <= 2)) {
         const badgeText =
           radar.sensors.length > 1 && idx === 0
             ? `鸿蒙 4D 雷达组网 (${radar.sensors.length}颗) · 覆盖 ${(radar.coverageRatio * 100).toFixed(1)}%`
@@ -887,17 +908,19 @@ export class SafetyTwinOverlay {
       );
       this.group.add(cross);
 
-      const label = makeVectorBadge(
-        "wheelchair",
-        c.passed
-          ? `轮椅达标 Ø${c.maxDiameterMm}mm`
-          : `轮椅受阻 Ø${c.maxDiameterMm}mm (<${c.requiredDiameterMm})`,
-        c.passed ? "rgba(6, 78, 59, 0.9)" : "rgba(153, 27, 27, 0.92)",
-        c.passed ? "rgba(52, 211, 153, 0.85)" : "rgba(252, 165, 165, 0.85)",
-        c.passed ? "#34d399" : "#fca5a5",
-      );
-      label.position.set(cx, this.staggerBadgeY(cx, 0.45, cz), cz);
-      this.group.add(label);
+      if (!c.passed || this.badgeMode === "all") {
+        const label = makeVectorBadge(
+          "wheelchair",
+          c.passed
+            ? `轮椅达标 Ø${c.maxDiameterMm}mm`
+            : `轮椅受阻 Ø${c.maxDiameterMm}mm (<${c.requiredDiameterMm})`,
+          c.passed ? "rgba(6, 78, 59, 0.9)" : "rgba(153, 27, 27, 0.92)",
+          c.passed ? "rgba(52, 211, 153, 0.85)" : "rgba(252, 165, 165, 0.85)",
+          c.passed ? "#34d399" : "#fca5a5",
+        );
+        label.position.set(cx, this.staggerBadgeY(cx, 0.45, cz), cz);
+        this.group.add(label);
+      }
     }
   }
 
@@ -963,21 +986,23 @@ export class SafetyTwinOverlay {
       }
       if (z.anchored) {
         this.renderWallAnchorBrackets(z);
-        const mx = ((z.polygon[0].x + z.polygon[1].x) / 2) * 0.001;
-        const mz = ((z.polygon[0].y + z.polygon[1].y) / 2) * 0.001;
-        const anchorBadge = makeVectorBadge(
-          "anchor",
-          `${z.furnitureName.replace(/（.*?）/g, "").trim()} · 已锚固`,
-          "rgba(15, 45, 92, 0.92)",
-          "rgba(96, 165, 250, 0.85)",
-          "#60a5fa",
-        );
-        anchorBadge.position.set(
-          mx,
-          this.staggerBadgeY(mx, z.heightMm * 0.001 + 0.28, mz),
-          mz,
-        );
-        this.group.add(anchorBadge);
+        if (this.badgeMode === "all") {
+          const mx = ((z.polygon[0].x + z.polygon[1].x) / 2) * 0.001;
+          const mz = ((z.polygon[0].y + z.polygon[1].y) / 2) * 0.001;
+          const anchorBadge = makeVectorBadge(
+            "anchor",
+            `${z.furnitureName.replace(/（.*?）/g, "").trim()} · 已锚固`,
+            "rgba(15, 45, 92, 0.92)",
+            "rgba(96, 165, 250, 0.85)",
+            "#60a5fa",
+          );
+          anchorBadge.position.set(
+            mx,
+            this.staggerBadgeY(mx, z.heightMm * 0.001 + 0.28, mz),
+            mz,
+          );
+          this.group.add(anchorBadge);
+        }
         continue;
       }
 

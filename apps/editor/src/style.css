@@ -2788,9 +2788,17 @@ body[data-walking="true"] .rail-resizer {
 body[data-walking="true"] .workbench {
   grid-template-columns: 0 1fr 0 !important;
 }
-body[data-air-aiming="true"] .stage-toolbar {
+body[data-air-aiming="true"] .stage-toolbar,
+body[data-air-aiming="true"] #selection-actions {
   opacity: 0 !important;
   pointer-events: none !important;
+}
+body[data-air-aiming="true"] #air-aim-pill:not([hidden]),
+body[data-walking="true"] #air-aim-pill:not([hidden]) {
+  opacity: 1 !important;
+  visibility: visible !important;
+  pointer-events: auto !important;
+  z-index: 130 !important;
 }
 body[data-walking="true"] #walk-hud {
   z-index: 105 !important;
@@ -2874,6 +2882,8 @@ body.is-landing-hero #save-state,
 body.is-landing-hero #new-project,
 body.is-landing-hero .export-actions,
 body.is-landing-hero .more-actions,
+body.is-landing-hero #import-project,
+body.is-landing-hero #workflow-guide-strip,
 body.is-landing-hero #save-project {
   display: none !important;
 }
@@ -3438,3 +3448,298 @@ body.is-landing-hero .workbench .empty-state {
     align-items: flex-start !important;
   }
 }
+
+
+/* === V14 R2 + R3 ERGONOMIC CONTROLS, RIGHT RAIL & WORKFLOW GUIDE === */
+:root {
+  --right-rail-w: 382px;
+}
+@media (max-width: 1380px) {
+  :root {
+    --left-rail-w: 300px;
+    --right-rail-w: 356px;
+  }
+}
+
+.context-panel {
+  width: var(--right-rail-w) !important;
+  min-width: 352px !important;
+  overflow-x: hidden !important;
+}
+.workbench.right-collapsed .context-panel {
+  width: 0 !important;
+  min-width: 0 !important;
+}
+
+/* Ergonomic Top App Bar Buttons (>= 35-36px, clean breathing room) */
+.app-bar .bar-actions {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+}
+.app-bar .bar-actions > button:not(.rail-toggle-btn),
+.app-bar .bar-actions > details > summary {
+  height: 36px !important;
+  min-height: 36px !important;
+  padding: 0 13px !important;
+  border-radius: 9px !important;
+  font-size: 13px !important;
+  font-weight: 600 !important;
+  display: inline-flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+  gap: 5px !important;
+  white-space: nowrap !important;
+  line-height: 1 !important;
+}
+.rail-toggle-btn {
+  width: 35px !important;
+  min-width: 35px !important;
+  height: 35px !important;
+  min-height: 35px !important;
+  padding: 0 !important;
+  border-radius: 9px !important;
+  display: inline-flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+}
+#open-guide.guide-pill-btn {
+  width: auto !important;
+  min-width: 64px !important;
+  padding: 0 12px !important;
+  background: #f6f5f1 !important;
+  border: 1px solid rgba(17, 22, 29, 0.12) !important;
+  color: #141b23 !important;
+}
+#open-guide.guide-pill-btn:hover {
+  background: #eceae3 !important;
+}
+
+/* Ergonomic Stage Toolbar (>= 35px pills, zero wrap/clip/overlap at 1280x800 & 1440x900) */
+.stage-toolbar {
+  padding: 6px 10px !important;
+  gap: 6px !important;
+  flex-wrap: nowrap !important;
+  align-items: center !important;
+}
+.stage-toolbar > button,
+.stage-toolbar .stage-actions > button,
+.stage-toolbar .stage-actions > details > summary,
+#safety-twin-btn {
+  height: 35px !important;
+  min-height: 35px !important;
+  padding: 0 11px !important;
+  border-radius: 9px !important;
+  font-size: 12.5px !important;
+  font-weight: 600 !important;
+  display: inline-flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+  gap: 5px !important;
+  white-space: nowrap !important;
+  line-height: 1 !important;
+  flex: 0 0 auto !important;
+}
+.stage-toolbar .stage-actions {
+  display: inline-flex !important;
+  align-items: center !important;
+  gap: 4px !important;
+  flex-wrap: nowrap !important;
+}
+.stage-toolbar .stage-view {
+  padding: 3px !important;
+  gap: 2px !important;
+  border-radius: 9px !important;
+  flex: 0 0 auto !important;
+}
+.stage-toolbar .stage-view button {
+  height: 30px !important;
+  min-height: 30px !important;
+  padding: 0 10px !important;
+  font-size: 12px !important;
+  font-weight: 600 !important;
+  border-radius: 7px !important;
+  display: inline-flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+  white-space: nowrap !important;
+}
+
+@media (max-width: 1360px) {
+  .stage-toolbar {
+    padding: 5px 8px !important;
+    gap: 4px !important;
+  }
+  .stage-toolbar > button,
+  .stage-toolbar .stage-actions > button,
+  .stage-toolbar .stage-actions > details > summary,
+  #safety-twin-btn {
+    padding: 0 8.5px !important;
+    font-size: 12px !important;
+  }
+}
+
+/* Dismissible 3-Step Plain-Chinese Workflow Guide Strip */
+.workflow-guide-strip {
+  position: absolute;
+  top: 64px;
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 16;
+  max-width: calc(100% - 28px);
+  width: max-content;
+  min-height: 36px;
+  padding: 5px 8px 5px 10px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.92);
+  backdrop-filter: blur(12px);
+  border: 1px solid rgba(17, 22, 29, 0.10);
+  box-shadow: 0 8px 24px -12px rgba(15, 23, 42, 0.18);
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 12px;
+  color: #374151;
+  white-space: nowrap;
+}
+.workflow-guide-strip[hidden],
+body.is-landing-hero .workflow-guide-strip,
+body[data-walking="true"] .workflow-guide-strip,
+body[data-air-aiming="true"] .workflow-guide-strip {
+  display: none !important;
+}
+.workflow-guide-strip .wg-pill {
+  background: #0e5a53;
+  color: #ffffff;
+  font-size: 11px;
+  font-weight: 700;
+  padding: 2px 8px;
+  border-radius: 999px;
+  flex: 0 0 auto;
+}
+.workflow-guide-strip .wg-text {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  font-weight: 500;
+}
+.workflow-guide-strip .wg-text em {
+  font-style: normal;
+  color: #9ca3af;
+  margin: 0 3px;
+}
+.workflow-guide-strip .wg-detail-btn {
+  height: 26px !important;
+  padding: 0 9px !important;
+  border-radius: 999px !important;
+  border: 1px solid rgba(17, 22, 29, 0.14) !important;
+  background: #f7f7f4 !important;
+  color: #141b23 !important;
+  font-size: 11.5px !important;
+  font-weight: 600 !important;
+  flex: 0 0 auto;
+}
+.workflow-guide-strip .wg-detail-btn:hover {
+  background: #ecebe6 !important;
+}
+.workflow-guide-strip .wg-dismiss-btn {
+  width: 24px !important;
+  height: 24px !important;
+  padding: 0 !important;
+  border-radius: 50% !important;
+  border: 0 !important;
+  background: rgba(17, 22, 29, 0.07) !important;
+  color: #4b5563 !important;
+  font-size: 14px !important;
+  line-height: 1 !important;
+  display: inline-flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+  flex: 0 0 auto;
+}
+.workflow-guide-strip .wg-dismiss-btn:hover {
+  background: rgba(17, 22, 29, 0.15) !important;
+  color: #11161d !important;
+}
+
+/* Keep #selection-actions smoothly positioned below workflow strip without overlapping side rails */
+#selection-actions {
+  max-width: calc(100% - 28px) !important;
+  min-width: min(320px, calc(100% - 28px)) !important;
+  overflow-x: auto !important;
+  scrollbar-width: none !important;
+}
+
+/* === V14 Final Alignment: #scene-gallery-btn >= 36px & #selection-actions rail-safe centering === */
+#scene-gallery-btn {
+  height: 36px !important;
+  min-height: 36px !important;
+  padding: 0 14px !important;
+}
+
+#selection-actions {
+  position: fixed !important;
+  top: auto !important;
+  bottom: 18px !important;
+  left: calc((var(--left-rail-w) + 100vw - var(--right-rail-w)) / 2) !important;
+  right: auto !important;
+  transform: translateX(-50%) !important;
+  width: max-content !important;
+  min-width: 0 !important;
+  max-width: calc(100vw - var(--left-rail-w) - var(--right-rail-w) - 52px) !important;
+  flex-wrap: wrap !important;
+  justify-content: center !important;
+  overflow: hidden !important;
+  box-sizing: border-box !important;
+}
+body:has(.workbench.left-collapsed) #selection-actions {
+  left: calc((14px + 100vw - 14px - var(--right-rail-w)) / 2) !important;
+  max-width: calc(100vw - var(--right-rail-w) - 52px) !important;
+}
+body:has(.workbench.right-collapsed) #selection-actions {
+  left: calc((14px + var(--left-rail-w) + 100vw - 14px) / 2) !important;
+  max-width: calc(100vw - var(--left-rail-w) - 52px) !important;
+}
+body:has(.workbench.left-collapsed.right-collapsed) #selection-actions {
+  left: 50% !important;
+  max-width: calc(100vw - 48px) !important;
+}
+
+/* === V14 Floating 3-Step Workflow Guide Strip Below .stage-toolbar === */
+#workflow-guide-strip:not([hidden]) {
+  position: fixed !important;
+  top: 112px !important;
+  left: calc((var(--left-rail-w) + 100vw - var(--right-rail-w)) / 2) !important;
+  transform: translateX(-50%) !important;
+  z-index: 34 !important;
+  width: max-content !important;
+  max-width: calc(100vw - var(--left-rail-w) - var(--right-rail-w) - 44px) !important;
+  margin: 0 !important;
+  padding: 6px 12px !important;
+  border-radius: 999px !important;
+  background: rgba(255, 253, 249, 0.92) !important;
+  backdrop-filter: blur(14px) !important;
+  border: 1px solid rgba(15, 118, 110, 0.18) !important;
+  box-shadow: 0 6px 20px rgba(17, 24, 39, 0.07) !important;
+}
+body:has(.workbench.left-collapsed) #workflow-guide-strip:not([hidden]) {
+  left: calc((14px + 100vw - 14px - var(--right-rail-w)) / 2) !important;
+  max-width: calc(100vw - var(--right-rail-w) - 44px) !important;
+}
+body:has(.workbench.right-collapsed) #workflow-guide-strip:not([hidden]) {
+  left: calc((14px + var(--left-rail-w) + 100vw - 14px) / 2) !important;
+  max-width: calc(100vw - var(--left-rail-w) - 44px) !important;
+}
+body:has(.workbench.left-collapsed.right-collapsed) #workflow-guide-strip:not([hidden]) {
+  left: 50% !important;
+  max-width: calc(100vw - 44px) !important;
+}
+body.is-empty-stage #workflow-guide-strip,
+body.is-landing-hero #workflow-guide-strip,
+body[data-air-aiming="true"] #workflow-guide-strip,
+body[data-walking="true"] #workflow-guide-strip {
+  display: none !important;
+}
+
+#workflow-guide-strip .wg-steps { font-size: 12px !important; white-space: nowrap !important; color: #1f2937 !important; display: inline-flex; align-items: center; gap: 5px; }
+#workflow-guide-strip .wg-steps b { color: #0f766e !important; font-weight: 700 !important; }
+#workflow-guide-strip .wg-steps i { font-style: normal !important; color: #9ca3af !important; }

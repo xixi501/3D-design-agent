@@ -54,6 +54,15 @@ const color = (
   colors: Record<string, string>,
   fallback: string,
 ) => (name?.startsWith("#") ? name : colors[name] || fallback);
+export interface CameraPose {
+  position: [number, number, number];
+  target: [number, number, number];
+  fov: number;
+  cameraPreset: "birdseye" | "eyelevel";
+  cutawayEnabled: boolean;
+  walkCeilingVisible: boolean;
+}
+
 export class ThreeView {
   renderer: THREE.WebGLRenderer;
   scene = new THREE.Scene();
@@ -1152,21 +1161,38 @@ export class ThreeView {
 
   /** Detect whether current camera is an exterior/bird's-eye cutaway view or an interior eye-level room shot */
   detectCameraMode(): "overview_dollhouse" | "room_interior" {
-    const cam = this.camera.position;
-    if (this.walking || this.cameraPreset === "eyelevel") return "room_interior";
+    if (this.walking) return "room_interior";
     if (!this.plan) return "overview_dollhouse";
+    const cam = this.camera.position;
+    const wallH = Math.max(2.4, (this.plan.height || 2800) / 1000);
+    const maxInteriorY = Math.min(2.6, wallH - 0.15);
+    if (cam.y <= 0.3 || cam.y >= maxInteriorY) return "overview_dollhouse";
+
     const rooms = this.lastRooms?.regions || [];
-    const inRoom = rooms.some((r: any) =>
-      (r.rects || []).some(
-        (rc: any) =>
-          cam.x * 1000 >= rc.x - 200 &&
-          cam.x * 1000 <= rc.x + rc.w + 200 &&
-          cam.z * 1000 >= rc.y - 200 &&
-          cam.z * 1000 <= rc.y + rc.h + 200,
-      ),
-    );
-    if (inRoom && cam.y > 0.6 && cam.y < 2.25) return "room_interior";
-    return "overview_dollhouse";
+    let inBuilding = false;
+    if (rooms.length > 0) {
+      inBuilding = rooms.some((r: any) =>
+        (r.rects || []).some(
+          (rc: any) =>
+            cam.x * 1000 >= rc.x - 350 &&
+            cam.x * 1000 <= rc.x + rc.w + 350 &&
+            cam.z * 1000 >= rc.y - 350 &&
+            cam.z * 1000 <= rc.y + rc.h + 350,
+        ),
+      );
+    } else {
+      const geo = wallGeometry(this.plan);
+      if (geo && geo.active.length > 0 && geo.bounds.w > 100 && geo.bounds.h > 100) {
+        inBuilding =
+          cam.x * 1000 >= geo.bounds.x - 350 &&
+          cam.x * 1000 <= geo.bounds.x + geo.bounds.w + 350 &&
+          cam.z * 1000 >= geo.bounds.y - 350 &&
+          cam.z * 1000 <= geo.bounds.y + geo.bounds.h + 350;
+      }
+    }
+    if (!inBuilding) return "overview_dollhouse";
+    if (this.cameraPreset === "eyelevel") return "room_interior";
+    return cam.y > 0.6 && cam.y < 2.25 ? "room_interior" : "overview_dollhouse";
   }
 
   private grabCanvasDataUrl(maxW = 1280, bgHex = "#f3efe7"): string {
@@ -1182,11 +1208,72 @@ export class ThreeView {
     return c.toDataURL("image/jpeg", 0.9);
   }
 
+  getCameraPose(): CameraPose {
+    const p = this.camera.position;
+    if (this.walking) {
+      const dir = new THREE.Vector3();
+      this.camera.getWorldDirection(dir);
+      const t = p.clone().addScaledVector(dir, 2.5);
+      return {
+        position: [p.x, p.y, p.z],
+        target: [t.x, t.y, t.z],
+        fov: this.camera.fov,
+        cameraPreset: "eyelevel",
+        cutawayEnabled: false,
+        walkCeilingVisible: true,
+      };
+    }
+    const t = this.controls.target;
+    return {
+      position: [p.x, p.y, p.z],
+      target: [t.x, t.y, t.z],
+      fov: this.camera.fov,
+      cameraPreset: this.cameraPreset,
+      cutawayEnabled: this.cutawayEnabled,
+      walkCeilingVisible: this.walkCeiling.visible,
+    };
+  }
+
+  applyCameraPose(pose: CameraPose): void {
+    this.cameraTween = undefined;
+    if (this.autoOrbit) this.setAutoOrbit(false);
+    if (this.walking) {
+      this.orbitSave = undefined;
+      this.setWalking(false);
+    }
+    this.cameraPreset = pose.cameraPreset;
+    for (const label of this.roomLabels) {
+      label.visible = !this.walking && this.cameraPreset !== "eyelevel" && this.labelsVisible;
+    }
+    this.controls.maxPolarAngle =
+      pose.cameraPreset === "eyelevel" ? Math.PI * 0.62 : Math.PI * 0.49;
+    this.camera.fov =
+      Number.isFinite(pose.fov) && pose.fov > 10 && pose.fov < 120 ? pose.fov : 45;
+    this.camera.updateProjectionMatrix();
+    this.camera.position.set(pose.position[0], pose.position[1], pose.position[2]);
+    this.controls.target.set(pose.target[0], pose.target[1], pose.target[2]);
+    this.camera.lookAt(this.controls.target);
+    const prevDamp = this.controls.enableDamping;
+    this.controls.enableDamping = false;
+    this.controls.update();
+    this.controls.enableDamping = prevDamp;
+    this.orbitActiveUntil = 0;
+    this.cutawayEnabled = Boolean(pose.cutawayEnabled);
+    this.walkCeiling.visible = Boolean(pose.walkCeilingVisible);
+    this.updateWallCutaway();
+    this.renderSettledNow();
+    this.invalidate();
+  }
+
   /** Capture a 100% clean 3D snapshot without safety overlays, labels, gizmos, or selection boxes */
   captureCleanSnapshot(opts?: {
     maxWidth?: number;
     cameraMode?: "overview_dollhouse" | "room_interior" | "current";
-  }): { dataUrl: string; cameraMode: "overview_dollhouse" | "room_interior" } {
+  }): {
+    dataUrl: string;
+    cameraMode: "overview_dollhouse" | "room_interior";
+    cameraPose: CameraPose;
+  } {
     const prevLabels = this.labelsVisible;
     const prevGizmoVis = this.gizmo.visible;
     const prevGizmoEnabled = this.gizmo.enabled;
@@ -1194,6 +1281,8 @@ export class ThreeView {
     const prevEnvVis = this.envelopeLayer.visible;
     const prevCutaway = this.cutawayEnabled;
     const prevWalkCeil = this.walkCeiling.visible;
+    const prevPreset = this.cameraPreset;
+    const prevWalking = this.walking;
     const hiddenSafety: Array<{ obj: THREE.Object3D; vis: boolean }> = [];
     const hiddenHelpers: Array<{ obj: THREE.Object3D; vis: boolean }> = [];
 
@@ -1218,20 +1307,32 @@ export class ThreeView {
       this.interactionLayer.visible = false;
       this.envelopeLayer.visible = false;
       if (effectiveMode === "room_interior") {
+        this.cameraPreset = "eyelevel";
         this.cutawayEnabled = false;
         this.walkCeiling.visible = true;
         this.updateWallCutaway();
-      } else if (opts?.cameraMode === "overview_dollhouse") {
+      } else {
+        this.walking = false;
+        this.cameraPreset = "birdseye";
         this.cutawayEnabled = true;
         this.walkCeiling.visible = false;
         this.updateWallCutaway();
       }
       this.renderSettledNow();
+      const basePose = this.getCameraPose();
+      const cameraPose: CameraPose = {
+        ...basePose,
+        cameraPreset: effectiveMode === "room_interior" ? "eyelevel" : "birdseye",
+        cutawayEnabled: this.cutawayEnabled,
+        walkCeilingVisible: this.walkCeiling.visible,
+      };
       const dataUrl = this.grabCanvasDataUrl(opts?.maxWidth || 1280);
-      return { dataUrl, cameraMode: effectiveMode };
+      return { dataUrl, cameraMode: effectiveMode, cameraPose };
     } finally {
       for (const h of hiddenSafety) h.obj.visible = h.vis;
       for (const h of hiddenHelpers) h.obj.visible = h.vis;
+      this.walking = prevWalking;
+      this.cameraPreset = prevPreset;
       this.cutawayEnabled = prevCutaway;
       this.walkCeiling.visible = prevWalkCeil;
       this.updateWallCutaway();
@@ -1244,6 +1345,14 @@ export class ThreeView {
     }
   }
 
+  captureCurrentCleanSnapshot(maxWidth = 1024): {
+    dataUrl: string;
+    cameraMode: "overview_dollhouse" | "room_interior";
+    cameraPose: CameraPose;
+  } {
+    return this.captureCleanSnapshot({ maxWidth, cameraMode: "current" });
+  }
+
   /** Automatically capture a clean multi-angle album: Shot 0 bird's-eye overview + best eye-level interior shot for every room */
   captureRoomAlbumSnapshots(maxWidth = 1024): Array<{
     id: string;
@@ -1251,6 +1360,7 @@ export class ThreeView {
     roomId?: string;
     roomName?: string;
     cameraMode: "overview_dollhouse" | "room_interior";
+    cameraPose: CameraPose;
     furnitureNames: string[];
     dataUrl: string;
     areaM2?: number;
@@ -1260,6 +1370,7 @@ export class ThreeView {
 
     const prevPos = this.camera.position.clone();
     const prevTarget = this.controls.target.clone();
+    const prevRot = this.camera.rotation.clone();
     const prevFov = this.camera.fov;
     const prevLabels = this.labelsVisible;
     const prevGizmoVis = this.gizmo.visible;
@@ -1269,6 +1380,7 @@ export class ThreeView {
     const prevCutaway = this.cutawayEnabled;
     const prevWalkCeil = this.walkCeiling.visible;
     const prevPreset = this.cameraPreset;
+    const prevWalking = this.walking;
     const hiddenSafety: Array<{ obj: THREE.Object3D; vis: boolean }> = [];
     const hiddenHelpers: Array<{ obj: THREE.Object3D; vis: boolean }> = [];
 
@@ -1288,12 +1400,14 @@ export class ThreeView {
       roomId?: string;
       roomName?: string;
       cameraMode: "overview_dollhouse" | "room_interior";
+      cameraPose: CameraPose;
       furnitureNames: string[];
       dataUrl: string;
       areaM2?: number;
     }> = [];
 
     try {
+      this.walking = false;
       this.setLabelsVisible(false);
       this.gizmo.visible = false;
       this.gizmo.enabled = false;
@@ -1302,10 +1416,11 @@ export class ThreeView {
 
       // --- Shot 0: Clean Bird's-Eye Cutaway Overview (uses exact framed birdseye pose!) ---
       {
-        const { pos, target } = this.computeFramedBirdseyePose();
+        const overviewFov = 45;
         this.cameraPreset = "birdseye";
-        this.camera.fov = prevFov;
+        this.camera.fov = overviewFov;
         this.camera.updateProjectionMatrix();
+        const { pos, target } = this.computeFramedBirdseyePose();
         this.camera.position.copy(pos);
         this.controls.target.copy(target);
         this.camera.lookAt(target);
@@ -1317,6 +1432,14 @@ export class ThreeView {
           id: "overview",
           label: "全屋鸟瞰剖切总览",
           cameraMode: "overview_dollhouse",
+          cameraPose: {
+            position: [pos.x, pos.y, pos.z],
+            target: [target.x, target.y, target.z],
+            fov: overviewFov,
+            cameraPreset: "birdseye",
+            cutawayEnabled: true,
+            walkCeilingVisible: false,
+          },
           furnitureNames: (plan.furniture || []).map((f) => f.name).filter(Boolean).slice(0, 12),
           dataUrl: this.grabCanvasDataUrl(maxWidth),
         });
@@ -1440,10 +1563,11 @@ export class ThreeView {
         }
 
         const fov = Math.max(rw, rd) < 3.2 ? 62 : 56;
+        const targetY = isCompactRoom ? 0.76 : 0.96;
         this.camera.fov = fov;
         this.camera.updateProjectionMatrix();
         this.camera.position.set(bestCand.x, eyeY, bestCand.z);
-        this.controls.target.set(fx, isCompactRoom ? 0.76 : 0.96, fz);
+        this.controls.target.set(fx, targetY, fz);
         this.camera.lookAt(this.controls.target);
         this.renderSettledNow();
 
@@ -1453,6 +1577,14 @@ export class ThreeView {
           roomId,
           roomName: roomLabel,
           cameraMode: "room_interior",
+          cameraPose: {
+            position: [bestCand.x, eyeY, bestCand.z],
+            target: [fx, targetY, fz],
+            fov,
+            cameraPreset: "eyelevel",
+            cutawayEnabled: false,
+            walkCeilingVisible: true,
+          },
           furnitureNames: roomFurn.map((f) => f.name).filter(Boolean).slice(0, 10),
           dataUrl: this.grabCanvasDataUrl(maxWidth),
           areaM2: Number(item.areaM2.toFixed(1)),
@@ -1461,13 +1593,21 @@ export class ThreeView {
 
       return shots;
     } finally {
+      this.walking = prevWalking;
       this.cameraPreset = prevPreset;
       this.camera.fov = prevFov;
       this.camera.updateProjectionMatrix();
       this.camera.position.copy(prevPos);
-      this.controls.target.copy(prevTarget);
-      this.camera.lookAt(prevTarget);
-      this.controls.update();
+      if (this.walking) {
+        this.camera.rotation.copy(prevRot);
+      } else {
+        this.controls.target.copy(prevTarget);
+        this.camera.lookAt(prevTarget);
+        const prevDamp = this.controls.enableDamping;
+        this.controls.enableDamping = false;
+        this.controls.update();
+        this.controls.enableDamping = prevDamp;
+      }
       for (const h of hiddenSafety) h.obj.visible = h.vis;
       for (const h of hiddenHelpers) h.obj.visible = h.vis;
       this.cutawayEnabled = prevCutaway;
@@ -2044,6 +2184,7 @@ export class ThreeView {
         );
         sprite.visible = !this.walking && this.labelsVisible;
         this.root.add(sprite);
+        sprite.visible = !this.walking && this.cameraPreset !== "eyelevel" && this.labelsVisible;
         this.roomLabels.push(sprite);
       }
       const ceiling = ei(label);
@@ -2926,7 +3067,7 @@ export class ThreeView {
   }
   setLabelsVisible(on: boolean) {
     this.labelsVisible = on;
-    for (const label of this.roomLabels) label.visible = !this.walking && on;
+    for (const label of this.roomLabels) label.visible = !this.walking && this.cameraPreset !== "eyelevel" && on;
     this.invalidate();
   }
   private roomSprite(text: string) {
@@ -2981,6 +3122,7 @@ export class ThreeView {
     sprite.userData.spriteAspect = aspect;
     sprite.userData.minWorldHeight = 0.16;
     sprite.userData.maxWorldHeight = 0.62;
+    sprite.userData.isRoomLabel = true;
     sprite.renderOrder = 20;
     return sprite;
   }
@@ -3356,6 +3498,9 @@ export class ThreeView {
   setCameraPreset(preset: "birdseye" | "eyelevel") {
     if (!this.plan) return;
     this.cameraPreset = preset;
+    for (const label of this.roomLabels) {
+      label.visible = !this.walking && preset !== "eyelevel" && this.labelsVisible;
+    }
     this.controls.maxPolarAngle = preset === "eyelevel" ? Math.PI * 0.62 : Math.PI * 0.49;
     this.updateWallCutaway();
     if (preset === "birdseye") {

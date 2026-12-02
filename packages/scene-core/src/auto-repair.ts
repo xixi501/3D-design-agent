@@ -29,7 +29,7 @@ export interface AutoRepairOptions {
 export interface AutoRepairChange {
   id: string;
   name: string;
-  action: "moved" | "rotated" | "anchored" | "resurfaced";
+  action: "moved" | "rotated" | "anchored" | "resurfaced" | "radar_optimized";
   summary: string;
   dxMm: number;
   dyMm: number;
@@ -1636,6 +1636,248 @@ function applyPose(plan: Plan, id: string, pose: Partial<Furniture>): Plan {
   return next;
 }
 
+
+function optimizeRadarPlacement(
+  inputPlan: Plan,
+  regions: ReturnType<typeof buildRegions>["regions"],
+): {
+  plan: Plan;
+  changed: boolean;
+  covBefore: number;
+  covAfter: number;
+  sensorCountBefore: number;
+  sensorCountAfter: number;
+  summary: string;
+} {
+  const beforeAudit = auditSafety(inputPlan, { enabled: true, radarCheck: true });
+  const targetRatio = Math.max(
+    0.85,
+    beforeAudit.profile.minRadarCoverageRatio ?? 0.85,
+  );
+  const desiredRatio = Math.max(targetRatio, 0.92);
+  const covBefore = beforeAudit.radar.coverageRatio;
+  const hasBlindIssue = beforeAudit.issues.some(
+    (i) => i.code === "SENSOR_BLIND_SPOT",
+  );
+  if (!hasBlindIssue && covBefore >= targetRatio) {
+    return {
+      plan: inputPlan,
+      changed: false,
+      covBefore,
+      covAfter: covBefore,
+      sensorCountBefore: beforeAudit.radar.sensors.length,
+      sensorCountAfter: beforeAudit.radar.sensors.length,
+      summary: "",
+    };
+  }
+
+  const ceilingZ = Math.min(Math.max(2200, (inputPlan.height || 2800) - 160), 2680);
+  const activeRegions = regions.filter((r) => {
+    const area = (r.rects || []).reduce((acc: number, rc: { w: number; h: number }) => acc + rc.w * rc.h, 0);
+    return area >= 2_500_000;
+  });
+  if (!activeRegions.length) {
+    return {
+      plan: inputPlan,
+      changed: false,
+      covBefore,
+      covAfter: covBefore,
+      sensorCountBefore: beforeAudit.radar.sensors.length,
+      sensorCountAfter: beforeAudit.radar.sensors.length,
+      summary: "",
+    };
+  }
+
+  // Generate ceiling-mount candidate grid inside valid room rectangles
+  const candidates: Array<{ x: number; y: number; roomId: string }> = [];
+  const seen = new Set<string>();
+  const pushCand = (x: number, y: number, roomId?: string) => {
+    const rx = Math.round(x / 50) * 50;
+    const ry = Math.round(y / 50) * 50;
+    const key = `${rx}:${ry}`;
+    if (seen.has(key)) return;
+    seen.add(key);
+    candidates.push({ x: rx, y: ry, roomId: roomId || "" });
+  };
+
+  for (const r of activeRegions) {
+    pushCand(r.bb.x + r.bb.w / 2, r.bb.y + r.bb.h / 2, r.roomId);
+    for (const rc of r.rects || []) {
+      const inset = Math.min(480, Math.floor(Math.min(rc.w, rc.h) * 0.22));
+      const x0 = rc.x + inset;
+      const x1 = rc.x + rc.w - inset;
+      const y0 = rc.y + inset;
+      const y1 = rc.y + rc.h - inset;
+      if (x1 < x0 || y1 < y0) {
+        pushCand(rc.x + rc.w / 2, rc.y + rc.h / 2, r.roomId);
+        continue;
+      }
+      const stepX = Math.max(600, Math.round((x1 - x0) / 3));
+      const stepY = Math.max(600, Math.round((y1 - y0) / 3));
+      for (let gx = x0; gx <= x1 + 10; gx += stepX) {
+        for (let gy = y0; gy <= y1 + 10; gy += stepY) {
+          pushCand(Math.min(gx, x1), Math.min(gy, y1), r.roomId);
+        }
+      }
+    }
+  }
+
+  const withSensors = (sensors: any[]): Plan => {
+    const next = clone(inputPlan);
+    const existingSource = next.source || { kind: "safety-profile" };
+    const existingProfile = existingSource.safetyProfile || { enabled: true };
+    next.source = {
+      ...existingSource,
+      kind: existingSource.kind || "safety-profile",
+      safetyProfile: {
+        ...existingProfile,
+        enabled: true,
+        radarCheck: true,
+        radarSensors: sensors,
+      },
+    };
+    return next;
+  };
+
+  const baseSensors = beforeAudit.radar.sensors.length
+    ? beforeAudit.radar.sensors.map((s) => ({ ...s }))
+    : [
+        {
+          id: "harmony-mmwave-auto-1",
+          name: "华为鸿蒙 60GHz 吸顶康养跌倒雷达",
+          x: candidates[0].x,
+          y: candidates[0].y,
+          z: ceilingZ,
+          fovDeg: 360,
+          maxRangeMm: 7500,
+        },
+      ];
+
+  let bestSensors = baseSensors;
+  let bestAudit = beforeAudit;
+  let bestCov = covBefore;
+
+  // Stage 1: Relocate primary sensor to optimal 360° ceiling-mount position
+  const primary = baseSensors[0];
+  for (const c of candidates.slice(0, 36)) {
+    const trialSensors = [
+      {
+        ...primary,
+        x: c.x,
+        y: c.y,
+        z: ceilingZ,
+        fovDeg: 360,
+        maxRangeMm: Math.max(7200, primary.maxRangeMm || 7200),
+      },
+      ...baseSensors.slice(1),
+    ];
+    const aud = auditSafety(withSensors(trialSensors), {
+      enabled: true,
+      radarCheck: true,
+    });
+    if (aud.radar.coverageRatio > bestCov + 0.002) {
+      bestCov = aud.radar.coverageRatio;
+      bestSensors = trialSensors;
+      bestAudit = aud;
+    }
+  }
+
+  // Stage 2: If single sensor still < desiredRatio (or blind spot remains), add complementary 2nd ceiling radar over blind cluster
+  const stillBlind =
+    bestAudit.issues.some((i) => i.code === "SENSOR_BLIND_SPOT") ||
+    bestCov < desiredRatio;
+  if (stillBlind && bestSensors.length < Math.max(2, activeRegions.length + 1)) {
+    const blindCells = bestAudit.radar.cells.filter((c) => !c.covered);
+    const secondCands: Array<{ x: number; y: number }> = [];
+    if (blindCells.length > 0) {
+      const bx =
+        blindCells.reduce((s, c) => s + c.x, 0) / blindCells.length;
+      const by =
+        blindCells.reduce((s, c) => s + c.y, 0) / blindCells.length;
+      secondCands.push({ x: Math.round(bx / 50) * 50, y: Math.round(by / 50) * 50 });
+      // Also pick candidates sorted by proximity to blind centroid & distance from existing sensors
+      const sorted = [...candidates]
+        .sort(
+          (a, b) =>
+            Math.hypot(a.x - bx, a.y - by) - Math.hypot(b.x - bx, b.y - by),
+        )
+        .slice(0, 14);
+      for (const sc of sorted) secondCands.push({ x: sc.x, y: sc.y });
+    } else {
+      for (const sc of candidates.slice(0, 12)) {
+        secondCands.push({ x: sc.x, y: sc.y });
+      }
+    }
+
+    const baseBest = bestSensors;
+    let bestPairSensors = bestSensors;
+    let bestPairCov = bestCov;
+    for (const c2 of secondCands) {
+      if (
+        baseBest.some((s) => Math.hypot(s.x - c2.x, s.y - c2.y) < 900)
+      ) {
+        continue;
+      }
+      const nextId = `harmony-mmwave-auto-${baseBest.length + 1}`;
+      const trialSensors = [
+        ...baseBest,
+        {
+          id: nextId,
+          name: `华为鸿蒙 60GHz 吸顶补盲雷达 #${baseBest.length + 1}`,
+          x: c2.x,
+          y: c2.y,
+          z: ceilingZ,
+          fovDeg: 360,
+          maxRangeMm: 7500,
+        },
+      ];
+      const aud = auditSafety(withSensors(trialSensors), {
+        enabled: true,
+        radarCheck: true,
+      });
+      if (aud.radar.coverageRatio > bestPairCov + 0.015) {
+        bestPairCov = aud.radar.coverageRatio;
+        bestPairSensors = trialSensors;
+        bestAudit = aud;
+      }
+    }
+    if (bestPairCov > bestCov + 0.015) {
+      bestCov = bestPairCov;
+      bestSensors = bestPairSensors;
+    }
+  }
+
+  const clearedBlind =
+    hasBlindIssue && !bestAudit.issues.some((i) => i.code === "SENSOR_BLIND_SPOT");
+  if (!clearedBlind && bestCov <= covBefore + 0.01) {
+    return {
+      plan: inputPlan,
+      changed: false,
+      covBefore,
+      covAfter: covBefore,
+      sensorCountBefore: beforeAudit.radar.sensors.length,
+      sensorCountAfter: beforeAudit.radar.sensors.length,
+      summary: "",
+    };
+  }
+
+  const finalPlan = withSensors(bestSensors);
+  const added = bestSensors.length - beforeAudit.radar.sensors.length;
+  const actionTxt =
+    added > 0
+      ? `吸顶重布并增配 ${added} 枚 60GHz 补盲雷达（共 ${bestSensors.length} 枚）`
+      : `吸顶全向重定位至 (${bestSensors[0].x}, ${bestSensors[0].y}) mm`;
+  return {
+    plan: finalPlan,
+    changed: true,
+    covBefore,
+    covAfter: bestCov,
+    sensorCountBefore: beforeAudit.radar.sensors.length,
+    sensorCountAfter: bestSensors.length,
+    summary: `华为鸿蒙 60GHz 雷达（${actionTxt}，覆盖率 ${(covBefore * 100).toFixed(1)}% → ${(bestCov * 100).toFixed(1)}%）`,
+  };
+}
+
 export function autoRepairScene(
   inputPlan: Plan,
   options: AutoRepairOptions = {},
@@ -2000,6 +2242,25 @@ export function autoRepairScene(
     if (!improved) break;
   }
 
+  // Stage B (Safety-Aware): Deterministic HarmonyOS 60GHz ceiling radar relocation & blind-spot augmentation
+  let radarOpt: ReturnType<typeof optimizeRadarPlacement> | null = null;
+  if (includeSafety && !options.targetIds?.length) {
+    radarOpt = optimizeRadarPlacement(currentPlan, regions);
+    if (radarOpt.changed) {
+      currentPlan = radarOpt.plan;
+      currentEval = evaluatePlan(
+    currentPlan,
+    originals,
+    includeSafety,
+    options.roomId,
+    roomFurnitureIds,
+    targetIdSet,
+    regions,
+    winZones,
+      );
+    }
+  }
+
   // Compile minimal atomic update commands & human-readable change ledger
   const commands: Command[] = [];
   const changes: AutoRepairChange[] = [];
@@ -2066,6 +2327,24 @@ export function autoRepairScene(
       rotBefore,
       rotAfter,
       ...(anchoredNow ? { wallAnchored: true } : {}),
+    });
+  }
+
+  if (radarOpt?.changed && currentPlan.source) {
+    commands.push({
+      type: "project",
+      patch: { source: currentPlan.source },
+    });
+    changes.push({
+      id: "harmony-radar-placement",
+      name: "华为鸿蒙 60GHz 康养雷达",
+      action: "radar_optimized",
+      summary: radarOpt.summary,
+      dxMm: 0,
+      dyMm: 0,
+      dzMm: 0,
+      rotBefore: 0,
+      rotAfter: 0,
     });
   }
 

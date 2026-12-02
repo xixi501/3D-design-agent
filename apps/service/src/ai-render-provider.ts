@@ -1,0 +1,464 @@
+import crypto from "node:crypto";
+import fs from "node:fs";
+import path from "node:path";
+import type { Plan } from "../../../packages/scene-core/src/types.js";
+
+export interface AiRenderStylePreset {
+  id: string;
+  label: string;
+  tagline: string;
+  swatches: [string, string, string];
+  promptZh: string;
+}
+
+export interface AiRenderLightingMood {
+  id: string;
+  label: string;
+  promptZh: string;
+}
+
+export const AI_RENDER_STYLE_PRESETS: AiRenderStylePreset[] = [
+  {
+    id: "preserve",
+    label: "忠实增强原风格",
+    tagline: "严格保留原有配色与材质，升级杂志级光影质感",
+    swatches: ["#ece6dc", "#c8a982", "#353942"],
+    promptZh:
+      "忠实保持原3D场景的材质色系与家具风格，仅升级为真实室内建筑摄影质感：细腻的自然日光漫反射、柔和接触阴影、织物自然褶皱、木纹微光泽与通透玻璃反射。",
+  },
+  {
+    id: "modern_luxury",
+    label: "现代轻奢杂志风",
+    tagline: "高级暖灰岩板 · 哑光胡桃木 · 金属细节点缀",
+    swatches: ["#dcd6cd", "#6f4e37", "#2c3440"],
+    promptZh:
+      "升级为现代轻奢高端室内建筑摄影风格（AD安邸杂志质感）：温润浅暖灰艺术漆墙面、高级人字拼橡木或微哑光大板石材地面、精细布艺/纳帕皮沙发质感、低饱和拉丝香槟金细节与柔和自然漫反射光线。",
+  },
+  {
+    id: "cream_french",
+    label: "法式奶油柔光风",
+    tagline: "奶杏柔雾墙面 · 羔羊毛布艺 · 阳光蓬松质感",
+    swatches: ["#f5efe6", "#dfc8b0", "#b89b7c"],
+    promptZh:
+      "升级为法式奶油风高端室内摄影质感：柔滑奶白杏色微水泥/蛋壳光墙面、温润浅色原木人字拼地板、绵软羊羔绒与棉麻布艺沙发褶皱、轻盈白纱窗帘透出柔和晨光、温馨治愈且层次通透。",
+  },
+  {
+    id: "chinese_zen",
+    label: "新中式禅意雅居",
+    tagline: "深胡桃实木 · 宣纸素白 · 东方留白光影",
+    swatches: ["#efe9df", "#5c3d28", "#8c9e8a"],
+    promptZh:
+      "升级为现代新中式禅意室内建筑摄影风格：温润深胡桃实木家具细腻木纹、素雅米白肌理墙面、棉麻素色软装与东方雅致光影层次，克制留白、通透静谧。",
+  },
+  {
+    id: "japanese_wood",
+    label: "日式原木自然光",
+    tagline: "白橡木纹理 · 亚麻织物 · 清透日光影",
+    swatches: ["#f4f0e8", "#cfa97e", "#98a496"],
+    promptZh:
+      "升级为日式侘寂原木室内摄影风格：细腻浅白橡木自然地板与家具木纹、柔和纯棉亚麻织物、清澈明亮的自然窗光与淡淡树影光斑、质朴自然且空气感十足。",
+  },
+  {
+    id: "aging_care_warm",
+    label: "适老暖木康养风",
+    tagline: "防眩暖木色 · 防滑哑光面 · 温馨无障碍氛围",
+    swatches: ["#f2eadf", "#c99f72", "#6fa89b"],
+    promptZh:
+      "升级为高品质适老康养无障碍居家室内摄影风格：低眩光温润暖橡木与米白墙面、防滑哑光木纹地面、圆润柔和家具边角与亲肤织物，保留所有无障碍扶手、宽敞轮椅通道与吸顶传感器位置，氛围明亮安心温馨。",
+  },
+];
+
+export const AI_RENDER_LIGHTING_MOODS: AiRenderLightingMood[] = [
+  {
+    id: "daylight",
+    label: "自然晴日柔光",
+    promptZh: "明亮柔和的上午自然日光从窗户斜洒入室，全局光照通透自然，无过曝死白。",
+  },
+  {
+    id: "warm_evening",
+    label: "傍晚 3000K 暖居",
+    promptZh: "温暖治愈的傍晚 3000K 室内暖光氛围，窗外微暮蓝调与室内台灯、隐形灯带暖光柔和交融。",
+  },
+  {
+    id: "night_sleep_2700k",
+    label: "深夜 2700K 起夜联动",
+    promptZh: "静谧深夜适老睡眠光影氛围，顶灯熄灭压暗，床底与踢脚过道亮起柔和防眩的 2700K 琥珀色起夜感应暖光带，照亮安全通行地面。",
+  },
+];
+
+export interface AiRenderRecord {
+  renderId: string;
+  projectId: string;
+  revision: number;
+  createdAt: string;
+  stylePreset: string;
+  styleLabel: string;
+  lightingMood: string;
+  lightingLabel: string;
+  extraPrompt: string;
+  provider: string;
+  model: string;
+  elapsedMs: number;
+  cached: boolean;
+  beforeUrl: string;
+  afterUrl: string;
+  promptUsed: string;
+}
+
+export interface AiRenderInput {
+  projectId: string;
+  plan: Plan;
+  revision: number;
+  snapshotDataUrl: string;
+  stylePreset?: string;
+  lightingMood?: string;
+  extraPrompt?: string;
+  forceRegenerate?: boolean;
+}
+
+export type ExternalImageRendererFn = (params: {
+  snapshotDataUrl: string;
+  prompt: string;
+}) => Promise<{ imageBuffer: Buffer; provider: string; model: string }>;
+
+export function buildGeometryLockedRenderPrompt(params: {
+  plan: Plan;
+  stylePreset: AiRenderStylePreset;
+  lightingMood: AiRenderLightingMood;
+  extraPrompt?: string;
+}): string {
+  const { plan, stylePreset, lightingMood, extraPrompt } = params;
+  const roomNames = (plan.rooms || [])
+    .map((r) => r.name)
+    .filter(Boolean)
+    .slice(0, 6);
+  const furnNames = (plan.furniture || [])
+    .map((f) => f.name)
+    .filter(Boolean)
+    .slice(0, 10);
+  const hasSafety = Boolean(plan.source?.safetyProfile?.enabled);
+  const safetyNote = hasSafety
+    ? "注意保留场景中的无障碍宽通道、防滑地面与适老/康养安全设施布局，不可随意增塞挡路杂物。"
+    : "";
+  const extra = (extraPrompt || "").trim();
+
+  return [
+    "【严格结构锁定指令】你是一位顶级室内建筑摄影后期渲染师。请以输入的三维工程视口截图为绝对空间几何底图，",
+    "100%严格保持图中所有墙体边界、门窗开口、房间透视机位、以及每一件家具的位置、尺寸、数量与朝向完全不变，绝对禁止凭空增删或移动主要家具，也禁止改变相机角度。",
+    roomNames.length ? `当前空间包含：${roomNames.join("、")}。` : "",
+    furnNames.length ? `核心设施包含：${furnNames.join("、")}。` : "",
+    stylePreset.promptZh,
+    lightingMood.promptZh,
+    safetyNote,
+    extra ? `额外细节要求：${extra}。` : "",
+    "最终输出一张无文字、无水印、无边框、超清真实物理光照与真实材质纹理的室内建筑实景摄影大图。",
+  ]
+    .filter(Boolean)
+    .join("");
+}
+
+async function fetchBuffer(url: string, timeoutMs = 45_000): Promise<Buffer> {
+  const ctrl = new AbortController();
+  const timer = setTimeout(() => ctrl.abort(), timeoutMs);
+  try {
+    const resp = await fetch(url, { signal: ctrl.signal });
+    if (!resp.ok) throw new Error(`Download rendered image HTTP ${resp.status}`);
+    const arr = await resp.arrayBuffer();
+    return Buffer.from(arr);
+  } finally {
+    clearTimeout(timer);
+  }
+}
+
+async function callDashScopeQwenImage2(
+  apiKey: string,
+  model: string,
+  snapshotDataUrl: string,
+  prompt: string,
+): Promise<{ imageBuffer: Buffer; provider: string; model: string }> {
+  const ctrl = new AbortController();
+  const timer = setTimeout(() => ctrl.abort(), 75_000);
+  try {
+    const resp = await fetch(
+      "https://dashscope.aliyuncs.com/api/v1/services/aigc/multimodal-generation/generation",
+      {
+        method: "POST",
+        headers: {
+          Authorization: `Bearer ${apiKey}`,
+          "Content-Type": "application/json",
+        },
+        body: JSON.stringify({
+          model,
+          input: {
+            messages: [
+              {
+                role: "user",
+                content: [{ image: snapshotDataUrl }, { text: prompt }],
+              },
+            ],
+          },
+          parameters: { n: 1, watermark: false },
+        }),
+        signal: ctrl.signal,
+      },
+    );
+    const data: any = await resp.json().catch(() => ({}));
+    if (!resp.ok) {
+      throw new Error(
+        `DashScope ${model} HTTP ${resp.status}: ${data?.message || JSON.stringify(data).slice(0, 200)}`,
+      );
+    }
+    const content = data?.output?.choices?.[0]?.message?.content;
+    const imgItem = Array.isArray(content)
+      ? content.find((c: any) => typeof c?.image === "string" && c.image)
+      : undefined;
+    if (!imgItem?.image) {
+      throw new Error(`DashScope ${model} returned no image url`);
+    }
+    const imageBuffer = await fetchBuffer(imgItem.image);
+    return { imageBuffer, provider: "dashscope-multimodal", model };
+  } finally {
+    clearTimeout(timer);
+  }
+}
+
+async function callDashScopeWanxImageEdit(
+  apiKey: string,
+  snapshotDataUrl: string,
+  prompt: string,
+): Promise<{ imageBuffer: Buffer; provider: string; model: string }> {
+  const model = "wanx2.1-imageedit";
+  const submitResp = await fetch(
+    "https://dashscope.aliyuncs.com/api/v1/services/aigc/image2image/image-synthesis",
+    {
+      method: "POST",
+      headers: {
+        Authorization: `Bearer ${apiKey}`,
+        "Content-Type": "application/json",
+        "X-DashScope-Async": "enable",
+      },
+      body: JSON.stringify({
+        model,
+        input: {
+          function: "description_edit",
+          prompt,
+          base_image_url: snapshotDataUrl,
+        },
+        parameters: { n: 1, watermark: false },
+      }),
+    },
+  );
+  const submitData: any = await submitResp.json().catch(() => ({}));
+  if (!submitResp.ok || !submitData?.output?.task_id) {
+    throw new Error(
+      `DashScope ${model} submit HTTP ${submitResp.status}: ${submitData?.message || "no task_id"}`,
+    );
+  }
+  const taskId = String(submitData.output.task_id);
+  for (let i = 0; i < 32; i++) {
+    await new Promise((r) => setTimeout(r, 2000));
+    const pollResp = await fetch(
+      `https://dashscope.aliyuncs.com/api/v1/tasks/${encodeURIComponent(taskId)}`,
+      { headers: { Authorization: `Bearer ${apiKey}` } },
+    );
+    const pollData: any = await pollResp.json().catch(() => ({}));
+    const status = pollData?.output?.task_status;
+    if (status === "SUCCEEDED") {
+      const url = pollData?.output?.results?.[0]?.url;
+      if (!url) throw new Error("Wanx succeeded without result URL");
+      const imageBuffer = await fetchBuffer(url);
+      return { imageBuffer, provider: "dashscope-wanx-async", model };
+    }
+    if (status === "FAILED" || status === "CANCELED") {
+      throw new Error(
+        `Wanx task ${status}: ${pollData?.output?.message || pollData?.output?.code || "unknown"}`,
+      );
+    }
+  }
+  throw new Error("DashScope wanx2.1-imageedit timed out");
+}
+
+export class AiRenderService {
+  private readonly rendersRoot: string;
+  private readonly customRenderer?: ExternalImageRendererFn;
+
+  constructor(dataDir: string, customRenderer?: ExternalImageRendererFn) {
+    this.rendersRoot = path.join(dataDir, "ai-renders");
+    fs.mkdirSync(this.rendersRoot, { recursive: true });
+    this.customRenderer = customRenderer;
+  }
+
+  private resolveApiKey(): string {
+    return (
+      process.env.ACTISCAPE_RENDER_API_KEY?.trim() ||
+      process.env.ACTISCAPE_VISION_API_KEY?.trim() ||
+      process.env.DEEPSEEK_API_KEY?.trim() ||
+      ""
+    );
+  }
+
+  status() {
+    const hasKey = Boolean(this.resolveApiKey() || this.customRenderer);
+    return {
+      configured: hasKey,
+      primaryModel: process.env.ACTISCAPE_RENDER_MODEL?.trim() || "qwen-image-2.0",
+      fallbackModel: "wanx2.1-imageedit",
+      providerMode: process.env.ACTISCAPE_RENDER_PROVIDER?.trim() || "dashscope-pluggable",
+      presets: AI_RENDER_STYLE_PRESETS,
+      lightingMoods: AI_RENDER_LIGHTING_MOODS,
+    };
+  }
+
+  private safeProjectDir(projectId: string): string {
+    const safe = projectId.replace(/[^a-zA-Z0-9_-]/g, "_").slice(0, 80);
+    return path.join(this.rendersRoot, safe);
+  }
+
+  private indexFile(projectId: string): string {
+    return path.join(this.safeProjectDir(projectId), "index.json");
+  }
+
+  listRenders(projectId: string): AiRenderRecord[] {
+    const idxPath = this.indexFile(projectId);
+    if (!fs.existsSync(idxPath)) return [];
+    try {
+      const parsed = JSON.parse(fs.readFileSync(idxPath, "utf8"));
+      return Array.isArray(parsed) ? parsed : [];
+    } catch {
+      return [];
+    }
+  }
+
+  getFilePath(projectId: string, filename: string): string | undefined {
+    const cleanFile = path.basename(filename);
+    if (!/^[a-zA-Z0-9_-]+\.(png|jpg|jpeg|webp)$/i.test(cleanFile)) return undefined;
+    const full = path.join(this.safeProjectDir(projectId), cleanFile);
+    if (!fs.existsSync(full)) return undefined;
+    return full;
+  }
+
+  async renderPhotoreal(input: AiRenderInput): Promise<AiRenderRecord> {
+    const startedAt = Date.now();
+    const stylePreset =
+      AI_RENDER_STYLE_PRESETS.find((s) => s.id === input.stylePreset) ||
+      AI_RENDER_STYLE_PRESETS[0];
+    const lightingMood =
+      AI_RENDER_LIGHTING_MOODS.find((m) => m.id === input.lightingMood) ||
+      AI_RENDER_LIGHTING_MOODS[0];
+    const extraPrompt = (input.extraPrompt || "").trim().slice(0, 300);
+
+    const dataUriMatch = input.snapshotDataUrl.match(
+      /^data:image\/(png|jpeg|jpg|webp);base64,([A-Za-z0-9+/=\s]+)$/i,
+    );
+    if (!dataUriMatch) {
+      throw new Error("无效的 3D 视口截图格式（需要 Base64 Data URI）");
+    }
+    const ext = dataUriMatch[1].toLowerCase() === "png" ? "png" : "jpg";
+    const beforeBuffer = Buffer.from(dataUriMatch[2].replace(/\s+/g, ""), "base64");
+    if (beforeBuffer.length < 200 || beforeBuffer.length > 12 * 1024 * 1024) {
+      throw new Error("视口截图大小超出限制");
+    }
+
+    const promptUsed = buildGeometryLockedRenderPrompt({
+      plan: input.plan,
+      stylePreset,
+      lightingMood,
+      extraPrompt,
+    });
+
+    const hash = crypto
+      .createHash("sha256")
+      .update(beforeBuffer)
+      .update("|")
+      .update(stylePreset.id)
+      .update("|")
+      .update(lightingMood.id)
+      .update("|")
+      .update(extraPrompt)
+      .digest("hex")
+      .slice(0, 14);
+
+    const existing = this.listRenders(input.projectId);
+    if (!input.forceRegenerate) {
+      const hit = existing.find((r) => r.renderId === hash);
+      if (hit && this.getFilePath(input.projectId, path.basename(hit.afterUrl))) {
+        return { ...hit, cached: true, elapsedMs: Date.now() - startedAt };
+      }
+    }
+
+    const renderId = input.forceRegenerate
+      ? `${hash}-${Date.now().toString(36).slice(-4)}`
+      : hash;
+
+    let rendered: { imageBuffer: Buffer; provider: string; model: string };
+    if (this.customRenderer) {
+      rendered = await this.customRenderer({
+        snapshotDataUrl: input.snapshotDataUrl,
+        prompt: promptUsed,
+      });
+    } else {
+      const apiKey = this.resolveApiKey();
+      if (!apiKey) {
+        throw new Error(
+          "未检测到图生图 API Key（请配置 ACTISCAPE_RENDER_API_KEY 或 ACTISCAPE_VISION_API_KEY）",
+        );
+      }
+      const primaryModel =
+        process.env.ACTISCAPE_RENDER_MODEL?.trim() || "qwen-image-2.0";
+      try {
+        rendered = await callDashScopeQwenImage2(
+          apiKey,
+          primaryModel,
+          input.snapshotDataUrl,
+          promptUsed,
+        );
+      } catch (primaryErr) {
+        rendered = await callDashScopeWanxImageEdit(
+          apiKey,
+          input.snapshotDataUrl,
+          promptUsed,
+        ).catch((fallbackErr) => {
+          throw new Error(
+            `写实渲染主备接口均失败：主(${String(primaryErr)})；备(${String(fallbackErr)})`,
+          );
+        });
+      }
+    }
+
+    const projDir = this.safeProjectDir(input.projectId);
+    fs.mkdirSync(projDir, { recursive: true });
+    const beforeFile = `${renderId}-before.${ext}`;
+    const afterFile = `${renderId}-after.png`;
+    fs.writeFileSync(path.join(projDir, beforeFile), beforeBuffer);
+    fs.writeFileSync(path.join(projDir, afterFile), rendered.imageBuffer);
+
+    const safePid = encodeURIComponent(
+      input.projectId.replace(/[^a-zA-Z0-9_-]/g, "_").slice(0, 80),
+    );
+    const record: AiRenderRecord = {
+      renderId,
+      projectId: input.projectId,
+      revision: input.revision,
+      createdAt: new Date().toISOString(),
+      stylePreset: stylePreset.id,
+      styleLabel: stylePreset.label,
+      lightingMood: lightingMood.id,
+      lightingLabel: lightingMood.label,
+      extraPrompt,
+      provider: rendered.provider,
+      model: rendered.model,
+      elapsedMs: Date.now() - startedAt,
+      cached: false,
+      beforeUrl: `/api/ai-renders/${safePid}/${beforeFile}`,
+      afterUrl: `/api/ai-renders/${safePid}/${afterFile}`,
+      promptUsed,
+    };
+
+    const nextList = [
+      record,
+      ...existing.filter((r) => r.renderId !== record.renderId),
+    ].slice(0, 24);
+    fs.writeFileSync(this.indexFile(input.projectId), JSON.stringify(nextList, null, 2));
+    return record;
+  }
+}

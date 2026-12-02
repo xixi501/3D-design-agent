@@ -33,6 +33,9 @@ import * as THREE from "three";
 import { GLTFExporter } from "three/examples/jsm/exporters/GLTFExporter.js";
 import { initSafetyTwinPlugin } from "./plugins/safety-twin-plugin.js";
 import { initSceneGalleryPlugin } from "./plugins/scene-gallery-plugin.js";
+import { initAiRenderPlugin } from "./plugins/ai-render-plugin.js";
+import { initSkillStudioPlugin } from "./plugins/skill-studio-plugin.js";
+import { initMoodboardPlugin } from "./plugins/moodboard-plugin.js";
 import { svgIcon } from "./ui/icons.js";
 import { exportPlanToDxf } from "./export-dxf.js";
 import { heroVariantsFor, preloadHeroManifest, hasHeroAsset, heroPreviewUrlFor } from "./modeling/hero-assets.js";
@@ -54,7 +57,7 @@ root.innerHTML = `<header class="app-bar">
   <div class="bar-actions">
     <button id="new-project" class="quiet">新建空间</button>
     <button id="open-project" class="quiet">打开项目</button>
-    <details class="export-actions"><summary>导出${svgIcon("chevronDown", 13)}</summary><button id="export-dxf">导出 CAD 平面图 (.dxf)</button><button id="export-image">导出完整平面图 PNG</button><button id="export-image-3d">导出当前 3D 视图 PNG</button><button id="export-glb">导出 3D 场景 GLB（VR）</button><button id="export-pdf">打印 / 保存为 PDF</button><button id="export-project">导出项目 JSON</button></details>
+    <details class="export-actions"><summary>导出${svgIcon("chevronDown", 13)}</summary><button id="export-dxf">导出 CAD 平面图 (.dxf)</button><button id="export-image">导出完整平面图 PNG</button><button id="export-image-3d">导出当前 3D 视图 PNG</button><button id="export-glb">导出 3D 场景 GLB（VR）</button><button id="export-moodboard">可编辑材质色卡与改造方案书 (PNG/PDF)</button><button id="export-pdf">打印 / 保存为 PDF</button><button id="export-project">导出项目 JSON</button></details>
     <details class="more-actions"><summary aria-label="更多项目操作">•••</summary><button id="open-structure">结构编辑（2D 建墙）</button><button id="import-project">导入 JSON</button></details>
     <button id="mobile-agent" class="mobile-only" title="打开 AI 设计搭档">AI</button>
     <button id="context-toggle" class="mobile-only" title="打开项目上下文">属性</button>
@@ -100,6 +103,7 @@ root.innerHTML = `<header class="app-bar">
         <details class="stage-more" id="stage-more">
           <summary title="更多视图与检验工具">工具${svgIcon("chevronDown", 12)}</summary>
           <div class="stage-more-menu">
+            <button id="ai-photoreal-btn" title="基于当前真 3D 视口一键生成杂志级照片写实效果图并支持滑杆对比">AI 照片级写实出图</button>
             <button id="photoreal" title="在当前视口实时累积路径追踪采样（不刷新页面）">影棚光追出图</button>
             <button id="frame" title="居中视图">居中视图</button>
             <button id="toggle-labels" class="active" title="显示或隐藏 3D 房间名称标签">房间名标签</button>
@@ -138,7 +142,9 @@ root.innerHTML = `<header class="app-bar">
           <button type="button" class="sel-swatch" data-color="#ece6dc" style="--sw:#ece6dc" title="奶白米灰"></button>
           <button type="button" class="sel-swatch" data-color="#8c9e8a" style="--sw:#8c9e8a" title="鼠尾草绿"></button>
         </span>
-        <button id="sel-ai-edit" type="button" hidden title="针对当前家具发送 AI 微调指令">${svgIcon("sparkle", 13)}AI 微调</button>
+        <button id="sel-ai-edit" type="button" hidden title="以 EditScope 锁死其余家具，将当前对象加入 AI 对话微调">${svgIcon("sparkle", 13)}锁定入对话</button>
+        <button id="sel-wall-anchor" type="button" hidden title="一键为高柜加装/取消 L 型防震入墙锚固">${svgIcon("shield", 13)}入墙锚固</button>
+        <button id="sel-ai-render" type="button" hidden title="聚焦当前区域并生成 AI 照片级写实效果图">${svgIcon("camera", 13)}写实出图</button>
         <button id="sel-focus" type="button" title="平滑拉近镜头聚焦观察">${svgIcon("focus", 13)}聚焦</button>
         <button id="sel-delete" type="button" class="sel-danger" title="删除对象 (Delete)">${svgIcon("trash", 13)}</button>
       </div>
@@ -603,6 +609,19 @@ function updateSelectionActions() {
   $("#sel-focus").hidden = !isFurn;
   $("#sel-swatches").hidden = !isFurn;
   $("#sel-ai-edit").hidden = !isFurn;
+  $("#sel-ai-render").hidden = !isFurn;
+  const anchorBtn = document.getElementById("sel-wall-anchor") as HTMLButtonElement | null;
+  if (anchorBtn) {
+    const isTall = Boolean(furniture && Number(furniture.h || 0) >= 1400);
+    anchorBtn.hidden = !isTall;
+    if (isTall && furniture) {
+      const anchored = Boolean((furniture.opt as any)?.wallAnchored);
+      anchorBtn.classList.toggle("active", anchored);
+      anchorBtn.innerHTML = anchored
+        ? `${svgIcon("check", 13)}已入墙锚固`
+        : `${svgIcon("shield", 13)}入墙锚固`;
+    }
+  }
   if (furniture) {
     const curHex = (furniture.color || (furniture.opt as any)?.tint || "").toLowerCase();
     document.querySelectorAll<HTMLButtonElement>("#sel-swatches .sel-swatch").forEach((sw) => {
@@ -2908,7 +2927,38 @@ $("#sel-ai-edit").onclick = () => {
   document.getElementById("workbench")?.classList.remove("left-collapsed");
   const leftBtn = document.querySelector<HTMLButtonElement>("#toggle-left-rail");
   leftBtn?.classList.remove("active");
-  chat.focusWithDraft(`把「${f.name || "这件家具"}」`);
+  chat.lockSelectionForEdit({
+    id: f.id,
+    name: f.name || "这件家具",
+    totalCount: project.plan.furniture.length,
+  });
+  message(`已将「${f.name || "对象"}」锁定加入 AI 对话（EditScope 保护其余 ${Math.max(0, project.plan.furniture.length - 1)} 件 0mm 不动）`);
+};
+$("#sel-wall-anchor").onclick = async () => {
+  if (!selection || selection.collection !== "furniture" || !project) return;
+  const f = project.plan.furniture.find((item) => item.id === selection!.id);
+  if (!f) return;
+  const nextAnchored = !Boolean((f.opt as any)?.wallAnchored);
+  try {
+    await commands(
+      [
+        {
+          type: "update",
+          collection: "furniture",
+          id: f.id,
+          patch: { opt: { ...(f.opt || {}), wallAnchored: nextAnchored } },
+        },
+      ],
+      nextAnchored ? `为「${f.name}」加装防震墙锚` : `取消「${f.name}」防震墙锚`,
+    );
+    updateSelectionActions();
+    message(nextAnchored ? `已为「${f.name}」规划 L 型防震入墙锚固（地震倾覆风险已消除）` : `已取消「${f.name}」入墙锚固`);
+  } catch (e) {
+    fail(e);
+  }
+};
+$("#sel-ai-render").onclick = () => {
+  window.dispatchEvent(new CustomEvent("actiscape:open-ai-render"));
 };
 $("#toggle-mood").onclick = () => {
   const next = three.lightingMood === "day" ? "evening" : "day";
@@ -3147,12 +3197,78 @@ guideDialog.querySelectorAll<HTMLButtonElement>("[data-guide-prompt]").forEach((
     message("已将演示指令填入左侧 AI 输入框，点击发送即可体验");
   };
 });
+const aiRenderPlugin = initAiRenderPlugin({
+  three,
+  getProject: () => project,
+  setViewMode: (m) => setView(m, false),
+  notifyMessage: message,
+});
+$("#ai-photoreal-btn").onclick = () => {
+  const details = $("#stage-more") as HTMLDetailsElement | null;
+  if (details) details.open = false;
+  void aiRenderPlugin.open();
+};
+const moodboardPlugin = initMoodboardPlugin({
+  getProject: () => project,
+  capture3dSnapshot: () => aiRenderPlugin.captureClean3dSnapshot(),
+  getLatestAiRenderUrl: () => aiRenderPlugin.getLatestRenderUrl(),
+  notifyMessage: message,
+});
+$("#export-moodboard").onclick = () => {
+  moodboardPlugin.open();
+};
 const sceneGallery = initSceneGalleryPlugin({
   getProject: () => project,
   ensureEditableProject,
   openProject: open,
   setViewMode: (m) => setView(m, false),
   notifyMessage: message,
+});
+initSkillStudioPlugin({
+  getProject: () => project,
+  ensureEditableProject,
+  openProject: open,
+  setViewMode: (m) => setView(m, false),
+  notifyMessage: message,
+  onPrefillPrompt: (promptText) => {
+    $("#workbench").classList.remove("left-collapsed");
+    $("#toggle-left-rail")?.classList.remove("active");
+    chat.prefillPrompt(promptText);
+    message("已填入专业空间指令，点击发送即可启动多智能体规划");
+  },
+  onOpenFloorplan: () => {
+    $("#workbench").classList.remove("left-collapsed");
+    chat.openFloorplan();
+  },
+  onOpenPhotoImport: () => {
+    $("#quick-catalog-btn")?.click();
+  },
+  onOpenGallery: () => {
+    document.getElementById("open-scene-gallery")?.click();
+  },
+  onOpenAiRender: (preset) => void aiRenderPlugin.open(preset),
+  onOpenMoodboard: () => {
+    window.dispatchEvent(
+      new CustomEvent("actiscape:open-moodboard", {
+        detail: { heroRenderUrl: aiRenderPlugin.getLatestRenderUrl() },
+      }),
+    );
+  },
+  onRunSafetyAction: (action) => {
+    safetyTwinPlugin?.openTwinInspectorTab();
+    setTimeout(() => {
+      if (action === "repair") document.getElementById("st-auto-fix")?.click();
+      else if (action === "quake") {
+        (document.querySelector('[data-intensity="8"]') as HTMLButtonElement | null)?.click();
+        document.getElementById("st-run-quake")?.click();
+      } else if (action === "night") document.getElementById("st-night-linkage")?.click();
+      else if (action === "quote") document.getElementById("st-quote-btn")?.click();
+    }, 120);
+  },
+  onExportGlb: () => $("#export-glb")?.click(),
+  onExportMujoco: () => {
+    if (project) window.location.href = `/api/projects/${project.id}/export-mujoco`;
+  },
 });
 try {
   const params = new URLSearchParams(location.search);

@@ -213,7 +213,7 @@ def build_required_items_from_plan(plan: dict, issue_codes: list[str] | None = N
         items.append(
             {
                 "category": "mmwave_fall_sensor",
-                "targetObjectName": f"卧室/客餐厅重点看护区（{max(1, len(sensors))} 处顶角布点）",
+                "targetObjectName": f"卧室/客餐厅重点看护区（{max(1, len(sensors))} 处吸顶/顶角布点）",
                 "quantity": max(1, len(sensors)),
                 "reasonCode": "SENSOR_BLIND_SPOT",
                 "retrofitStatus": (

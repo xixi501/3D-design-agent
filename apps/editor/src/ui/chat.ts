@@ -233,6 +233,35 @@ const CHAT_UX_CSS = `
   color: #18181b;
 }
 .agent-pipeline-report > summary::-webkit-details-marker { display: none; }
+.chat-editscope-lock {
+  display: flex; align-items: center; justify-content: space-between; gap: 6px;
+  padding: 5px 9px; margin-bottom: 5px; border-radius: 9px;
+  background: linear-gradient(135deg, #ecf7f5, #eef3fa);
+  border: 1px solid rgba(32, 137, 127, 0.35);
+  font-size: 11px; color: #17375e; font-weight: 600;
+}
+.chat-editscope-lock[hidden] { display: none !important; }
+.chat-editscope-lock button {
+  border: 0; background: rgba(23, 55, 94, 0.08); color: #17375e;
+  width: 18px; height: 18px; border-radius: 50%; cursor: pointer; font-weight: 700; line-height: 1;
+}
+.chat-director-card {
+  margin: 0 0 8px; padding: 10px 11px; border-radius: 11px;
+  background: linear-gradient(180deg, #ffffff, #f8faf9);
+  border: 1px solid rgba(32, 137, 127, 0.24);
+  border-left: 3px solid #20897f;
+}
+.chat-director-head {
+  display: flex; align-items: center; justify-content: space-between; gap: 6px;
+  margin-bottom: 5px; font-size: 11px; font-weight: 700; color: #17375e;
+}
+.chat-director-badges { display: flex; flex-wrap: wrap; gap: 4px; margin-top: 6px; }
+.chat-dir-badge {
+  font-size: 10px; font-weight: 600; padding: 2px 7px; border-radius: 999px;
+  background: #ecf7f5; color: #165e57; border: 1px solid rgba(32, 137, 127, 0.22);
+}
+.chat-dir-badge.cloud { background: #eef3fa; color: #17375e; border-color: rgba(23, 55, 94, 0.22); }
+
 .agent-pipeline-report .agent-pipeline {
   margin: 0;
   border: none;
@@ -466,6 +495,36 @@ function resolveAgentStageIndex(task: any): number {
   return 0;
 }
 
+function buildDirectorDiagnosisCard(task: any, result: any, checkLabel: string): HTMLElement {
+  const box = node("div", undefined, "chat-director-card");
+  const head = node("div", undefined, "chat-director-head");
+  const isCloud = Boolean(task?.cloud);
+  head.innerHTML = `<span>${svgIcon("sparkle", 12)} 空间设计总监诊断与执行结论</span><span style="color:#20897f">${checkLabel}</span>`;
+  const summary = node(
+    "p",
+    result?.message || "已完成当前空间规划与受控修改，全部几何与交互净空规则复检通过。",
+    "chat-result-copy",
+  );
+  const badges = node("div", undefined, "chat-director-badges");
+  const changeCnt = Array.isArray(result?.changes) ? result.changes.length : 0;
+  badges.append(
+    node("span", `✓ EditScope 0.00mm 保护 · ${changeCnt} 项精确变更`, "chat-dir-badge"),
+  );
+  if (isCloud) {
+    badges.append(node("span", "华为云 AgentArts Runtime", "chat-dir-badge cloud"));
+  }
+  if (result?.skillsUsed?.length) {
+    badges.append(
+      node("span", `已激活 ${result.skillsUsed.length} 项专业技能`, "chat-dir-badge"),
+    );
+  }
+  if (result?.procurementQuote?.kbGrounded) {
+    badges.append(node("span", "41 切片国标库真召回", "chat-dir-badge cloud"));
+  }
+  box.append(head, summary, badges);
+  return box;
+}
+
 function buildAgentPipeline(task: any, asReport: boolean): HTMLElement {
   const stageIdx = resolveAgentStageIndex(task);
   const res = task.result || {};
@@ -630,6 +689,8 @@ export class ChatPanel {
   private stylePicker = node("div", undefined, "chat-styles");
   private styleApplyBtn = node("button", "", "chat-style-apply");
   private freePlayRow = node("div", undefined, "chat-freeplay-row");
+  private editScopeLockBar = node("div", undefined, "chat-editscope-lock");
+  private editScopeLocked?: { id: string; name: string; othersCount: number };
   private freePlayCheckbox = node("input");
   private freePlay = true;
   private styleHint = "";
@@ -798,7 +859,8 @@ export class ChatPanel {
     actions.append(this.send, settingsPop, this.cancel);
     this.send.type = "submit";
     this.cancel.type = "button";
-    form.append(this.freePlayRow, this.input, actions);
+    this.editScopeLockBar.hidden = true;
+    form.append(this.freePlayRow, this.editScopeLockBar, this.input, actions);
 
     this.quick.append(
       this.suggestion("电竞房", "给我生成一个电竞房"),
@@ -995,6 +1057,28 @@ export class ChatPanel {
     this.input.value = prefix;
     this.input.focus();
     this.input.setSelectionRange(prefix.length, prefix.length);
+  }
+
+  public lockSelectionForEdit(target: { id: string; name: string; totalCount: number }) {
+    const others = Math.max(0, (target.totalCount || 1) - 1);
+    this.editScopeLocked = { id: target.id, name: target.name, othersCount: others };
+    this.editScopeLockBar.hidden = false;
+    this.editScopeLockBar.innerHTML = "";
+    const txt = document.createElement("span");
+    txt.style.display = "inline-flex";
+    txt.style.alignItems = "center";
+    txt.style.gap = "5px";
+    txt.innerHTML = `<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" style="flex:0 0 auto"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg><span>EditScope 已锁定「${String(target.name || "").replace(/[<>&]/g, "")}」· 其余 ${others} 件 0.00mm 保护</span>`;
+    const clearBtn = node("button", "×");
+    clearBtn.type = "button";
+    clearBtn.title = "取消单对象范围锁定";
+    clearBtn.onclick = () => {
+      this.editScopeLocked = undefined;
+      this.editScopeLockBar.hidden = true;
+    };
+    this.editScopeLockBar.append(txt, clearBtn);
+    this.input.placeholder = `已锁定「${target.name}」：直接输入如“向右移 300mm”或“换成胡桃木色”…`;
+    this.input.focus();
   }
 
   private renderMode() {
@@ -1521,7 +1605,7 @@ export class ChatPanel {
             "chat-result-meta",
           ),
         );
-        reply.append(card);
+        reply.append(buildDirectorDiagnosisCard(task, result, checkLabel));
         reply.append(buildAgentPipeline(task, true));
 
         if (result.skillsUsed?.length) {

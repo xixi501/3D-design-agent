@@ -33,6 +33,7 @@ import { RoutedFloorplanStore } from "./scene-floorplan-drafts.js";
 import { agentProxy } from "./agent-proxy.js";
 import { agentArtsProxy } from "./agentarts-proxy.js";
 import { safetyRoutes } from "./safety-routes.js";
+import { aiRenderRoutes } from "./ai-render-routes.js";
 import { registerAssetDemo } from "./asset-demo.js";
 
 const VALID_REF_VIEWS = new Set<ReferenceViewLabel>([
@@ -208,7 +209,8 @@ export async function createApp(options: {
           sub === "/checks" ||
           sub === "/safety-audit" ||
           sub === "/export-mujoco" ||
-          sub === "/render";
+          sub === "/render" ||
+          sub === "/ai-render";
         if (owner === "public" && request.method !== "GET" && !readOnlySafePost) {
           return reply.code(403).send({
             error: "PUBLIC_READONLY",
@@ -280,6 +282,7 @@ export async function createApp(options: {
   agentProxy(app, store);
   agentArtsProxy(app);
   safetyRoutes(app, store, notify);
+  aiRenderRoutes(app, store, options.dataDir, (options as any).customAiRenderer);
   app.get(
     "/api/catalog",
     {

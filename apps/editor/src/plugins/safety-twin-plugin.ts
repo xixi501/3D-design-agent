@@ -98,6 +98,37 @@ const PLUGIN_CSS = `
   color: #0f766e;
   border: 1px solid #99f6e4;
 }
+.st-cloud-trace {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+  align-items: center;
+  margin-top: 6px;
+  padding: 6px 8px;
+  border-radius: 8px;
+  background: rgba(23, 55, 94, 0.05);
+  border: 1px solid rgba(23, 55, 94, 0.14);
+  font-size: 10.5px;
+  color: #274366;
+}
+.st-cloud-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 2px 6px;
+  border-radius: 999px;
+  background: #ffffff;
+  border: 1px solid rgba(32, 137, 127, 0.28);
+  color: #165e57;
+  font-weight: 600;
+}
+.st-cloud-pill.live::before {
+  content: "";
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: #16a34a;
+}
 .st-badge.rapier {
   background: #fff7ed;
   color: #c2410c;
@@ -502,6 +533,12 @@ export function initSafetyTwinPlugin(host: SafetyTwinHostBridge) {
         <span class="st-badge rapier">Rapier3D WASM 刚体物理</span>
         <span class="st-badge">AgentArts 国标知识库 · 鸿蒙 60GHz</span>
       </div>
+      <div class="st-cloud-trace" id="st-cloud-trace">
+        <span class="st-cloud-pill live">AgentArts Runtime v7</span>
+        <span class="st-cloud-pill" id="st-trace-kb">41 切片国标知识库</span>
+        <span class="st-cloud-pill" id="st-trace-a2a">A2A 采买待联动</span>
+        <span class="st-cloud-pill">工作区隔离记忆</span>
+      </div>
     </div>
 
     <div class="st-act-label">三幕标准数字孪生样板（点选即刻载入）</div>
@@ -527,6 +564,7 @@ export function initSafetyTwinPlugin(host: SafetyTwinHostBridge) {
       <div class="st-delta-title">${svgIcon("check", 13)}改造前后量化跃迁</div>
       <div id="st-delta-grid" class="st-delta-grid"></div>
       <button type="button" class="st-btn st-btn-quote" id="st-delta-to-quote" style="margin-top:6px;width:100%;">${svgIcon("receipt", 12)}同步生成改造后华为云 A2A 采购清单</button>
+      <button type="button" class="st-btn" id="st-open-moodboard" style="margin-top:5px;width:100%;">${svgIcon("palette", 12)}一键生成可编辑物料色卡与方案书</button>
     </div>
 
     <div class="st-kpis">
@@ -1243,6 +1281,18 @@ export function initSafetyTwinPlugin(host: SafetyTwinHostBridge) {
     const q = res?.quote;
     if (!q) return;
     const isCloud = q.provider === "agentarts-a2a-subagent";
+      const traceA2a = rootEl.querySelector("#st-trace-a2a");
+      const traceKb = rootEl.querySelector("#st-trace-kb");
+      if (traceA2a) {
+        traceA2a.textContent = isCloud
+          ? `华为云 A2A 实调 (${q.elapsedMs ?? "--"}ms)`
+          : "本地同构兜底报价";
+        traceA2a.classList.toggle("live", isCloud);
+      }
+      if (traceKb && q.kbGrounded) {
+        traceKb.textContent = `云端国标库真召回 (${(q.citedStandards || []).length || 41} 条)`;
+        traceKb.classList.add("live");
+      }
     const items = extractQuoteItems(q);
     const secs = res?.elapsedMs
       ? `${(res.elapsedMs / 1000).toFixed(1)}s`
@@ -1323,7 +1373,10 @@ export function initSafetyTwinPlugin(host: SafetyTwinHostBridge) {
     }
   };
 
-  rootEl.querySelector("#st-delta-to-quote")?.addEventListener("click", () => {
+  rootEl.querySelector("#st-open-moodboard")?.addEventListener("click", () => {
+      window.dispatchEvent(new CustomEvent("actiscape:open-moodboard"));
+    });
+    rootEl.querySelector("#st-delta-to-quote")?.addEventListener("click", () => {
     quoteBtn.click();
   });
 

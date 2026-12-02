@@ -153,21 +153,134 @@ root.innerHTML = `<header class="app-bar">
       <div id="walk-hud" hidden><div class="walk-crosshair"></div><div class="walk-tip">WASD 移动 · 拖动环顾 · E 交互 · Esc 退出</div><div id="walk-target" class="walk-target" hidden><kbd>E</kbd><span id="walk-target-text"></span></div><div id="walk-toast" class="walk-toast" hidden></div><div id="walk-map" class="walk-map"><div class="walk-map-head"><span>俯视导航</span><small>点击传送</small><button id="walk-map-toggle" class="walk-map-toggle" type="button" title="收起或展开小地图">收起</button></div><canvas id="walk-map-canvas" width="240" height="180"></canvas></div></div>
       <div id="stage-busy" class="stage-busy" hidden><div class="stage-busy-card"><span class="agent-orb mini">AI</span><div><strong>AI 正在构建空间</strong><span id="stage-busy-label">理解空间与需求…</span></div><i aria-hidden="true"></i></div></div>
       <div id="empty-state" class="empty-state">
-        <div class="empty-hero-shell">
-          <div class="empty-brand-mark" aria-hidden="true">
-            <svg width="34" height="34" viewBox="0 0 36 36" fill="none">
-              <rect x="2.5" y="2.5" width="31" height="31" rx="9" stroke="currentColor" stroke-width="2"/>
-              <path d="M11 23V14.5L18 10.5L25 14.5V23" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/>
-              <path d="M15 23V17.5H21V23" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/>
-            </svg>
-            <span>演境 · ACTISCAPE</span>
+        <div class="landing-backdrop" aria-hidden="true"></div>
+        <div class="landing-stage">
+          <div class="landing-left">
+            <div class="landing-kicker">
+              <span class="landing-kicker-rule" aria-hidden="true"></span>
+              <span>ACTISCAPE STUDIO</span>
+              <span class="landing-kicker-slash" aria-hidden="true">/</span>
+              <span>AI 3D 空间智演工作台</span>
+            </div>
+
+            <h1 class="landing-title">
+              <span class="landing-title-line">空间，从此</span>
+              <span class="landing-title-accent">可推演、可验证、可落地</span>
+            </h1>
+
+            <p class="landing-lede">
+              毫米级真 3D 架构、多智能体协同与鸿蒙安全数字孪生，从一句话构想或一张 2D 户型图，直达可验证、可出图、可施工的全屋方案。
+            </p>
+
+            <div class="landing-prompt-dock">
+              <div class="landing-prompt-row">
+                <input
+                  id="landing-prompt-input"
+                  type="text"
+                  placeholder="描述你的理想空间，如“115㎡ 原木三室两厅”或“适老康养房”"
+                  autocomplete="off"
+                />
+                <button id="landing-prompt-go" type="button" class="landing-prompt-submit">
+                  <span>立即生成</span><span aria-hidden="true">→</span>
+                </button>
+              </div>
+              <div class="landing-prompt-chips">
+                <span class="landing-chip-label">快捷灵感</span>
+                <button type="button" class="landing-chip" data-landing-prompt="帮我生成一套 115㎡ 现代原木风三室两厅一厨两卫，全屋自然采光，自由发挥">115㎡ 现代原木三室两厅</button>
+                <button type="button" class="landing-chip" data-landing-prompt="帮我生成一套 65㎡ 适老康养无障碍一室一厅，轮椅通道宽敞、暖木色系，自由发挥">适老康养无障碍一居</button>
+                <button type="button" class="landing-chip" data-landing-prompt="带家庭健身房、衣帽间、电竞房，然后一个卧室，一个客厅，一个餐厅，一厨一卫的房子">7 房全屋定制含电竞健身</button>
+              </div>
+            </div>
+
+            <div class="empty-hero-actions landing-actions">
+              <button id="empty-floorplan" type="button" class="landing-btn-primary">
+                ${svgIcon("blueprint", 15)}<span>上传 2D 户型图重建 3D</span>
+              </button>
+              <button id="empty-example" type="button" class="landing-btn-secondary">
+                <span>探索 14 套精品样板画廊</span><span aria-hidden="true">→</span>
+              </button>
+              <button id="empty-prompt" type="button" class="landing-btn-link">
+                从空白画布开始
+              </button>
+            </div>
+
+            <div class="landing-metrics">
+              <div class="landing-metric">
+                <strong>0.01<em>mm</em></strong>
+                <span>真 3D 几何严格锁定</span>
+              </div>
+              <div class="landing-metric">
+                <strong>34<em>项</em></strong>
+                <span>空间与国标 Skill 池</span>
+              </div>
+              <div class="landing-metric">
+                <strong>60<em>GHz</em></strong>
+                <span>鸿蒙安全与物理孪生</span>
+              </div>
+            </div>
           </div>
-          <h1>空间，从此<em>可推演、可验证、可落地</em></h1>
-          <p class="empty-lede">毫米级真 3D 架构与多智能体协同设计工作台</p>
-          <div class="empty-hero-actions">
-            <button id="empty-example" type="button" class="empty-action-primary">探索精品样板画廊<span>→</span></button>
-            <button id="empty-prompt" type="button" class="empty-action-ghost">从一句话开始生成</button>
-            <button id="empty-floorplan" type="button" class="empty-action-ghost">上传 2D 户型图重建</button>
+
+          <div class="landing-right">
+            <div class="landing-showcase-frame" id="landing-showcase-frame">
+              <div class="landing-compare-stage" id="landing-compare-stage" style="--split:52%;">
+                <img
+                  id="landing-img-after"
+                  class="landing-compare-img"
+                  src="/landing-showcase/hero-living-after.jpg"
+                  alt="AI 照片级写实效果"
+                  draggable="false"
+                />
+                <div class="landing-compare-before-clip" id="landing-before-clip">
+                  <img
+                    id="landing-img-before"
+                    class="landing-compare-img"
+                    src="/landing-showcase/hero-living-before.jpg"
+                    alt="真 3D 工程视图"
+                    draggable="false"
+                  />
+                </div>
+                <div class="landing-compare-divider" id="landing-compare-divider" aria-hidden="true">
+                  <span class="landing-compare-knob">↔</span>
+                </div>
+                <span class="landing-tag-pill left">真 3D 工程视图</span>
+                <span class="landing-tag-pill right">AI 照片级写实渲染</span>
+              </div>
+
+              <div class="landing-showcase-bar">
+                <div class="landing-scene-tabs" role="tablist" aria-label="切换展示空间">
+                  <button type="button" class="landing-scene-tab active" data-hero-scene="living">01 宽幕客餐厅</button>
+                  <button type="button" class="landing-scene-tab" data-hero-scene="dollhouse">02 六房鸟瞰剖切</button>
+                  <button type="button" class="landing-scene-tab" data-hero-scene="bedroom">03 暖木静谧主卧</button>
+                </div>
+                <button type="button" class="landing-enter-3d" data-landing-template="modern-3bhk-fullhome" data-landing-name="现代全屋精装 6 房">
+                  <span>进入 3D 实景</span><span aria-hidden="true">→</span>
+                </button>
+              </div>
+            </div>
+
+            <div class="landing-bento-row">
+              <button type="button" class="landing-bento-card" data-landing-template="elderly-care-hazard" data-landing-name="第一幕 适老与鸿蒙看护孪生" data-open-twin="1">
+                <img src="/showcase-thumbs/elderly-hazard.jpg?v=v11" alt="适老与鸿蒙看护孪生" loading="lazy" />
+                <div class="landing-bento-overlay">
+                  <span class="landing-bento-eyebrow">华为鸿蒙智家 60GHz 雷达</span>
+                  <div class="landing-bento-foot">
+                    <strong>第一幕 适老无障碍与看护孪生</strong>
+                    <span class="landing-bento-arrow" aria-hidden="true">→</span>
+                  </div>
+                </div>
+              </button>
+
+              <button type="button" class="landing-bento-card" data-landing-template="seismic-bedroom-hazard" data-landing-name="第二幕 7度刚体地震推演" data-open-twin="1">
+                <img src="/showcase-thumbs/seismic-hazard.jpg?v=v11" alt="7度刚体地震推演" loading="lazy" />
+                <div class="landing-bento-overlay">
+                  <span class="landing-bento-eyebrow">Rapier3D 物理引擎 · 防倾覆墙锚</span>
+                  <div class="landing-bento-foot">
+                    <strong>第二幕 7 度刚体地震推演</strong>
+                    <span class="landing-bento-arrow" aria-hidden="true">→</span>
+                  </div>
+                </div>
+              </button>
+            </div>
           </div>
         </div>
       </div>
@@ -2802,6 +2915,123 @@ $("#empty-floorplan").onclick = () => {
   else chat.openFloorplan();
 };
 $("#empty-example").onclick = () => document.getElementById("scene-gallery-btn")?.click();
+
+// Interactive Landing Studio: Direct AI Prompt Dock, Draggable 3D <-> Photoreal Split & Bento Quick-Launch
+{
+  const HERO_SCENES: Record<string, { before: string; after: string }> = {
+    living: {
+      before: "/landing-showcase/hero-living-before.jpg",
+      after: "/landing-showcase/hero-living-after.jpg",
+    },
+    dollhouse: {
+      before: "/landing-showcase/hero-dollhouse-before.jpg",
+      after: "/landing-showcase/hero-dollhouse-after.jpg",
+    },
+    bedroom: {
+      before: "/landing-showcase/hero-bedroom-before.jpg",
+      after: "/landing-showcase/hero-bedroom-after.jpg",
+    },
+  };
+  const stage = document.getElementById("landing-compare-stage");
+  const imgBefore = document.getElementById("landing-img-before") as HTMLImageElement | null;
+  const imgAfter = document.getElementById("landing-img-after") as HTMLImageElement | null;
+  if (stage) {
+    let dragging = false;
+    const setSplit = (clientX: number) => {
+      const rect = stage.getBoundingClientRect();
+      if (rect.width <= 0) return;
+      const pct = Math.max(8, Math.min(92, ((clientX - rect.left) / rect.width) * 100));
+      stage.style.setProperty("--split", `${pct.toFixed(1)}%`);
+    };
+    stage.addEventListener("pointerdown", (ev) => {
+      dragging = true;
+      stage.setPointerCapture?.(ev.pointerId);
+      setSplit(ev.clientX);
+    });
+    stage.addEventListener("pointermove", (ev) => {
+      if (!dragging) return;
+      setSplit(ev.clientX);
+    });
+    const endDrag = () => { dragging = false; };
+    stage.addEventListener("pointerup", endDrag);
+    stage.addEventListener("pointercancel", endDrag);
+  }
+  document.querySelectorAll<HTMLButtonElement>("[data-hero-scene]").forEach((btn) => {
+    btn.addEventListener("click", () => {
+      const key = btn.dataset.heroScene || "living";
+      const pair = HERO_SCENES[key];
+      if (!pair) return;
+      document.querySelectorAll("[data-hero-scene]").forEach((b) => b.classList.toggle("active", b === btn));
+      if (imgBefore) imgBefore.src = pair.before;
+      if (imgAfter) imgAfter.src = pair.after;
+    });
+  });
+
+  const launchLandingPrompt = (rawText: string) => {
+    const promptText = rawText.trim();
+    dismissLandingForCreation();
+    if (!promptText) {
+      if (!project) void newProject().then(() => { dismissLandingForCreation(); chat.focus(); }).catch(fail);
+      else chat.focus();
+      return;
+    }
+    const run = () => {
+      dismissLandingForCreation();
+      setTimeout(() => chat.runPrompt(promptText), 80);
+    };
+    if (!project) void newProject().then(run).catch(fail);
+    else run();
+  };
+
+  const lpInput = document.getElementById("landing-prompt-input") as HTMLInputElement | null;
+  const lpGo = document.getElementById("landing-prompt-go");
+  lpGo?.addEventListener("click", () => launchLandingPrompt(lpInput?.value || ""));
+  lpInput?.addEventListener("keydown", (ev) => {
+    if (ev.key === "Enter" && !ev.isComposing) {
+      ev.preventDefault();
+      launchLandingPrompt(lpInput.value);
+    }
+  });
+  document.querySelectorAll<HTMLButtonElement>("[data-landing-prompt]").forEach((chip) => {
+    chip.addEventListener("click", () => {
+      const text = chip.dataset.landingPrompt || "";
+      if (lpInput) lpInput.value = text;
+      launchLandingPrompt(text);
+    });
+  });
+
+  let landingLaunching = false;
+  document.querySelectorAll<HTMLButtonElement>("[data-landing-template]").forEach((card) => {
+    card.addEventListener("click", async () => {
+      if (landingLaunching) return;
+      const tplId = card.dataset.landingTemplate;
+      const tplName = card.dataset.landingName || "精品样板间";
+      const openTwin = card.dataset.openTwin === "1";
+      if (!tplId) return;
+      landingLaunching = true;
+      card.classList.add("is-loading");
+      message(`正在载入「${tplName}」…`);
+      try {
+        const created = await post<Project>("/projects", {});
+        const res = await post<{ project: Project }>(`/projects/${created.id}/apply-template`, { templateId: tplId });
+        document.body.classList.remove("is-landing-hero");
+        $("#empty-state").classList.add("is-hidden");
+        setView("3d", false);
+        await open(res.project);
+        setView("3d", false);
+        if (openTwin) {
+          setTimeout(() => document.getElementById("open-twin-btn")?.click(), 180);
+        }
+        message(`已载入「${tplName}」（${res.project.plan.rooms.length} 空间 · ${res.project.plan.furniture.length} 件资产）`);
+      } catch (err) {
+        fail(err);
+      } finally {
+        landingLaunching = false;
+        card.classList.remove("is-loading");
+      }
+    });
+  });
+}
 window.addEventListener("keydown", (e) => {
   if ((e.ctrlKey || e.metaKey) && e.code === "KeyK") {
     e.preventDefault();

@@ -974,6 +974,14 @@ export class ChatPanel {
     this.focus();
   }
 
+  public runPrompt(text: string) {
+    const clean = text.trim();
+    if (!clean) return;
+    this.input.value = clean;
+    this.input.dispatchEvent(new Event("input", { bubbles: true }));
+    void this.submit();
+  }
+
   private static readonly MEMORY_PRESETS: Array<{ label: string; activeLabel: string; note: string; keyCheck: string }> = [
     { label: "+ 适老轮椅", activeLabel: "适老无障碍 · 轮椅≥1500mm", note: "家里有老人轮椅无障碍需求", keyCheck: "elderlyWheelchair" },
     { label: "+ 7度防震", activeLabel: "7度抗震高柜防倾覆", note: "7度地震高柜防倾覆", keyCheck: "seismicProtection" },

@@ -40,6 +40,31 @@ import { svgIcon } from "./ui/icons.js";
 import { enableRailResizer } from "./ui/window-chrome.js";
 import { exportPlanToDxf } from "./export-dxf.js";
 import { heroVariantsFor, preloadHeroManifest, hasHeroAsset, heroPreviewUrlFor } from "./modeling/hero-assets.js";
+
+// Close active EventSource streams cleanly before navigation
+if (typeof window !== "undefined" && window.EventSource) {
+  const NativeES = window.EventSource;
+  const openStreams = new Set<EventSource>();
+  const WrappedES = function (this: unknown, url: string | URL, init?: EventSourceInit) {
+    const es = new NativeES(url, init);
+    openStreams.add(es);
+    es.addEventListener("error", () => {
+      if (es.readyState === NativeES.CLOSED) openStreams.delete(es);
+    });
+    return es;
+  } as unknown as typeof EventSource;
+  Object.assign(WrappedES, NativeES);
+  WrappedES.prototype = NativeES.prototype;
+  window.EventSource = WrappedES;
+  const closeAll = () => {
+    for (const es of openStreams) {
+      try { es.close(); } catch {}
+    }
+    openStreams.clear();
+  };
+  window.addEventListener("beforeunload", closeAll);
+  window.addEventListener("pagehide", closeAll);
+}
 const root = document.querySelector("#app")!;
 root.innerHTML = `<header class="app-bar">
   <div class="brand-project-island">
@@ -158,36 +183,11 @@ root.innerHTML = `<header class="app-bar">
           <div class="landing-left">
             <div class="landing-kicker">
               <span class="landing-kicker-rule" aria-hidden="true"></span>
-              <span>ACTISCAPE STUDIO</span>
+              <span>演境全屋智造</span>
               <span class="landing-kicker-slash" aria-hidden="true">/</span>
               <span>AI 3D 空间智演工作台</span>
             </div>
 
-// actiscape-sse-cleanup: close active EventSource streams cleanly before navigation so reverse-proxy tunnels never log ERR_INCOMPLETE_CHUNKED_ENCODING
-(() => {
-  const NativeES = window.EventSource;
-  if (!NativeES) return;
-  const openStreams = new Set<EventSource>();
-  const WrappedES = function (this: unknown, url: string | URL, init?: EventSourceInit) {
-    const es = new NativeES(url, init);
-    openStreams.add(es);
-    es.addEventListener("error", () => {
-      if (es.readyState === NativeES.CLOSED) openStreams.delete(es);
-    });
-    return es;
-  } as unknown as typeof EventSource;
-  Object.assign(WrappedES, NativeES);
-  WrappedES.prototype = NativeES.prototype;
-  window.EventSource = WrappedES;
-  const closeAll = () => {
-    for (const es of openStreams) {
-      try { es.close(); } catch {}
-    }
-    openStreams.clear();
-  };
-  window.addEventListener("beforeunload", closeAll);
-  window.addEventListener("pagehide", closeAll);
-})();
 
 
             <h1 class="landing-title">
@@ -238,7 +238,7 @@ root.innerHTML = `<header class="app-bar">
               </div>
               <div class="landing-metric">
                 <strong>34<em>项</em></strong>
-                <span>空间与国标 Skill 池</span>
+                <span>空间与国标技能库</span>
               </div>
               <div class="landing-metric">
                 <strong>60<em>GHz</em></strong>

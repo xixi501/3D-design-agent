@@ -5,6 +5,7 @@ import {
   type Project,
 } from "../../../../packages/scene-core/src/index.js";
 import { svgIcon } from "../ui/icons.js";
+import { enhanceStudioModal } from "../ui/window-chrome.js";
 
 export interface MoodboardPluginOptions {
   getProject: () => Project | undefined;
@@ -125,8 +126,10 @@ function injectStyles() {
 }
 .mb-backdrop[hidden] { display: none !important; }
 .mb-modal {
-  width: min(1320px, 97vw);
-  max-height: 94vh;
+  width: min(92vw, 1460px);
+  height: min(90vh, 920px);
+  min-width: 720px;
+  min-height: 520px;
   background: #f5f4f0;
   border-radius: 18px;
   border: 1px solid rgba(23, 55, 94, 0.16);
@@ -250,8 +253,8 @@ function injectStyles() {
   display: flex; flex-direction: column; gap: 1px;
 }
 .mb-swatch-en { font-size: 9.5px; color: #64748b; font-weight: 600; }
-.mb-swatch-zh { font-size: 12px; color: #0f172a; font-weight: 700; }
-.mb-swatch-note { font-size: 10.5px; color: #475569; }
+.mb-swatch-zh { font-size: 13px; color: #0f172a; font-weight: 700; }
+.mb-swatch-note { font-size: 12px; color: #475569; }
 /* Right: Hero Visual + A2A Hardware & GB Standards */
 .mb-right-col { display: flex; flex-direction: column; gap: 14px; }
 .mb-hero-box {
@@ -274,7 +277,7 @@ function injectStyles() {
   font-size: 14px; font-weight: 800; color: #20897f;
   background: #e7f5f2; padding: 3px 10px; border-radius: 999px;
 }
-.mb-bom-table { width: 100%; border-collapse: collapse; font-size: 11.5px; }
+.mb-bom-table { width: 100%; border-collapse: collapse; font-size: 12.5px; }
 .mb-bom-table th {
   text-align: left; padding: 5px 6px; border-bottom: 1.5px solid #cbd5e1;
   color: #17375e; font-weight: 700; font-size: 11px;
@@ -287,6 +290,27 @@ function injectStyles() {
   font-size: 10.5px; font-weight: 700; padding: 2px 8px; border-radius: 999px;
   background: #eef3fa; color: #17375e; border: 1px solid rgba(23, 55, 94, 0.18);
 }
+
+.mb-album-strip {
+  display: grid; grid-template-columns: repeat(auto-fill, minmax(126px, 1fr)); gap: 8px; margin-top: 8px;
+}
+.mb-album-thumb {
+  border-radius: 8px; overflow: hidden; border: 2px solid transparent; cursor: pointer;
+  background: #ece8e0; padding: 0; text-align: left; position: relative;
+}
+.mb-album-thumb.active { border-color: #0f766e; }
+.mb-album-thumb img { width: 100%; height: 72px; object-fit: cover; display: block; }
+.mb-album-thumb span { display: block; padding: 3px 6px; font-size: 11px; font-weight: 600; color: #1e293b; background: #fff; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.mb-compliance-card {
+  margin-top: auto; background: #ffffff; border: 1px solid rgba(23, 55, 94, 0.12);
+  border-radius: 10px; padding: 12px 14px; display: flex; flex-direction: column; gap: 6px;
+}
+.mb-compliance-card strong { font-size: 13px; color: #17375e; }
+.mb-compliance-list { margin: 0; padding-left: 16px; font-size: 12px; color: #475569; line-height: 1.65; }
+.mb-zoom-group { display: inline-flex; gap: 3px; background: #f1f5f9; padding: 2px; border-radius: 9px; }
+.mb-zoom-btn { border: 0; background: transparent; color: #475569; font-size: 12px; font-weight: 600; padding: 5px 9px; border-radius: 7px; cursor: pointer; }
+.mb-zoom-btn.active { background: #ffffff; color: #17375e; box-shadow: 0 1px 3px rgba(0,0,0,0.1); }
+.mb-swatch-hex { cursor: text; }
 `;
   document.head.appendChild(st);
 }
@@ -308,6 +332,15 @@ export function initMoodboardPlugin(opts: MoodboardPluginOptions) {
   let boardTitle = "";
   let boardSub = "";
   let safetySnapshot: ReturnType<typeof auditSafety> | null = null;
+  let albumRenders: Array<{ roomName?: string; shotLabel?: string; afterUrl: string; cameraMode?: string }> = [];
+  let sheetZoom = 1;
+  window.addEventListener("actiscape:quote-updated", (ev: any) => {
+    const d = ev?.detail;
+    if (d?.quote && (!opts.getProject()?.id || d.projectId === opts.getProject()?.id)) {
+      quote = d.quote;
+      if (!backdrop.hidden) render();
+    }
+  });
 
   function buildFallbackQuote(plan: Plan): QuoteData {
     const items: QuoteLine[] = [];
@@ -370,12 +403,13 @@ export function initMoodboardPlugin(opts: MoodboardPluginOptions) {
     render();
     try {
       const res = await post<any>(`/projects/${proj.id}/procurement-quote`, {
-        budgetCapCny: 3500,
+        budgetLimitCny: 5000,
       });
-      if (res?.lineItems?.length) {
-        quote = res;
+      const qObj = res?.quote || res;
+      if (qObj?.lineItems?.length || qObj?.items?.length) {
+        quote = { ...qObj, lineItems: qObj.lineItems || qObj.items };
         opts.notifyMessage(
-          `已同步华为云 A2A 实时报价（¥${res.totalEstimatedCny ?? 0} · ${res.kbGrounded ? "国标库真召回" : "同源校验"}）`,
+          `已同步华为云 A2A 实时报价（¥${quote!.totalEstimatedCny ?? 0} · ${quote!.kbGrounded ? "国标库真召回" : "同源校验"}）`,
         );
       }
     } catch {
@@ -398,9 +432,11 @@ export function initMoodboardPlugin(opts: MoodboardPluginOptions) {
       const zh = card.querySelector<HTMLElement>(".mb-swatch-zh")?.textContent?.trim();
       const en = card.querySelector<HTMLElement>(".mb-swatch-en")?.textContent?.trim();
       const nt = card.querySelector<HTMLElement>(".mb-swatch-note")?.textContent?.trim();
+      const hx = card.querySelector<HTMLElement>(".mb-swatch-hex")?.textContent?.trim();
       if (zh) sw.titleZh = zh;
       if (en) sw.titleEn = en;
       if (nt) sw.note = nt;
+      if (hx && /^#[0-9a-f]{3,6}$/i.test(hx)) sw.hex = hx.toUpperCase();
     });
   }
 
@@ -654,6 +690,17 @@ export function initMoodboardPlugin(opts: MoodboardPluginOptions) {
     <div class="kpi"><small>A2A 落地预估预算</small><b>¥${quote?.totalEstimatedCny ?? 0}</b></div>
   </div>
   ${heroUrl ? `<img class="hero" src="${heroUrl}" alt="空间效果主图" />` : ""}
+  ${
+    albumRenders.length > 1
+      ? `<h2>全屋多机位实景画册（共 ${albumRenders.length} 视角）</h2><div style="display:grid;grid-template-columns:repeat(2,1fr);gap:10px;margin-bottom:14px;">${albumRenders
+          .slice(0, 8)
+          .map(
+            (r) =>
+              `<div style="border:1px solid #cbd5e1;border-radius:8px;overflow:hidden;"><img src="${r.afterUrl}" style="width:100%;height:160px;object-fit:cover;display:block;" /><div style="padding:5px 8px;font-size:11px;font-weight:700;color:#17375e;background:#f8fafc;">${r.roomName || r.shotLabel || "空间实景"}</div></div>`,
+          )
+          .join("")}</div>`
+      : ""
+  }
   <h2>一、空间软装材质与色号规范</h2>
   <div class="sw-grid">${swatchHtml}</div>
   <h2>二、华为云 AgentArts A2A 适老防灾与鸿蒙设备采购清单</h2>
@@ -712,7 +759,7 @@ export function initMoodboardPlugin(opts: MoodboardPluginOptions) {
         </div>
 
         <div class="mb-scroll">
-          <div class="mb-sheet" id="mb-sheet">
+          <div class="mb-sheet" id="mb-sheet" style="transform:scale(${sheetZoom});transform-origin:top center;transition:transform 0.16s ease;">
             <div class="mb-sheet-head">
               <div>
                 <div class="mb-sheet-kicker">ACTISCAPE MATERIAL MOODBOARD & SAFETY RETROFIT PROPOSAL</div>
@@ -738,7 +785,7 @@ export function initMoodboardPlugin(opts: MoodboardPluginOptions) {
                       (sw, idx) => `
                     <div class="mb-swatch-item" data-sw-idx="${idx}">
                       <div class="mb-swatch-chip tex-${sw.texture}" style="background:${sw.hex}">
-                        <span class="mb-swatch-hex">${sw.hex.toUpperCase()}</span>
+                        <span class="mb-swatch-hex" contenteditable="true" data-sw-hex="${idx}" title="点击修改 Hex 色号并实时变色">${sw.hex.toUpperCase()}</span>
                       </div>
                       <div class="mb-swatch-callout">
                         <span class="mb-swatch-en" contenteditable="true">${sw.titleEn}</span>
@@ -748,6 +795,14 @@ export function initMoodboardPlugin(opts: MoodboardPluginOptions) {
                     </div>`,
                     )
                     .join("")}
+                </div>
+                <div class="mb-compliance-card">
+                  <strong contenteditable="true">空间安全合规与落地设计要点（支持原位补充）</strong>
+                  <ul class="mb-compliance-list">
+                    <li contenteditable="true">无障碍通行与防跌倒：轮椅回转圆 ${wheelMm}，主通道净宽符合 GB 50763-2012 标准</li>
+                    <li contenteditable="true">地震非结构防倾覆：高大柜体（H ≥ 1400mm）均规划 304 不锈钢 L 型防震墙锚</li>
+                    <li contenteditable="true">华为鸿蒙智能看护：60GHz 毫米波雷达覆盖率 ${radarPct}，联动深夜 2700K 防眩起夜灯带</li>
+                  </ul>
                 </div>
               </div>
 
@@ -759,6 +814,21 @@ export function initMoodboardPlugin(opts: MoodboardPluginOptions) {
                     <span>布局 0.01mm 精确一致</span>
                   </div>
                 </div>
+                ${
+                  albumRenders.length > 1
+                    ? `<div class="mb-album-strip">${albumRenders
+                        .slice(0, 8)
+                        .map(
+                          (r, idx) => `
+                            <button type="button" class="mb-album-thumb ${r.afterUrl === heroUrl ? "active" : ""}" data-mb-hero="${idx}">
+                              <img src="${r.afterUrl}" alt="${r.roomName || r.shotLabel || ""}" />
+                              <span>${r.roomName || r.shotLabel || `机位 ${idx + 1}`}</span>
+                            </button>
+                          `,
+                        )
+                        .join("")}</div>`
+                    : ""
+                }
 
                 <div class="mb-bom-card">
                   <div class="mb-bom-head">
@@ -796,12 +866,50 @@ export function initMoodboardPlugin(opts: MoodboardPluginOptions) {
     `;
 
     backdrop.querySelector("#mb-close")?.addEventListener("click", close);
+    backdrop.querySelectorAll<HTMLButtonElement>("[data-mb-zoom]").forEach((b) => {
+      b.onclick = () => {
+        syncEditableStateFromDom();
+        sheetZoom = Number(b.dataset.mbZoom) || 1;
+        render();
+      };
+    });
+    backdrop.querySelectorAll<HTMLButtonElement>("[data-mb-hero]").forEach((b) => {
+      b.onclick = () => {
+        syncEditableStateFromDom();
+        const item = albumRenders[Number(b.dataset.mbHero)];
+        if (item?.afterUrl) {
+          heroUrl = item.afterUrl;
+          heroIsPhotoreal = true;
+          render();
+        }
+      };
+    });
+    backdrop.querySelectorAll<HTMLElement>("[data-sw-hex]").forEach((el) => {
+      el.addEventListener("input", () => {
+        const val = (el.textContent || "").trim();
+        if (/^#[0-9a-f]{6}$/i.test(val)) {
+          const idx = Number(el.dataset.swHex);
+          if (swatches[idx]) swatches[idx].hex = val.toUpperCase();
+          const chip = el.closest<HTMLElement>(".mb-swatch-chip");
+          if (chip) chip.style.backgroundColor = val;
+        }
+      });
+    });
+    const mbModalEl = backdrop.querySelector<HTMLElement>(".mb-modal");
+    if (mbModalEl) {
+      enhanceStudioModal(mbModalEl, {
+        headerEl: mbModalEl.querySelector<HTMLElement>(".mb-toolbar"),
+        closeBtnEl: mbModalEl.querySelector<HTMLElement>("#mb-close"),
+        minWidth: 720,
+        minHeight: 520,
+      });
+    }
     backdrop.querySelector("#mb-sync-a2a")?.addEventListener("click", () => void fetchLiveA2AQuote());
     backdrop.querySelector("#mb-export-png")?.addEventListener("click", () => void exportHighResPng());
     backdrop.querySelector("#mb-export-pdf")?.addEventListener("click", () => openPrintableProposal());
   }
 
-  function open(overrideHeroUrl?: string) {
+  function open(overrideHeroUrl?: string, incomingAlbum?: any[], incomingQuote?: QuoteData) {
     const proj = opts.getProject();
     if (!proj || (!proj.plan.rooms.length && !proj.plan.walls.length)) {
       opts.notifyMessage("请先打开或生成一个三维空间再生成物料色卡板");
@@ -817,7 +925,16 @@ export function initMoodboardPlugin(opts: MoodboardPluginOptions) {
     }
     swatches = deriveSwatchesFromPlan(proj.plan);
     safetySnapshot = auditSafety(proj.plan, { enabled: true });
-    quote = buildFallbackQuote(proj.plan);
+    const cachedLive = (window as any).__actiscapeLatestQuote;
+    if (incomingQuote && (incomingQuote.lineItems?.length || (incomingQuote as any).items?.length)) {
+      quote = { ...incomingQuote, lineItems: incomingQuote.lineItems || (incomingQuote as any).items };
+    } else if (cachedLive && cachedLive.projectId === proj.id && cachedLive.quote) {
+      const cq = cachedLive.quote;
+      quote = { ...cq, lineItems: cq.lineItems || cq.items || [] };
+    } else {
+      quote = buildFallbackQuote(proj.plan);
+    }
+    albumRenders = Array.isArray(incomingAlbum) ? incomingAlbum.filter((x: any) => x && x.afterUrl) : [];
     boardTitle = `${proj.plan.name || "演境三维空间"} · 材质与安全改造物料板`;
     boardSub = "基于真实 0.01mm 3D 几何布局生成 · 联动华为云 AgentArts 国标知识库与 A2A 实时采买";
     backdrop.hidden = false;
@@ -833,7 +950,7 @@ export function initMoodboardPlugin(opts: MoodboardPluginOptions) {
   });
 
   window.addEventListener("actiscape:open-moodboard", ((e: CustomEvent) => {
-    open(e.detail?.heroRenderUrl);
+    open(e.detail?.heroRenderUrl, e.detail?.albumRenders, e.detail?.quote);
   }) as EventListener);
 
   return { open, close };

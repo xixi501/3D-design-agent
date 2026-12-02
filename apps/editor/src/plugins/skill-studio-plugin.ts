@@ -1,6 +1,7 @@
 import { api, post } from "../api.js";
 import type { Project } from "../../../../packages/scene-core/src/index.js";
 import { svgIcon } from "../ui/icons.js";
+import { enhanceStudioModal } from "../ui/window-chrome.js";
 
 export interface SkillStudioOptions {
   getProject: () => Project | undefined;
@@ -64,17 +65,7 @@ function injectStyles() {
   padding: 20px;
 }
 .ss-backdrop[hidden] { display: none !important; }
-.ss-modal {
-  width: min(1160px, 95vw);
-  max-height: 90vh;
-  background: #faf9f6;
-  border: 1px solid rgba(23, 55, 94, 0.14);
-  border-radius: 18px;
-  box-shadow: 0 28px 70px rgba(15, 23, 42, 0.32);
-  display: flex; flex-direction: column;
-  overflow: hidden;
-  color: #1e293b;
-}
+.ss-modal { width: min(92vw, 1420px); height: min(90vh, 900px); min-width: 700px; min-height: 500px; background: #fbfaf7; border: 1px solid rgba(15, 23, 42, 0.12); border-radius: 20px; box-shadow: 0 28px 80px rgba(15, 23, 42, 0.28); display: flex; flex-direction: column; overflow: hidden; }
 .ss-head {
   display: flex; align-items: center; justify-content: space-between; gap: 12px;
   padding: 15px 22px; background: #fff;
@@ -132,7 +123,7 @@ function injectStyles() {
 }
 .ss-card-body { padding: 11px 12px 13px; display: flex; flex-direction: column; gap: 5px; flex: 1; }
 .ss-card-title { font-size: 13.5px; font-weight: 700; color: #0f172a; }
-.ss-card-desc { font-size: 11.5px; color: #64748b; line-height: 1.45; margin-bottom: 10px; min-height: 33px; white-space: normal; word-break: break-word; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+.ss-card-desc { font-size: 12.5px; color: #475569; line-height: 1.45; margin-bottom: 10px; min-height: 33px; white-space: normal; word-break: break-word; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
 .ss-card-foot {
   display: flex; align-items: center; justify-content: space-between; margin-top: 4px;
   padding-top: 6px; border-top: 1px dashed rgba(15, 23, 42, 0.08);
@@ -178,7 +169,7 @@ export function initSkillStudioPlugin(opts: SkillStudioOptions) {
   backdrop.hidden = true;
   document.body.appendChild(backdrop);
 
-  let activeTab: "all" | "style" | "safety" | "build" | "deliver" = "all";
+  let activeTab: "all" | "style" | "safety" | "build" | "deliver" | "pool34" = "all";
   let liveSkills: LiveSkillItem[] = [];
   let poolActiveCount = 17;
   let poolTotalCount = 34;
@@ -428,7 +419,20 @@ export function initSkillStudioPlugin(opts: SkillStudioOptions) {
           <span class="ss-pool-stat">后端技能池实时同步：共 ${poolTotalCount} 项（${poolActiveCount} 激活 + ${Math.max(0, poolTotalCount - poolActiveCount)} 储备）</span>
         </div>
         <div class="ss-body">
-          <div class="ss-grid">
+          ${
+            activeTab === "pool34"
+              ? `<div class="ss-grid">${(liveSkills.length ? liveSkills : []).map((sk) => `
+                  <div class="ss-card" style="padding:14px 16px;cursor:default;">
+                    <div style="display:flex;justify-content:space-between;align-items:center;gap:6px;margin-bottom:6px;">
+                      <strong style="font-size:14px;color:#17375e;">${sk.name || sk.id}</strong>
+                      <span style="font-size:11px;padding:2px 8px;border-radius:999px;background:#ecfdf5;color:#0f766e;font-weight:700;">${sk.activation === "active" ? "已激活" : "储备"}</span>
+                    </div>
+                    <div style="font-size:12.5px;color:#475569;line-height:1.5;margin-bottom:8px;">${sk.summary || "结构化空间约束技能模块"}</div>
+                    <div style="font-size:11.5px;color:#0f766e;font-family:ui-monospace,monospace;">#${sk.id} · ${sk.kind || "rule"}</div>
+                  </div>
+                `).join("")}</div><div class="ss-grid" style="display:none">`
+              : '<div class="ss-grid">'
+          }
             ${filtered
               .map(
                 (c) => `
@@ -476,6 +480,15 @@ export function initSkillStudioPlugin(opts: SkillStudioOptions) {
     `;
 
     backdrop.querySelector("#ss-close")?.addEventListener("click", close);
+    const ssModalEl = backdrop.querySelector<HTMLElement>(".ss-modal");
+    if (ssModalEl) {
+      enhanceStudioModal(ssModalEl, {
+        headerEl: ssModalEl.querySelector<HTMLElement>(".ss-head"),
+        closeBtnEl: ssModalEl.querySelector<HTMLElement>("#ss-close"),
+        minWidth: 700,
+        minHeight: 500,
+      });
+    }
     backdrop.querySelectorAll<HTMLButtonElement>("[data-ss-tab]").forEach((btn) => {
       btn.onclick = () => {
         activeTab = btn.dataset.ssTab as any;

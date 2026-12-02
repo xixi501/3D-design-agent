@@ -502,6 +502,7 @@ export function initSafetyTwinPlugin(host: SafetyTwinHostBridge) {
   );
   const drill = new RapierSeismicDrillController(host.three);
   let lastAudit: any = null;
+  let auditSeq = 0;
   let selectedIntensity: 6 | 7 | 8 = 7;
   let baseline: BaselineMetrics | null = null;
   let waveHistory: number[] = [];
@@ -1363,9 +1364,23 @@ export function initSafetyTwinPlugin(host: SafetyTwinHostBridge) {
         host.notifyMessage("已复制改造 BOM 采购清单");
       }
     });
+    const curPid = host.getProject()?.id || "";
+    (window as any).__actiscapeLatestQuote = { projectId: curPid, quote: q, citations: res.citations || [] };
+    window.dispatchEvent(
+      new CustomEvent("actiscape:quote-updated", {
+        detail: { projectId: curPid, quote: q, citations: res.citations || [] },
+      }),
+    );
     quotePanel.querySelector("#st-quote-csv")?.addEventListener("click", () => {
       downloadQuoteCsv(q);
       host.notifyMessage("已导出改造 BOM 采购报价单 (.csv)");
+    });
+    quotePanel.querySelector("#st-quote-to-mb")?.addEventListener("click", () => {
+      window.dispatchEvent(
+        new CustomEvent("actiscape:open-moodboard", {
+          detail: { quote: q, citations: res.citations || [] },
+        }),
+      );
     });
     if (Array.isArray(res.citations) && res.citations.length) {
       renderCitations(res.citations);
@@ -1415,7 +1430,18 @@ export function initSafetyTwinPlugin(host: SafetyTwinHostBridge) {
       host.three.invalidate();
     },
     onProjectChanged: () => {
+      auditSeq++;
       drill.reset();
+      overlay.hide();
+      lastAudit = undefined as any;
+      const rk = rootEl.querySelector("#st-kpi-radar strong");
+      const wk = rootEl.querySelector("#st-kpi-wheel strong");
+      const sk = rootEl.querySelector("#st-kpi-seismic strong");
+      if (rk) rk.textContent = "—";
+      if (wk) wk.textContent = "—";
+      if (sk) sk.textContent = "—";
+      const dCard = rootEl.querySelector<HTMLElement>("#st-delta-card");
+      if (dCard) dCard.hidden = true;
       overlay.stopNightRiseSimulation();
       if (host.three.lightingMood === "night_sleep") {
         host.three.setLightingMood("day");

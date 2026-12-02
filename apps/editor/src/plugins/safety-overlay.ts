@@ -212,7 +212,7 @@ function makeVectorBadge(
 }
 
 export class SafetyTwinOverlay {
-  public readonly group = new THREE.Group();
+  public readonly group = Object.assign(new THREE.Group(), { name: "actiscape-safety-overlay", userData: { isSafetyOverlay: true } });
   private visibleLayers = {
     radar: true,
     wheelchair: true,
@@ -221,7 +221,7 @@ export class SafetyTwinOverlay {
   private lastData?: SafetyOverlayData;
   private pulseRings: Array<{ mesh: THREE.Mesh; baseRadius: number; phase: number }> = [];
   private pulseRaf = 0;
-  private nightGroup = new THREE.Group();
+  private nightGroup = Object.assign(new THREE.Group(), { name: "actiscape-safety-night", userData: { isSafetyOverlay: true } });
   private nightRaf = 0;
   private placedBadges: Array<{ x: number; y: number; z: number }> = [];
   private badgesVisible = true;
@@ -958,6 +958,9 @@ export class SafetyTwinOverlay {
       const cz =
         (z.polygon.reduce((acc, p) => acc + p.y, 0) / z.polygon.length) * 0.001;
 
+      if (/淋浴|花洒|落地灯|台灯|台盆|shower|lamp|light/i.test(z.furnitureName || "")) {
+        continue;
+      }
       if (z.anchored) {
         this.renderWallAnchorBrackets(z);
         const mx = ((z.polygon[0].x + z.polygon[1].x) / 2) * 0.001;

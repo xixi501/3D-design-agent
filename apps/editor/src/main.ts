@@ -37,6 +37,7 @@ import { initAiRenderPlugin } from "./plugins/ai-render-plugin.js";
 import { initSkillStudioPlugin } from "./plugins/skill-studio-plugin.js";
 import { initMoodboardPlugin } from "./plugins/moodboard-plugin.js";
 import { svgIcon } from "./ui/icons.js";
+import { enableRailResizer } from "./ui/window-chrome.js";
 import { exportPlanToDxf } from "./export-dxf.js";
 import { heroVariantsFor, preloadHeroManifest, hasHeroAsset, heroPreviewUrlFor } from "./modeling/hero-assets.js";
 const root = document.querySelector("#app")!;
@@ -57,8 +58,8 @@ root.innerHTML = `<header class="app-bar">
   <div class="bar-actions">
     <button id="new-project" class="quiet">新建空间</button>
     <button id="open-project" class="quiet">打开项目</button>
-    <details class="export-actions"><summary>导出${svgIcon("chevronDown", 13)}</summary><button id="export-dxf">导出 CAD 平面图 (.dxf)</button><button id="export-image">导出完整平面图 PNG</button><button id="export-image-3d">导出当前 3D 视图 PNG</button><button id="export-glb">导出 3D 场景 GLB（VR）</button><button id="export-moodboard">可编辑材质色卡与改造方案书 (PNG/PDF)</button><button id="export-pdf">打印 / 保存为 PDF</button><button id="export-project">导出项目 JSON</button></details>
-    <details class="more-actions"><summary aria-label="更多项目操作">•••</summary><button id="open-structure">结构编辑（2D 建墙）</button><button id="import-project">导入 JSON</button></details>
+    <details class="export-actions"><summary>导出${svgIcon("chevronDown", 13)}</summary><div class="export-menu-list"><button id="export-dxf">导出 CAD 平面图 (.dxf)</button><button id="export-image">导出完整平面图 PNG</button><button id="export-image-3d">导出当前 3D 视图 PNG</button><button id="export-glb">导出 3D 场景 GLB（VR）</button><button id="export-moodboard">可编辑材质色卡与改造方案书 (PNG/PDF)</button><button id="export-pdf">打印 / 保存为 PDF</button><button id="export-project">导出项目 JSON</button></div></details>
+    <details class="more-actions"><summary aria-label="更多项目操作">•••</summary><div class="more-menu-list"><button id="open-structure">结构编辑（2D 建墙）</button><button id="import-project">导入 JSON</button></div></details>
     <button id="mobile-agent" class="mobile-only" title="打开 AI 设计搭档">AI</button>
     <button id="context-toggle" class="mobile-only" title="打开项目上下文">属性</button>
     <button id="save-project" class="primary">保存</button>
@@ -84,6 +85,7 @@ root.innerHTML = `<header class="app-bar">
     <div class="stage-toolbar">
       <button id="quick-structure-btn" class="studio-tool-pill" type="button" title="自由绘制矩形/L型/多边形墙体与门窗">${svgIcon("cutaway", 13)}户型建墙</button>
       <button id="quick-catalog-btn" class="studio-tool-pill" type="button" title="打开 298 款家具精模库与拖入 GLB">＋ 家具库</button>
+      <button id="topbar-ai-render" class="studio-tool-pill studio-photoreal-pill" type="button" title="无需选中物体，一键生成全屋俯视鸟瞰 + 每个房间室内人视照片级写实画册">${svgIcon("camera", 13)}AI 写实出图</button>
       <span class="toolbar-sep" aria-hidden="true"></span>
       <div class="stage-title" hidden><span class="eyebrow">空间画布</span><strong id="stage-room-label">未命名空间</strong></div>
       <div class="stage-view"><button data-view="2d" class="active">2D</button><button data-view="split">分屏</button><button data-view="3d">3D</button></div>
@@ -151,14 +153,23 @@ root.innerHTML = `<header class="app-bar">
       <div id="walk-hud" hidden><div class="walk-crosshair"></div><div class="walk-tip">WASD 移动 · 拖动环顾 · E 交互 · Esc 退出</div><div id="walk-target" class="walk-target" hidden><kbd>E</kbd><span id="walk-target-text"></span></div><div id="walk-toast" class="walk-toast" hidden></div><div id="walk-map" class="walk-map"><div class="walk-map-head"><span>俯视导航</span><small>点击传送</small><button id="walk-map-toggle" class="walk-map-toggle" type="button" title="收起或展开小地图">收起</button></div><canvas id="walk-map-canvas" width="240" height="180"></canvas></div></div>
       <div id="stage-busy" class="stage-busy" hidden><div class="stage-busy-card"><span class="agent-orb mini">AI</span><div><strong>AI 正在构建空间</strong><span id="stage-busy-label">理解空间与需求…</span></div><i aria-hidden="true"></i></div></div>
       <div id="empty-state" class="empty-state">
-        <div class="empty-kicker">A NEW SPACE · 01</div>
-        <h1>把空间交给 AI，<em>从一个想法开始</em></h1>
-        <p class="empty-lede">描述你想要的房间，或上传户型图让 AI 识别全屋。它会读懂空间、生成候选，并把检查结果交给你确认。</p>
-        <div class="empty-choices">
-          <button class="empty-card" id="empty-floorplan"><span class="empty-index">01</span><b>上传户型图</b><small>AI 识别墙体、门窗与房间<br>先核对，再生成</small><i>↗</i></button>
-          <button class="empty-card" id="empty-prompt"><span class="empty-index">02</span><b>从一句话开始</b><small>描述尺寸、功能与风格<br>生成第一版空间</small><i>↗</i></button>
+        <div class="empty-hero-shell">
+          <div class="empty-brand-mark" aria-hidden="true">
+            <svg width="34" height="34" viewBox="0 0 36 36" fill="none">
+              <rect x="2.5" y="2.5" width="31" height="31" rx="9" stroke="currentColor" stroke-width="2"/>
+              <path d="M11 23V14.5L18 10.5L25 14.5V23" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/>
+              <path d="M15 23V17.5H21V23" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/>
+            </svg>
+            <span>演境 · ACTISCAPE</span>
+          </div>
+          <h1>空间，从此<em>可推演、可验证、可落地</em></h1>
+          <p class="empty-lede">毫米级真 3D 架构与多智能体协同设计工作台</p>
+          <div class="empty-hero-actions">
+            <button id="empty-example" type="button" class="empty-action-primary">探索精品样板画廊<span>→</span></button>
+            <button id="empty-prompt" type="button" class="empty-action-ghost">从一句话开始生成</button>
+            <button id="empty-floorplan" type="button" class="empty-action-ghost">上传 2D 户型图重建</button>
+          </div>
         </div>
-        <button id="empty-example" class="text-button">或打开一个示例空间 <span>→</span></button>
       </div>
       <div class="view-caption">单层设计 · mm</div>
     </div>
@@ -350,7 +361,7 @@ function findNearestWalkInteractive(
 const three = new ThreeView(
   $("#three-view"),
   (id, collection = "furniture") =>
-    setSelection({ id, collection: collection as any }),
+    setSelection(id ? { id, collection: collection as any } : undefined),
   message,
   commands,
   (on) => {
@@ -582,9 +593,21 @@ function updateSelectionActions() {
   }
   const isWall = selection.collection === "walls";
   host.hidden = false;
-  $("#selection-name").textContent = isWall
-    ? "单面背景墙"
-    : `${(item as any).name || (item as any).type || "对象"}`;
+  const OPENING_ZH: Record<string, string> = {
+    double: "双开门",
+    single: "单开门",
+    sliding: "推拉门",
+    door: "室内门",
+    entry: "入户门",
+    window: "采光窗",
+    french: "落地窗",
+    bay: "飘窗",
+    arch: "门洞拱门",
+  };
+  const rawType = String((item as any).type || "");
+  const localizedName =
+    (item as any).name || OPENING_ZH[rawType.toLowerCase()] || rawType || "对象";
+  $("#selection-name").textContent = isWall ? "单面背景墙" : localizedName;
   const button = $<HTMLButtonElement>("#selection-toggle");
   const furniture =
     selection.collection === "furniture"
@@ -1474,6 +1497,11 @@ async function open(next: Project) {
   pendingRevision = -1;
   lastFailure = false;
   await display(next, true);
+  document.body.classList.remove("is-landing-hero");
+  if (next.plan.rooms.length > 0 || next.plan.furniture.length > 0) {
+    $("#empty-state").classList.add("is-hidden");
+    $("#workbench").classList.remove("left-collapsed");
+  }
   safetyTwinPlugin?.onProjectChanged();
   const url = new URL(location.href);
   url.searchParams.set("project", next.id);
@@ -2744,6 +2772,8 @@ $("#context-toggle").onclick = () => {
 $("#context-close").onclick = () =>
   $("#context-panel").classList.remove("open");
 $("#empty-prompt").onclick = () => {
+  document.body.classList.remove("is-landing-hero");
+  $("#workbench").classList.remove("left-collapsed");
   if (!project)
     void newProject()
       .then(() => chat.focus())
@@ -2757,7 +2787,7 @@ $("#empty-floorplan").onclick = () => {
       .catch(fail);
   else chat.openFloorplan();
 };
-$("#empty-example").onclick = () => $("#open-project").click();
+$("#empty-example").onclick = () => document.getElementById("scene-gallery-btn")?.click();
 window.addEventListener("keydown", (e) => {
   if ((e.ctrlKey || e.metaKey) && e.code === "KeyK") {
     e.preventDefault();
@@ -2957,8 +2987,26 @@ $("#sel-wall-anchor").onclick = async () => {
     fail(e);
   }
 };
+$("#topbar-ai-render").onclick = () => {
+  window.dispatchEvent(new CustomEvent("actiscape:open-ai-render", { detail: { mode: "album" } }));
+};
 $("#sel-ai-render").onclick = () => {
-  window.dispatchEvent(new CustomEvent("actiscape:open-ai-render"));
+  let focusRoomId: string | undefined;
+  if (selection?.collection === "furniture" && project) {
+    const f = project.plan.furniture.find((x) => x.id === selection!.id);
+    const regions = (three as any).lastRooms?.regions || [];
+    if (f && regions.length) {
+      const hitRoom = regions.find((r: any) =>
+        (r.rects || []).some(
+          (rc: any) => f.x >= rc.x - 100 && f.x <= rc.x + rc.w + 100 && f.y >= rc.y - 100 && f.y <= rc.y + rc.h + 100,
+        ),
+      );
+      if (hitRoom) focusRoomId = String(hitRoom.id || "");
+    }
+  }
+  window.dispatchEvent(
+    new CustomEvent("actiscape:open-ai-render", { detail: { mode: "album", focusRoomId } }),
+  );
 };
 $("#toggle-mood").onclick = () => {
   const next = three.lightingMood === "day" ? "evening" : "day";
@@ -3244,25 +3292,28 @@ initSkillStudioPlugin({
     $("#quick-catalog-btn")?.click();
   },
   onOpenGallery: () => {
-    document.getElementById("open-scene-gallery")?.click();
+    document.getElementById("scene-gallery-btn")?.click();
   },
   onOpenAiRender: (preset) => void aiRenderPlugin.open(preset),
   onOpenMoodboard: () => {
     window.dispatchEvent(
       new CustomEvent("actiscape:open-moodboard", {
-        detail: { heroRenderUrl: aiRenderPlugin.getLatestRenderUrl() },
+        detail: {
+          heroRenderUrl: aiRenderPlugin.getLatestRenderUrl(),
+          albumRenders: aiRenderPlugin.getAlbumRenders(),
+        },
       }),
     );
   },
   onRunSafetyAction: (action) => {
     safetyTwinPlugin?.openTwinInspectorTab();
     setTimeout(() => {
-      if (action === "repair") document.getElementById("st-auto-fix")?.click();
+      if (action === "repair") document.getElementById("st-ask-agent")?.click();
       else if (action === "quake") {
         (document.querySelector('[data-intensity="8"]') as HTMLButtonElement | null)?.click();
         document.getElementById("st-run-quake")?.click();
       } else if (action === "night") document.getElementById("st-night-linkage")?.click();
-      else if (action === "quote") document.getElementById("st-quote-btn")?.click();
+      else if (action === "quote") document.getElementById("st-gen-quote")?.click();
     }, 120);
   },
   onExportGlb: () => $("#export-glb")?.click(),
@@ -3278,38 +3329,28 @@ try {
   }
   const requestedProject = params.get("project");
   const requestedExample = params.get("example");
-  const id = requestedProject || localStorage.getItem("actiscape-project");
-  if (id) {
-    try {
-      const loaded = await api<Project>(`/projects/${id}`);
-      const isUntouchedBlank =
-        !requestedProject &&
-        !params.has("debug") &&
-        loaded.revision === 0 &&
-        loaded.plan.walls.length === 0 &&
-        loaded.plan.rooms.length === 0 &&
-        loaded.plan.furniture.length === 0;
-      if (isUntouchedBlank) {
-        localStorage.removeItem("actiscape-project");
-        await sceneGallery.open();
-      } else {
-        if (
-          !requestedView &&
-          !params.has("debug") &&
-          (loaded.plan.rooms.length > 0 || loaded.plan.furniture.length > 0)
-        ) {
-          setView("3d", false);
-        }
-        await open(loaded);
-      }
-    } catch (e) {
-      if (e instanceof ApiError && (e.status === 404 || e.status === 403) && !requestedProject) {
-        localStorage.removeItem("actiscape-project");
-        await sceneGallery.open();
-      } else throw e;
+  const enterMinimalLanding = () => {
+    document.body.classList.add("is-landing-hero");
+    $("#workbench").classList.add("left-collapsed", "right-collapsed");
+    $("#empty-state").classList.remove("is-hidden");
+    saved("就绪");
+  };
+  if (requestedProject) {
+    const loaded = await api<Project>(`/projects/${requestedProject}`);
+    if (
+      !requestedView &&
+      !params.has("debug") &&
+      (loaded.plan.rooms.length > 0 || loaded.plan.furniture.length > 0)
+    ) {
+      setView("3d", false);
     }
-  } else if (requestedExample) await examples(requestedExample);
-  else await sceneGallery.open();
+    await open(loaded);
+  } else if (requestedExample) {
+    await examples(requestedExample);
+  } else {
+    // Fresh visit: ultra-minimalist architectural hero landing (no forced heavy scene or modal popup!)
+    enterMinimalLanding();
+  }
 } catch (e) {
   fail(e);
 }
@@ -3319,3 +3360,29 @@ setTimeout(() => {
     .then(() => renderCatalog($<HTMLInputElement>("#catalog-search")?.value || ""))
     .catch(() => {});
 }, 100);
+
+
+enableRailResizer(
+  document.getElementById("agent-rail"),
+  "left",
+  "--left-rail-w",
+  "actiscape-left-rail-w",
+  260,
+  540,
+  () => {
+    planView.resize();
+    three.resize();
+  },
+);
+enableRailResizer(
+  document.getElementById("context-panel"),
+  "right",
+  "--right-rail-w",
+  "actiscape-right-rail-w",
+  270,
+  540,
+  () => {
+    planView.resize();
+    three.resize();
+  },
+);

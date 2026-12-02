@@ -2279,3 +2279,426 @@ footer #revision { color: #d4d4d8; margin-left: 4px; }
 }
 
 
+
+
+/* === V13 STUDIO UX, RESIZABLE RAILS, Z-INDEX & AESTHETIC OVERHAUL === */
+:root {
+  --left-rail-w: 320px;
+  --right-rail-w: 328px;
+}
+
+/* 1. Resizable Left & Right Floating Rails */
+.agent-rail {
+  width: var(--left-rail-w) !important;
+  max-width: 540px !important;
+  min-width: 260px !important;
+  z-index: 30 !important;
+}
+.context-panel {
+  width: var(--right-rail-w) !important;
+  max-width: 540px !important;
+  min-width: 270px !important;
+  z-index: 30 !important;
+}
+
+/* 2. Fix P0 Z-Index & Clipping on Topbar, 工具 v, and 导出 v Dropdowns */
+.app-bar {
+  z-index: 65 !important;
+}
+.stage-toolbar {
+  z-index: 60 !important;
+  align-items: center !important;
+  gap: 5px !important;
+  padding: 5px 8px !important;
+}
+.stage-toolbar:has(details[open]),
+.app-bar:has(details[open]) {
+  z-index: 95 !important;
+}
+
+/* Fix 导出 v & ••• dropdowns: bounded width, downward anchor, never clipped at y=-28! */
+.bar-actions {
+  overflow: visible !important;
+  align-items: center !important;
+  gap: 6px !important;
+}
+.export-actions,
+.more-actions {
+  position: relative !important;
+}
+.export-actions[open],
+.more-actions[open] {
+  z-index: 98 !important;
+}
+.export-actions > summary,
+.more-actions > summary {
+  height: 32px !important;
+  min-height: 32px !important;
+  display: inline-flex !important;
+  align-items: center !important;
+  gap: 5px !important;
+  font-size: 12.5px !important;
+  padding: 0 11px !important;
+  border-radius: 10px !important;
+}
+.export-actions[open] > button,
+.more-actions[open] > button {
+  position: static !important;
+  display: flex !important;
+  width: 100% !important;
+  text-align: left !important;
+  justify-content: flex-start !important;
+  padding: 9px 13px !important;
+  font-size: 12.5px !important;
+  line-height: 1.35 !important;
+  height: auto !important;
+  background: #ffffff !important;
+  color: #1e293b !important;
+  border: 0 !important;
+  border-bottom: 1px solid rgba(15, 23, 42, 0.06) !important;
+  border-radius: 0 !important;
+  white-space: nowrap !important;
+}
+.export-actions[open] > button:hover,
+.more-actions[open] > button:hover {
+  background: #f1f5f9 !important;
+  color: #0f766e !important;
+}
+/* Float the <details> dropdown menu cleanly downward from its trigger */
+.export-actions[open]::after,
+.more-actions[open]::after {
+  display: none !important;
+}
+.export-actions[open],
+.more-actions[open] {
+  display: inline-block !important;
+}
+.export-actions[open] > button:first-of-type {
+  margin-top: 8px !important;
+  border-top-left-radius: 12px !important;
+  border-top-right-radius: 12px !important;
+}
+.export-actions[open] > button:last-of-type,
+.more-actions[open] > button:last-of-type {
+  border-bottom: 0 !important;
+  border-bottom-left-radius: 12px !important;
+  border-bottom-right-radius: 12px !important;
+}
+/* Make dropdown buttons wrap into a clean fixed-width floating column anchored to the right of trigger */
+.export-actions > .export-menu-list,
+.more-actions > .more-menu-list {
+  position: absolute !important;
+  top: calc(100% + 8px) !important;
+  right: 0 !important;
+  width: 248px !important;
+  max-height: 70vh !important;
+  overflow-y: auto !important;
+  background: #ffffff !important;
+  border: 1px solid rgba(15, 23, 42, 0.14) !important;
+  border-radius: 12px !important;
+  box-shadow: 0 18px 46px rgba(15, 23, 42, 0.22) !important;
+  z-index: 100 !important;
+  padding: 5px !important;
+  display: flex !important;
+  flex-direction: column !important;
+  gap: 2px !important;
+}
+.export-actions > .export-menu-list button,
+.more-actions > .more-menu-list button {
+  width: 100% !important;
+  padding: 9px 12px !important;
+  border-radius: 8px !important;
+  border: 0 !important;
+  background: transparent !important;
+  color: #1e293b !important;
+  font-size: 12.5px !important;
+  font-weight: 500 !important;
+  text-align: left !important;
+  justify-content: flex-start !important;
+  white-space: nowrap !important;
+  cursor: pointer !important;
+}
+.export-actions > .export-menu-list button:hover,
+.more-actions > .more-menu-list button:hover {
+  background: #f0fdfa !important;
+  color: #0f766e !important;
+}
+
+/* Fix 工具 v menu floating above right rail */
+.stage-more {
+  position: relative !important;
+}
+.stage-more[open] .stage-more-menu {
+  position: absolute !important;
+  top: calc(100% + 8px) !important;
+  right: 0 !important;
+  z-index: 100 !important;
+  min-width: 205px !important;
+  background: #ffffff !important;
+  border: 1px solid rgba(15, 23, 42, 0.14) !important;
+  border-radius: 12px !important;
+  box-shadow: 0 18px 46px rgba(15, 23, 42, 0.22) !important;
+  padding: 6px !important;
+  display: flex !important;
+  flex-direction: column !important;
+  gap: 2px !important;
+}
+.stage-more-menu button {
+  width: 100% !important;
+  justify-content: flex-start !important;
+  text-align: left !important;
+  padding: 8px 11px !important;
+  font-size: 12.5px !important;
+  border-radius: 8px !important;
+}
+
+/* 3. Unify Topbar & Floating Toolbar Button Heights (32px), Typography (12.5-13px) & Prominent AI Photoreal Pill */
+.app-bar .bar-actions > button:not(.mobile-only),
+.app-bar .bar-actions > details > summary,
+#scene-gallery-btn {
+  height: 32px !important;
+  min-height: 32px !important;
+  font-size: 12.5px !important;
+  border-radius: 10px !important;
+  display: inline-flex !important;
+  align-items: center !important;
+  gap: 5px !important;
+}
+.stage-toolbar button,
+.stage-toolbar summary {
+  height: 32px !important;
+  min-height: 32px !important;
+  font-size: 12.5px !important;
+  border-radius: 9px !important;
+  display: inline-flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+  gap: 5px !important;
+  padding: 0 10px !important;
+}
+.stage-toolbar .stage-view {
+  height: 32px !important;
+  padding: 2px !important;
+  display: inline-flex !important;
+  align-items: center !important;
+  border-radius: 10px !important;
+}
+.stage-toolbar .stage-view button {
+  height: 26px !important;
+  min-height: 26px !important;
+  padding: 0 9px !important;
+  font-size: 12px !important;
+  border-radius: 7px !important;
+}
+#topbar-ai-render.studio-photoreal-pill {
+  background: linear-gradient(135deg, #17375e 0%, #0f766e 100%) !important;
+  color: #ffffff !important;
+  border: 0 !important;
+  font-weight: 700 !important;
+  padding: 0 13px !important;
+  box-shadow: 0 4px 12px rgba(15, 118, 110, 0.24) !important;
+  letter-spacing: 0.01em !important;
+}
+#topbar-ai-render.studio-photoreal-pill:hover {
+  filter: brightness(1.08);
+  transform: translateY(-0.5px);
+}
+
+/* 4. Fix P0 Bottom #selection-actions Occlusion Under Left/Right Side Rails (1280x800 safe!) */
+#selection-actions {
+  position: fixed !important;
+  top: auto !important;
+  bottom: 18px !important;
+  left: calc(var(--left-rail-w) + 24px + (100vw - var(--left-rail-w) - var(--right-rail-w) - 48px) / 2) !important;
+  transform: translateX(-50%) !important;
+  max-width: calc(100vw - var(--left-rail-w) - var(--right-rail-w) - 44px) !important;
+  z-index: 48 !important;
+  flex-wrap: wrap !important;
+  justify-content: center !important;
+  row-gap: 6px !important;
+  column-gap: 6px !important;
+  padding: 8px 12px !important;
+  border-radius: 14px !important;
+  background: rgba(255, 253, 249, 0.96) !important;
+  border: 1px solid rgba(15, 23, 42, 0.13) !important;
+  box-shadow: 0 12px 34px rgba(15, 23, 42, 0.16) !important;
+  font-size: 12.5px !important;
+}
+body:has(.workbench.left-collapsed) #selection-actions {
+  left: calc(20px + (100vw - var(--right-rail-w) - 44px) / 2) !important;
+  max-width: calc(100vw - var(--right-rail-w) - 44px) !important;
+}
+body:has(.workbench.right-collapsed) #selection-actions {
+  left: calc(var(--left-rail-w) + 24px + (100vw - var(--left-rail-w) - 44px) / 2) !important;
+  max-width: calc(100vw - var(--left-rail-w) - 44px) !important;
+}
+body:has(.workbench.left-collapsed.right-collapsed) #selection-actions {
+  left: 50% !important;
+  max-width: calc(100vw - 40px) !important;
+}
+#selection-actions button {
+  height: 30px !important;
+  font-size: 12px !important;
+  padding: 0 10px !important;
+  border-radius: 8px !important;
+}
+#selection-name {
+  font-size: 13px !important;
+  font-weight: 700 !important;
+  max-width: 180px !important;
+}
+
+/* 5. Improved Readability & Typography Across Side Rails */
+.agent-rail-title strong { font-size: 14px !important; }
+.agent-rail-title span { font-size: 11.5px !important; }
+.context-head { font-size: 13px !important; }
+.context-tabs button { font-size: 12.5px !important; padding: 9px 10px !important; }
+.inspector-body, .chat-panel { font-size: 13px !important; }
+
+/* 6. Ultra-Minimalist High-Taste Architectural First-Visit Hero Landing */
+body.is-landing-hero .stage-toolbar,
+body.is-landing-hero footer,
+body.is-landing-hero .view-caption {
+  opacity: 0 !important;
+  pointer-events: none !important;
+}
+.empty-state,
+.workbench.left-collapsed .empty-state,
+body.is-landing-hero .workbench .empty-state {
+  position: fixed !important;
+  inset: 0 !important;
+  z-index: 25 !important;
+  background: radial-gradient(ellipse at 50% 34%, #ffffff 0%, #f6f3ec 65%, #ede7dc 100%) !important;
+  display: flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+  padding: 32px !important;
+  padding-left: 32px !important;
+  text-align: center !important;
+  pointer-events: auto !important;
+  transition: opacity 0.28s ease, visibility 0.28s ease;
+}
+.empty-hero-actions { pointer-events: auto !important; }
+.empty-state.is-hidden {
+  opacity: 0 !important;
+  visibility: hidden !important;
+  pointer-events: none !important;
+}
+.empty-hero-shell {
+  max-width: 720px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 20px;
+}
+.empty-brand-mark {
+  display: inline-flex;
+  align-items: center;
+  gap: 11px;
+  color: #17375e;
+  font-size: 13px;
+  font-weight: 700;
+  letter-spacing: 0.22em;
+  padding: 8px 18px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.85);
+  border: 1px solid rgba(23, 55, 94, 0.12);
+  box-shadow: 0 6px 24px rgba(15, 23, 42, 0.05);
+}
+.empty-hero-shell h1 {
+  margin: 0 !important;
+  font-size: clamp(34px, 4.4vw, 54px) !important;
+  font-weight: 750 !important;
+  line-height: 1.18 !important;
+  letter-spacing: -0.02em !important;
+  color: #142230 !important;
+}
+.empty-hero-shell h1 em {
+  font-style: normal !important;
+  background: linear-gradient(125deg, #17375e 0%, #0f766e 60%, #a05a37 100%);
+  -webkit-background-clip: text;
+  -webkit-text-fill-color: transparent;
+}
+.empty-hero-shell .empty-lede {
+  margin: 0 !important;
+  font-size: 16px !important;
+  color: #64748b !important;
+  font-weight: 400 !important;
+  letter-spacing: 0.04em !important;
+  max-width: 520px !important;
+}
+.empty-hero-actions {
+  margin-top: 10px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+.empty-action-primary {
+  height: 46px !important;
+  padding: 0 24px !important;
+  border-radius: 999px !important;
+  border: 0 !important;
+  background: #142230 !important;
+  color: #ffffff !important;
+  font-size: 14.5px !important;
+  font-weight: 650 !important;
+  display: inline-flex !important;
+  align-items: center !important;
+  gap: 8px !important;
+  cursor: pointer !important;
+  box-shadow: 0 12px 28px rgba(20, 34, 48, 0.2) !important;
+  transition: transform 0.16s ease, box-shadow 0.16s ease, background 0.16s ease !important;
+}
+.empty-action-primary:hover {
+  background: #0f766e !important;
+  transform: translateY(-1.5px);
+  box-shadow: 0 16px 34px rgba(15, 118, 110, 0.26) !important;
+}
+.empty-action-ghost {
+  height: 46px !important;
+  padding: 0 20px !important;
+  border-radius: 999px !important;
+  border: 1px solid rgba(20, 34, 48, 0.16) !important;
+  background: rgba(255, 255, 255, 0.82) !important;
+  color: #1e293b !important;
+  font-size: 14px !important;
+  font-weight: 600 !important;
+  cursor: pointer !important;
+  backdrop-filter: blur(8px);
+  transition: all 0.16s ease !important;
+}
+.empty-action-ghost:hover {
+  border-color: #0f766e !important;
+  color: #0f766e !important;
+  background: #ffffff !important;
+}
+
+/* 7. Clean Thin Scrollbars Across All Studio Panels & Modals */
+.as-studio-modal ::-webkit-scrollbar,
+.agent-rail ::-webkit-scrollbar,
+.context-panel ::-webkit-scrollbar {
+  width: 6px;
+  height: 6px;
+}
+.as-studio-modal ::-webkit-scrollbar-thumb,
+.agent-rail ::-webkit-scrollbar-thumb,
+.context-panel ::-webkit-scrollbar-thumb {
+  background: rgba(100, 116, 139, 0.32);
+  border-radius: 999px;
+}
+.as-studio-modal ::-webkit-scrollbar-track,
+.agent-rail ::-webkit-scrollbar-track,
+.context-panel ::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+
+/* Fix 工具 v stacking context so open .stage-more-menu floats cleanly above both side rails */
+.stage-shell { z-index: auto !important; }
+.stage-shell:has(.stage-more[open]) { z-index: 96 !important; position: relative !important; }
+.stage-toolbar:has(.stage-more[open]) { z-index: 98 !important; }
+.stage-more[open] .stage-more-menu { z-index: 105 !important; }
+
+#open-guide.guide-btn { width: 32px !important; min-width: 32px !important; padding: 0 !important; justify-content: center !important; }

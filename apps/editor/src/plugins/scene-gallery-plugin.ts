@@ -1,3 +1,4 @@
+import { enhanceStudioModal } from "../ui/window-chrome.js";
 import { api, post } from "../api.js";
 import type { Project } from "../../../../packages/scene-core/src/index.js";
 import { svgIcon, styleIconName, stripLeadingEmoji } from "../ui/icons.js";
@@ -63,8 +64,10 @@ const GALLERY_CSS = `
   display: none !important;
 }
 .sg-modal {
-  width: min(980px, 95vw);
-  max-height: 88vh;
+  width: min(92vw, 1380px);
+  height: min(90vh, 900px);
+  min-width: 680px;
+  min-height: 480px;
   overflow-y: auto;
   background: #fbf9f5;
   color: #1e2724;
@@ -181,7 +184,7 @@ const GALLERY_CSS = `
   position: relative;
   width: 100%;
   aspect-ratio: 16 / 10;
-  background: linear-gradient(135deg, #272c33 0%, #3d4550 100%);
+  background: linear-gradient(135deg, #f3efe7 0%, #e7dfd1 100%);
   overflow: hidden;
 }
 .sg-cover img {
@@ -256,8 +259,9 @@ const GALLERY_CSS = `
 .sg-highlights {
   margin: 0;
   padding-left: 16px;
-  font-size: 12px;
-  color: #4c4840;
+  font-size: 12.5px;
+  line-height: 1.55;
+  color: #475569;
   line-height: 1.5;
 }
 .sg-open-btn {
@@ -492,7 +496,7 @@ export function initSceneGalleryPlugin(host: SceneGalleryHostBridge) {
               (t) => `
             <article class="sg-card">
               <div class="sg-cover">
-                ${TEMPLATE_THUMB[t.id] ? `<img src="${TEMPLATE_THUMB[t.id]}" alt="${t.name}" loading="lazy" onerror="this.remove()" />` : ""}
+                ${TEMPLATE_THUMB[t.id] ? `<img src="${TEMPLATE_THUMB[t.id]}" alt="${t.name}" loading="eager" onerror="this.remove()" />` : ""}
                 <div class="sg-cover-top">
                   <span class="sg-badge tier-${t.tier}">${t.tierLabel}</span>
                   <span class="sg-badge">${svgIcon(styleIconName(t.styleId), 12)}${stripLeadingEmoji(t.styleLabel)}</span>
@@ -522,6 +526,15 @@ export function initSceneGalleryPlugin(host: SceneGalleryHostBridge) {
       backdrop.hidden = true;
       triggerBtn.classList.remove("active");
     };
+    const sgModalEl = backdrop.querySelector<HTMLElement>(".sg-modal");
+    if (sgModalEl) {
+      enhanceStudioModal(sgModalEl, {
+        headerEl: sgModalEl.querySelector<HTMLElement>(".sg-head"),
+        closeBtnEl: sgModalEl.querySelector<HTMLElement>(".sg-close"),
+        minWidth: 680,
+        minHeight: 480,
+      });
+    }
     backdrop.onclick = (e) => {
       if (e.target === backdrop) {
         backdrop.hidden = true;
@@ -570,7 +583,6 @@ export function initSceneGalleryPlugin(host: SceneGalleryHostBridge) {
 
   const emptyExampleBtn = document.querySelector<HTMLButtonElement>("#empty-example");
   if (emptyExampleBtn) {
-    emptyExampleBtn.textContent = "或打开精品单间 / 套间 / 全屋样板画廊 →";
     emptyExampleBtn.onclick = (e) => {
       e.preventDefault();
       void toggleGallery(true);

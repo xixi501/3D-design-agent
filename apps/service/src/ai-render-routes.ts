@@ -42,6 +42,12 @@ export function aiRenderRoutes(
         snapshotDataUrl,
         stylePreset: typeof body.stylePreset === "string" ? body.stylePreset : "preserve",
         lightingMood: typeof body.lightingMood === "string" ? body.lightingMood : "daylight",
+        cameraMode: body.cameraMode === "overview_dollhouse" ? "overview_dollhouse" : "room_interior",
+        roomId: typeof body.roomId === "string" ? body.roomId : undefined,
+        roomName: typeof body.roomName === "string" ? body.roomName : undefined,
+        shotLabel: typeof body.shotLabel === "string" ? body.shotLabel : undefined,
+        roomFurnitureNames: Array.isArray(body.roomFurnitureNames) ? body.roomFurnitureNames.map(String) : undefined,
+        albumId: typeof body.albumId === "string" ? body.albumId : undefined,
         extraPrompt: typeof body.extraPrompt === "string" ? body.extraPrompt : "",
         forceRegenerate: Boolean(body.forceRegenerate),
       });

@@ -86,6 +86,8 @@ export const AI_RENDER_LIGHTING_MOODS: AiRenderLightingMood[] = [
   },
 ];
 
+export type AiRenderCameraMode = "overview_dollhouse" | "room_interior";
+
 export interface AiRenderRecord {
   renderId: string;
   projectId: string;
@@ -95,6 +97,11 @@ export interface AiRenderRecord {
   styleLabel: string;
   lightingMood: string;
   lightingLabel: string;
+  cameraMode: AiRenderCameraMode;
+  roomId?: string;
+  roomName?: string;
+  shotLabel?: string;
+  albumId?: string;
   extraPrompt: string;
   provider: string;
   model: string;
@@ -112,6 +119,12 @@ export interface AiRenderInput {
   snapshotDataUrl: string;
   stylePreset?: string;
   lightingMood?: string;
+  cameraMode?: AiRenderCameraMode;
+  roomId?: string;
+  roomName?: string;
+  shotLabel?: string;
+  roomFurnitureNames?: string[];
+  albumId?: string;
   extraPrompt?: string;
   forceRegenerate?: boolean;
 }
@@ -125,33 +138,65 @@ export function buildGeometryLockedRenderPrompt(params: {
   plan: Plan;
   stylePreset: AiRenderStylePreset;
   lightingMood: AiRenderLightingMood;
+  cameraMode?: AiRenderCameraMode;
+  roomName?: string;
+  roomFurnitureNames?: string[];
   extraPrompt?: string;
 }): string {
   const { plan, stylePreset, lightingMood, extraPrompt } = params;
-  const roomNames = (plan.rooms || [])
-    .map((r) => r.name)
-    .filter(Boolean)
-    .slice(0, 6);
-  const furnNames = (plan.furniture || [])
-    .map((f) => f.name)
-    .filter(Boolean)
-    .slice(0, 10);
+  const cameraMode: AiRenderCameraMode = params.cameraMode || "room_interior";
   const hasSafety = Boolean(plan.source?.safetyProfile?.enabled);
   const safetyNote = hasSafety
     ? "注意保留场景中的无障碍宽通道、防滑地面与适老/康养安全设施布局，不可随意增塞挡路杂物。"
     : "";
   const extra = (extraPrompt || "").trim();
 
+  if (cameraMode === "overview_dollhouse") {
+    const roomNames = (plan.rooms || [])
+      .map((r) => r.name)
+      .filter(Boolean)
+      .slice(0, 8);
+    const dollhouseLight =
+      lightingMood.id === "warm_evening"
+        ? "采用温暖柔和的 3000K 室内漫反射暖光照亮各个房间内部地面与家具，墙外建筑底板保持素净柔和浅暖灰，严禁凭空绘制室外天空或阳台夜景。"
+        : lightingMood.id === "night_sleep_2700k"
+          ? "采用静谧深夜 2700K 低眩光适老地脚感应暖光从床底与过道柔和照亮各房间地面，整体光影层次清晰，墙外底板保持克制柔暗素色。"
+          : "采用柔和明亮的自然天光从高处斜洒照亮整个无顶剖切模型内部，阴影柔和自然，材质肌理清晰，墙外保持干净浅象牙建筑展示底色。";
+
+    return [
+      "【严格 3D 俯视剖切模型锁定指令】输入图是一张无天花板的 3D 全屋俯视剖切建筑模型（等轴测/45度鸟瞰沙盘视角）。",
+      "你必须 100% 严格保持原图的俯视剖切机位角度、全部房间的隔墙拓扑轮廓、墙体顶部切面、门窗开口以及每一件家具的相对位置、比例与朝向完全一致！",
+      "【绝对禁令】严格禁止将机位改为室内平视人眼视角！严格禁止添加天花板封顶！严格禁止只放大绘制单个房间！严格禁止凭空增删或移动主要家具！",
+      roomNames.length ? `全屋真实房间拓扑包含：${roomNames.join("、")}。` : "",
+      `材质与风格升级（仅应用于该 3D 剖切模型内部材质与光影）：${stylePreset.promptZh}`,
+      dollhouseLight,
+      safetyNote,
+      extra ? `额外细节要求：${extra}。` : "",
+      "最终输出一张无文字、无水印、无UI标注气泡的建筑大师工作室级超清 3D 剖切沙盘实景渲染图（Architectural Cutaway Dollhouse Photorealistic Rendering）。",
+    ]
+      .filter(Boolean)
+      .join("");
+  }
+
+  // room_interior: genuine eye-level interior photograph strictly scoped to ONE room!
+  const scopedFurn =
+    Array.isArray(params.roomFurnitureNames) && params.roomFurnitureNames.length
+      ? params.roomFurnitureNames.slice(0, 10)
+      : (plan.furniture || []).map((f) => f.name).filter(Boolean).slice(0, 10);
+  const roomHeader = params.roomName
+    ? `当前画面为该户型中「${params.roomName}」内部 1.45 米真实人眼平视室内透视图，墙体与天花板完整。`
+    : `当前画面为真实室内人眼平视透视图。${(plan.rooms || []).map((r) => r.name).filter(Boolean).length ? `当前空间包含：${(plan.rooms || []).map((r) => r.name).filter(Boolean).slice(0, 6).join("、")}。` : ""}`;
+
   return [
-    "【严格结构锁定指令】你是一位顶级室内建筑摄影后期渲染师。请以输入的三维工程视口截图为绝对空间几何底图，",
-    "100%严格保持图中所有墙体边界、门窗开口、房间透视机位、以及每一件家具的位置、尺寸、数量与朝向完全不变，绝对禁止凭空增删或移动主要家具，也禁止改变相机角度。",
-    roomNames.length ? `当前空间包含：${roomNames.join("、")}。` : "",
-    furnNames.length ? `核心设施包含：${furnNames.join("、")}。` : "",
+    "【严格单房间人视摄影锁定指令】你是一位顶级室内建筑摄影后期渲染师。请以输入的 3D 室内工程透视图为绝对几何底图，",
+    roomHeader,
+    "100%严格保持图中墙体边界、门窗开口位置、天花板结构、一点/两点室内透视机位以及本房间内每一件家具的位置、尺寸、数量与朝向，严禁凭空增删或移动主要家具，也禁止切换为俯视图。",
+    scopedFurn.length ? `本房间内真实家具与设施包含：${scopedFurn.join("、")}。` : "",
     stylePreset.promptZh,
     lightingMood.promptZh,
     safetyNote,
     extra ? `额外细节要求：${extra}。` : "",
-    "最终输出一张无文字、无水印、无边框、超清真实物理光照与真实材质纹理的室内建筑实景摄影大图。",
+    "自然消除 3D 模型的硬边与塑料感，输出一张无文字、无水印、无边框、AD 安邸建筑杂志级真实物理光照与真实布艺木纹质感的单房间室内实景摄影大片。",
   ]
     .filter(Boolean)
     .join("");
@@ -359,10 +404,14 @@ export class AiRenderService {
       throw new Error("视口截图大小超出限制");
     }
 
+    const cameraMode: AiRenderCameraMode = input.cameraMode || "room_interior";
     const promptUsed = buildGeometryLockedRenderPrompt({
       plan: input.plan,
       stylePreset,
       lightingMood,
+      cameraMode,
+      roomName: input.roomName,
+      roomFurnitureNames: input.roomFurnitureNames,
       extraPrompt,
     });
 
@@ -373,6 +422,10 @@ export class AiRenderService {
       .update(stylePreset.id)
       .update("|")
       .update(lightingMood.id)
+      .update("|")
+      .update(cameraMode)
+      .update("|")
+      .update(input.roomId || "")
       .update("|")
       .update(extraPrompt)
       .digest("hex")
@@ -444,6 +497,11 @@ export class AiRenderService {
       styleLabel: stylePreset.label,
       lightingMood: lightingMood.id,
       lightingLabel: lightingMood.label,
+      cameraMode,
+      ...(input.roomId ? { roomId: input.roomId } : {}),
+      ...(input.roomName ? { roomName: input.roomName } : {}),
+      ...(input.shotLabel ? { shotLabel: input.shotLabel } : {}),
+      ...(input.albumId ? { albumId: input.albumId } : {}),
       extraPrompt,
       provider: rendered.provider,
       model: rendered.model,

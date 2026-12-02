@@ -186,7 +186,7 @@ export class ThreeView {
   private lastPointerDown?: { x: number; y: number };
   constructor(
     public host: HTMLElement,
-    public select: (id: string, collection?: string) => void,
+    public select: (id?: string, collection?: string) => void,
     public report: (s: string) => void,
     public commit: (
       commands: Command[],
@@ -696,6 +696,9 @@ export class ThreeView {
           hit.object.userData.wallId;
         this.lastSelected = { id, collection: collection as any };
         this.select(id, collection);
+      } else {
+        this.lastSelected = undefined;
+        this.select(undefined);
       }
     });
     canvas.addEventListener("dblclick", (e) => {
@@ -703,11 +706,19 @@ export class ThreeView {
       if (this.toggleAt(e)) e.preventDefault();
     });
     window.addEventListener("keydown", (e) => {
+      const targetEl = e.target as HTMLElement | null;
       if (
-        !this.walking ||
-        /INPUT|TEXTAREA|SELECT/.test((e.target as HTMLElement).tagName)
+        targetEl &&
+        (/INPUT|TEXTAREA|SELECT/.test(targetEl.tagName) || targetEl.isContentEditable)
       )
         return;
+      if (!this.walking) {
+        if (e.code === "Escape" && this.lastSelected) {
+          this.lastSelected = undefined;
+          this.select(undefined);
+        }
+        return;
+      }
       this.keys.add(e.code);
       if (e.code === "Escape") this.setWalking(false);
       if (
@@ -951,11 +962,20 @@ export class ThreeView {
         this.pickLayer.visible = false;
       }
     }
-    // 2) Fallback to visible scene meshes (excluding cutaway low wall stubs so interior clicks are never blocked)
+    const isVisibleInHierarchy = (obj: THREE.Object3D | null): boolean => {
+      let cur: THREE.Object3D | null = obj;
+      while (cur) {
+        if (!cur.visible) return false;
+        cur = cur.parent;
+      }
+      return true;
+    };
+    // 2) Fallback to visible scene meshes (excluding cutaway hidden walls & stubs so interior/blank clicks deselect cleanly)
     const rootHits = ray
       .intersectObjects(this.root.children, true)
       .filter(
         (h) =>
+          isVisibleInHierarchy(h.object) &&
           !h.object.userData.isOverlay &&
           !h.object.userData.isCutawayStub &&
           h.distance <= maxDistance &&
@@ -1129,6 +1149,338 @@ export class ThreeView {
       cg.visible = !active;
     }
   }
+
+  /** Detect whether current camera is an exterior/bird's-eye cutaway view or an interior eye-level room shot */
+  detectCameraMode(): "overview_dollhouse" | "room_interior" {
+    const cam = this.camera.position;
+    if (this.walking || this.cameraPreset === "eyelevel") return "room_interior";
+    if (!this.plan) return "overview_dollhouse";
+    const rooms = this.lastRooms?.regions || [];
+    const inRoom = rooms.some((r: any) =>
+      (r.rects || []).some(
+        (rc: any) =>
+          cam.x * 1000 >= rc.x - 200 &&
+          cam.x * 1000 <= rc.x + rc.w + 200 &&
+          cam.z * 1000 >= rc.y - 200 &&
+          cam.z * 1000 <= rc.y + rc.h + 200,
+      ),
+    );
+    if (inRoom && cam.y > 0.6 && cam.y < 2.25) return "room_interior";
+    return "overview_dollhouse";
+  }
+
+  private grabCanvasDataUrl(maxW = 1280, bgHex = "#f3efe7"): string {
+    const src = this.renderer.domElement;
+    const scale = src.width > maxW ? maxW / src.width : 1;
+    const c = document.createElement("canvas");
+    c.width = Math.max(640, Math.round(src.width * scale));
+    c.height = Math.max(360, Math.round(src.height * scale));
+    const ctx = c.getContext("2d")!;
+    ctx.fillStyle = bgHex;
+    ctx.fillRect(0, 0, c.width, c.height);
+    ctx.drawImage(src, 0, 0, c.width, c.height);
+    return c.toDataURL("image/jpeg", 0.9);
+  }
+
+  /** Capture a 100% clean 3D snapshot without safety overlays, labels, gizmos, or selection boxes */
+  captureCleanSnapshot(opts?: {
+    maxWidth?: number;
+    cameraMode?: "overview_dollhouse" | "room_interior" | "current";
+  }): { dataUrl: string; cameraMode: "overview_dollhouse" | "room_interior" } {
+    const prevLabels = this.labelsVisible;
+    const prevGizmoVis = this.gizmo.visible;
+    const prevGizmoEnabled = this.gizmo.enabled;
+    const prevInterVis = this.interactionLayer.visible;
+    const prevEnvVis = this.envelopeLayer.visible;
+    const prevCutaway = this.cutawayEnabled;
+    const prevWalkCeil = this.walkCeiling.visible;
+    const hiddenSafety: Array<{ obj: THREE.Object3D; vis: boolean }> = [];
+    const hiddenHelpers: Array<{ obj: THREE.Object3D; vis: boolean }> = [];
+
+    this.scene.traverse((obj) => {
+      if (obj.userData?.isSafetyOverlay || obj.name === "actiscape-safety-overlay" || obj.name === "safety-overlays") {
+        hiddenSafety.push({ obj, vis: obj.visible });
+        obj.visible = false;
+      } else if (obj instanceof THREE.BoxHelper || obj.userData?.isSelectionOutline) {
+        hiddenHelpers.push({ obj, vis: obj.visible });
+        obj.visible = false;
+      }
+    });
+
+    const detected = this.detectCameraMode();
+    const effectiveMode: "overview_dollhouse" | "room_interior" =
+      opts?.cameraMode && opts.cameraMode !== "current" ? opts.cameraMode : detected;
+
+    try {
+      this.setLabelsVisible(false);
+      this.gizmo.visible = false;
+      this.gizmo.enabled = false;
+      this.interactionLayer.visible = false;
+      this.envelopeLayer.visible = false;
+      if (effectiveMode === "room_interior") {
+        this.cutawayEnabled = false;
+        this.walkCeiling.visible = true;
+        this.updateWallCutaway();
+      } else if (opts?.cameraMode === "overview_dollhouse") {
+        this.cutawayEnabled = true;
+        this.walkCeiling.visible = false;
+        this.updateWallCutaway();
+      }
+      this.renderSettledNow();
+      const dataUrl = this.grabCanvasDataUrl(opts?.maxWidth || 1280);
+      return { dataUrl, cameraMode: effectiveMode };
+    } finally {
+      for (const h of hiddenSafety) h.obj.visible = h.vis;
+      for (const h of hiddenHelpers) h.obj.visible = h.vis;
+      this.cutawayEnabled = prevCutaway;
+      this.walkCeiling.visible = prevWalkCeil;
+      this.updateWallCutaway();
+      this.gizmo.visible = prevGizmoVis;
+      this.gizmo.enabled = prevGizmoEnabled;
+      this.interactionLayer.visible = prevInterVis;
+      this.envelopeLayer.visible = prevEnvVis;
+      this.setLabelsVisible(prevLabels);
+      this.renderSettledNow();
+    }
+  }
+
+  /** Automatically capture a clean multi-angle album: Shot 0 bird's-eye overview + best eye-level interior shot for every room */
+  captureRoomAlbumSnapshots(maxWidth = 1024): Array<{
+    id: string;
+    label: string;
+    roomId?: string;
+    roomName?: string;
+    cameraMode: "overview_dollhouse" | "room_interior";
+    furnitureNames: string[];
+    dataUrl: string;
+    areaM2?: number;
+  }> {
+    const plan = this.plan;
+    if (!plan) return [];
+
+    const prevPos = this.camera.position.clone();
+    const prevTarget = this.controls.target.clone();
+    const prevFov = this.camera.fov;
+    const prevLabels = this.labelsVisible;
+    const prevGizmoVis = this.gizmo.visible;
+    const prevGizmoEnabled = this.gizmo.enabled;
+    const prevInterVis = this.interactionLayer.visible;
+    const prevEnvVis = this.envelopeLayer.visible;
+    const prevCutaway = this.cutawayEnabled;
+    const prevWalkCeil = this.walkCeiling.visible;
+    const prevPreset = this.cameraPreset;
+    const hiddenSafety: Array<{ obj: THREE.Object3D; vis: boolean }> = [];
+    const hiddenHelpers: Array<{ obj: THREE.Object3D; vis: boolean }> = [];
+
+    this.scene.traverse((obj) => {
+      if (obj.userData?.isSafetyOverlay || obj.name === "actiscape-safety-overlay" || obj.name === "safety-overlays") {
+        hiddenSafety.push({ obj, vis: obj.visible });
+        obj.visible = false;
+      } else if (obj instanceof THREE.BoxHelper || obj.userData?.isSelectionOutline) {
+        hiddenHelpers.push({ obj, vis: obj.visible });
+        obj.visible = false;
+      }
+    });
+
+    const shots: Array<{
+      id: string;
+      label: string;
+      roomId?: string;
+      roomName?: string;
+      cameraMode: "overview_dollhouse" | "room_interior";
+      furnitureNames: string[];
+      dataUrl: string;
+      areaM2?: number;
+    }> = [];
+
+    try {
+      this.setLabelsVisible(false);
+      this.gizmo.visible = false;
+      this.gizmo.enabled = false;
+      this.interactionLayer.visible = false;
+      this.envelopeLayer.visible = false;
+
+      // --- Shot 0: Clean Bird's-Eye Cutaway Overview (uses exact framed birdseye pose!) ---
+      {
+        const { pos, target } = this.computeFramedBirdseyePose();
+        this.cameraPreset = "birdseye";
+        this.camera.fov = prevFov;
+        this.camera.updateProjectionMatrix();
+        this.camera.position.copy(pos);
+        this.controls.target.copy(target);
+        this.camera.lookAt(target);
+        this.cutawayEnabled = true;
+        this.walkCeiling.visible = false;
+        this.updateWallCutaway();
+        this.renderSettledNow();
+        shots.push({
+          id: "overview",
+          label: "全屋鸟瞰剖切总览",
+          cameraMode: "overview_dollhouse",
+          furnitureNames: (plan.furniture || []).map((f) => f.name).filter(Boolean).slice(0, 12),
+          dataUrl: this.grabCanvasDataUrl(maxWidth),
+        });
+      }
+
+      // --- Shots 1..N: Optimal Eye-Level Interior Camera Per Room ---
+      const regions: any[] = this.lastRooms?.regions || [];
+      const validRooms = regions
+        .map((r: any, idx: number) => {
+          const rects: Array<{ x: number; y: number; w: number; h: number }> = r.rects || [];
+          const areaMm2 = rects.reduce((acc, rc) => acc + rc.w * rc.h, 0);
+          const mainRect = rects.slice().sort((a, b) => b.w * b.h - a.w * a.h)[0];
+          return { r, idx, rects, mainRect, areaM2: areaMm2 / 1e6 };
+        })
+        .filter((item) => item.mainRect && item.areaM2 >= 2.2)
+        .sort((a, b) => b.areaM2 - a.areaM2);
+
+      // Build clean room list (deduplicate names)
+      const usedNames = new Map<string, number>();
+      this.cameraPreset = "eyelevel";
+      this.cutawayEnabled = false;
+      this.walkCeiling.visible = true;
+      this.updateWallCutaway();
+
+      for (const item of validRooms) {
+        const rc = item.mainRect;
+        const rCxMm = rc.x + rc.w / 2;
+        const rCyMm = rc.y + rc.h / 2;
+        const matchedPlanRoom =
+          (plan.rooms || []).find((rm: any) =>
+            (rm.id && rm.id === item.r.id) ||
+            (Number.isFinite(rm.x) &&
+              Number.isFinite(rm.y) &&
+              item.rects.some((p: any) => rm.x >= p.x - 80 && rm.x <= p.x + p.w + 80 && rm.y >= p.y - 80 && rm.y <= p.y + p.h + 80)),
+          ) ||
+          (plan.rooms || [])
+            .filter((rm: any) => Number.isFinite(rm.x) && Number.isFinite(rm.y))
+            .sort((a: any, b: any) => Math.hypot(a.x - rCxMm, a.y - rCyMm) - Math.hypot(b.x - rCxMm, b.y - rCyMm))[0];
+        const baseName = String(
+          matchedPlanRoom?.name || item.r.name || item.r.label || `空间 ${item.idx + 1}`,
+        ).trim();
+        const cnt = (usedNames.get(baseName) || 0) + 1;
+        usedNames.set(baseName, cnt);
+        const roomLabel = cnt > 1 ? `${baseName} ${cnt}` : baseName;
+        const roomId = String(item.r.id || `room-${item.idx}`);
+
+        const roomFurn = (plan.furniture || []).filter((f) =>
+          item.rects.some(
+            (p) => f.x >= p.x - 100 && f.x <= p.x + p.w + 100 && f.y >= p.y - 100 && f.y <= p.y + p.h + 100,
+          ),
+        );
+
+        const x0 = rc.x / 1000;
+        const x1 = (rc.x + rc.w) / 1000;
+        const z0 = rc.y / 1000;
+        const z1 = (rc.y + rc.h) / 1000;
+        const rcx = (x0 + x1) / 2;
+        const rcz = (z0 + z1) / 2;
+        const rw = x1 - x0;
+        const rd = z1 - z0;
+
+        // Weighted focal target (hero furniture blended with geometric center)
+        let fx = rcx;
+        let fz = rcz;
+        const focalFurn = roomFurn.filter((f) =>
+          /bed|sofa|dining|table|desk|tv|bathtub|vanity|island|tea|piano/i.test(`${f.key} ${f.name}`),
+        );
+        const targetPool = focalFurn.length ? focalFurn : roomFurn;
+        if (targetPool.length) {
+          const avgX = targetPool.reduce((s, f) => s + f.x / 1000, 0) / targetPool.length;
+          const avgZ = targetPool.reduce((s, f) => s + f.y / 1000, 0) / targetPool.length;
+          fx = avgX * 0.55 + rcx * 0.45;
+          fz = avgZ * 0.55 + rcz * 0.45;
+        }
+
+        const insetX = Math.min(0.42, Math.max(0.24, rw * 0.14));
+        const insetZ = Math.min(0.42, Math.max(0.24, rd * 0.14));
+        const eyeY = Math.min(1.48, ((plan.height || 2800) / 1000) * 0.54);
+        const candidates = [
+          { x: x0 + insetX, z: z0 + insetZ },
+          { x: x1 - insetX, z: z0 + insetZ },
+          { x: x0 + insetX, z: z1 - insetZ },
+          { x: x1 - insetX, z: z1 - insetZ },
+          { x: rcx, z: z1 - insetZ },
+          { x: rcx, z: z0 + insetZ },
+          { x: x0 + insetX, z: rcz },
+          { x: x1 - insetX, z: rcz },
+        ];
+
+        const tallFurn = roomFurn.filter((f) => (f.h || 0) >= 1050);
+        let bestCand = candidates[0];
+        let bestScore = -1e9;
+        for (const cand of candidates) {
+          let blocked = false;
+          let minTallDist = 99;
+          for (const tf of tallFurn) {
+            const d = Math.hypot(cand.x - tf.x / 1000, cand.z - tf.y / 1000);
+            const clearR = Math.max(tf.w || 600, tf.d || 600) / 2000 + 0.35;
+            if (d < clearR) blocked = true;
+            if (d < minTallDist) minTallDist = d;
+          }
+          // Distance from camera to focal center (longer diagonal sightline frames more room!)
+          const dist = Math.hypot(fx - cand.x, fz - cand.z);
+          // Count how many furniture pieces lie cleanly in front of the camera cone
+          const dirX = (fx - cand.x) / (dist || 1);
+          const dirZ = (fz - cand.z) / (dist || 1);
+          let inFrontCount = 0;
+          for (const f of roomFurn) {
+            const vx = f.x / 1000 - cand.x;
+            const vz = f.y / 1000 - cand.z;
+            const vd = Math.hypot(vx, vz) || 1;
+            const dot = (vx / vd) * dirX + (vz / vd) * dirZ;
+            if (dot > 0.45 && vd > 0.75) inFrontCount++;
+          }
+          const score = (blocked ? -50 : 0) + dist * 2.4 + inFrontCount * 1.6 + Math.min(minTallDist, 2.5);
+          if (score > bestScore) {
+            bestScore = score;
+            bestCand = cand;
+          }
+        }
+
+        const fov = Math.max(rw, rd) < 3.2 ? 62 : 56;
+        this.camera.fov = fov;
+        this.camera.updateProjectionMatrix();
+        this.camera.position.set(bestCand.x, eyeY, bestCand.z);
+        this.controls.target.set(fx, 0.96, fz);
+        this.camera.lookAt(this.controls.target);
+        this.renderSettledNow();
+
+        shots.push({
+          id: `room-${roomId}`,
+          label: `${roomLabel} · 室内实景视角`,
+          roomId,
+          roomName: roomLabel,
+          cameraMode: "room_interior",
+          furnitureNames: roomFurn.map((f) => f.name).filter(Boolean).slice(0, 10),
+          dataUrl: this.grabCanvasDataUrl(maxWidth),
+          areaM2: Number(item.areaM2.toFixed(1)),
+        });
+      }
+
+      return shots;
+    } finally {
+      this.cameraPreset = prevPreset;
+      this.camera.fov = prevFov;
+      this.camera.updateProjectionMatrix();
+      this.camera.position.copy(prevPos);
+      this.controls.target.copy(prevTarget);
+      this.camera.lookAt(prevTarget);
+      this.controls.update();
+      for (const h of hiddenSafety) h.obj.visible = h.vis;
+      for (const h of hiddenHelpers) h.obj.visible = h.vis;
+      this.cutawayEnabled = prevCutaway;
+      this.walkCeiling.visible = prevWalkCeil;
+      this.updateWallCutaway();
+      this.gizmo.visible = prevGizmoVis;
+      this.gizmo.enabled = prevGizmoEnabled;
+      this.interactionLayer.visible = prevInterVis;
+      this.envelopeLayer.visible = prevEnvVis;
+      this.setLabelsVisible(prevLabels);
+      this.renderSettledNow();
+    }
+  }
+
   renderSettledNow() {
     if (!this.host.clientWidth) return;
     const stylized = ["diorama", "colorplan"].includes(this.plan?.look?.style);

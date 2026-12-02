@@ -1,6 +1,7 @@
 import { post } from "../api.js";
 import {
   auditSafety,
+  checkScene,
   type Plan,
   type Project,
 } from "../../../../packages/scene-core/src/index.js";
@@ -197,7 +198,7 @@ function injectStyles() {
 .mb-kpi-pill.ok { background: #ebf8f5; border-color: rgba(32, 137, 127, 0.35); }
 .mb-kpi-pill.ok strong { color: #165e57; }
 .mb-main-grid {
-  display: grid; grid-template-columns: 1.15fr 1fr; gap: 22px; align-items: stretch;
+  display: grid; grid-template-columns: 1.15fr 1fr; gap: 22px; align-items: start;
 }
 @media (max-width: 1020px) { .mb-main-grid { grid-template-columns: 1fr; } }
 /* Left: Dark-Shell Style Architectural Swatch Collage with Callout Lines */
@@ -332,6 +333,7 @@ export function initMoodboardPlugin(opts: MoodboardPluginOptions) {
   let boardTitle = "";
   let boardSub = "";
   let safetySnapshot: ReturnType<typeof auditSafety> | null = null;
+  let combinedBlockingCount = 0;
   let albumRenders: Array<{ roomName?: string; shotLabel?: string; afterUrl: string; cameraMode?: string }> = [];
   let sheetZoom = 1;
   window.addEventListener("actiscape:quote-updated", (ev: any) => {
@@ -616,7 +618,7 @@ export function initMoodboardPlugin(opts: MoodboardPluginOptions) {
     syncEditableStateFromDom();
     const proj = opts.getProject();
     const sa = safetySnapshot;
-    const blocking = sa ? sa.issues.filter((i) => i.level === "error").length : 0;
+    const blocking = sa ? combinedBlockingCount : 0;
     const radarPct = sa ? (sa.radar.coverageRatio * 100).toFixed(1) + "%" : "—";
     const wheelMm = sa?.wheelchairCircles?.[0]?.maxDiameterMm
       ? `${Math.round(sa.wheelchairCircles[0].maxDiameterMm)} mm`
@@ -734,7 +736,7 @@ export function initMoodboardPlugin(opts: MoodboardPluginOptions) {
 
   function render() {
     const sa = safetySnapshot;
-    const blocking = sa ? sa.issues.filter((i) => i.level === "error").length : 0;
+    const blocking = sa ? combinedBlockingCount : 0;
     const radarPct = sa ? (sa.radar.coverageRatio * 100).toFixed(1) + "%" : "待测";
     const wheelMm = sa?.wheelchairCircles?.[0]?.maxDiameterMm
       ? `Ø ${Math.round(sa.wheelchairCircles[0].maxDiameterMm)}mm`
@@ -925,6 +927,20 @@ export function initMoodboardPlugin(opts: MoodboardPluginOptions) {
     }
     swatches = deriveSwatchesFromPlan(proj.plan);
     safetySnapshot = auditSafety(proj.plan, { enabled: true });
+    try {
+      const geo = checkScene(proj.plan);
+      const seen = new Set<string>();
+      const merged: any[] = [];
+      for (const issue of [...(geo?.issues || []), ...(safetySnapshot?.issues || [])]) {
+        const key = `${issue.code}:${(issue.objectIds || []).join(",")}`;
+        if (seen.has(key)) continue;
+        seen.add(key);
+        merged.push(issue);
+      }
+      combinedBlockingCount = merged.filter((i: any) => i.level === "error" && i.blocking !== false).length;
+    } catch {
+      combinedBlockingCount = safetySnapshot ? safetySnapshot.issues.filter((i) => i.level === "error").length : 0;
+    }
     const cachedLive = (window as any).__actiscapeLatestQuote;
     if (incomingQuote && (incomingQuote.lineItems?.length || (incomingQuote as any).items?.length)) {
       quote = { ...incomingQuote, lineItems: incomingQuote.lineItems || (incomingQuote as any).items };

@@ -1394,7 +1394,8 @@ export class ThreeView {
 
         const insetX = Math.min(0.42, Math.max(0.24, rw * 0.14));
         const insetZ = Math.min(0.42, Math.max(0.24, rd * 0.14));
-        const eyeY = Math.min(1.48, ((plan.height || 2800) / 1000) * 0.54);
+        const isCompactRoom = item.areaM2 < 10.5;
+        const eyeY = isCompactRoom ? 1.34 : Math.min(1.48, ((plan.height || 2800) / 1000) * 0.54);
         const candidates = [
           { x: x0 + insetX, z: z0 + insetZ },
           { x: x1 - insetX, z: z0 + insetZ },
@@ -1442,7 +1443,7 @@ export class ThreeView {
         this.camera.fov = fov;
         this.camera.updateProjectionMatrix();
         this.camera.position.set(bestCand.x, eyeY, bestCand.z);
-        this.controls.target.set(fx, 0.96, fz);
+        this.controls.target.set(fx, isCompactRoom ? 0.76 : 0.96, fz);
         this.camera.lookAt(this.controls.target);
         this.renderSettledNow();
 

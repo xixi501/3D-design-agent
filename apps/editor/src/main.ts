@@ -1502,6 +1502,7 @@ async function open(next: Project) {
     $("#empty-state").classList.add("is-hidden");
     $("#workbench").classList.remove("left-collapsed");
   }
+  chat.clearEditScopeLock();
   safetyTwinPlugin?.onProjectChanged();
   const url = new URL(location.href);
   url.searchParams.set("project", next.id);
@@ -2771,19 +2772,32 @@ $("#context-toggle").onclick = () => {
 };
 $("#context-close").onclick = () =>
   $("#context-panel").classList.remove("open");
-$("#empty-prompt").onclick = () => {
+const dismissLandingForCreation = () => {
   document.body.classList.remove("is-landing-hero");
+  $("#empty-state").classList.add("is-hidden");
   $("#workbench").classList.remove("left-collapsed");
+  $("#toggle-left-rail")?.classList.remove("active");
+  setTimeout(() => { three.resize(); planView.resize?.(); }, 60);
+};
+$("#empty-prompt").onclick = () => {
+  dismissLandingForCreation();
   if (!project)
     void newProject()
-      .then(() => chat.focus())
+      .then(() => {
+        dismissLandingForCreation();
+        chat.focus();
+      })
       .catch(fail);
   else chat.focus();
 };
 $("#empty-floorplan").onclick = () => {
+  dismissLandingForCreation();
   if (!project)
     void newProject()
-      .then(() => chat.openFloorplan())
+      .then(() => {
+        dismissLandingForCreation();
+        chat.openFloorplan();
+      })
       .catch(fail);
   else chat.openFloorplan();
 };
@@ -3038,13 +3052,13 @@ $("#sel-rot-45").onclick = async () => {
   if (!selection || selection.collection !== "furniture" || !project) return;
   const f = project.plan.furniture.find((x) => x.id === selection!.id);
   if (!f) return;
-  await commands([{ type: "update", ...selection, patch: { rot: (f.rot + 315) % 360 } }], "逆时针旋转 45°");
+  const nrot = (f.rot + 315) % 360; three.preview({ ...f, rot: nrot }); await commands([{ type: "update", ...selection, patch: { rot: nrot } }], "逆时针旋转 45°");
 };
 $("#sel-rot-90").onclick = async () => {
   if (!selection || selection.collection !== "furniture" || !project) return;
   const f = project.plan.furniture.find((x) => x.id === selection!.id);
   if (!f) return;
-  await commands([{ type: "update", ...selection, patch: { rot: (f.rot + 90) % 360 } }], "旋转 90°");
+  const nrot = (f.rot + 90) % 360; three.preview({ ...f, rot: nrot }); await commands([{ type: "update", ...selection, patch: { rot: nrot } }], "旋转 90°");
 };
 $("#sel-swap-variant").onclick = async () => {
   if (!selection || selection.collection !== "furniture" || !project) return;

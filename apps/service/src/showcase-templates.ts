@@ -296,6 +296,70 @@ export function compileSafeHouseSpec(
       (f: any) => f && typeof f.key === "string" && Object.hasOwn(catalog, f.key),
     );
   }
+  // Defense-in-depth: clamp every HouseSpec wall opening into split-free sub-segments matching Gb() world-coord contract
+  if (Array.isArray(spec.walls)) {
+    const allPts: Array<[number, number]> = [];
+    for (const w of spec.walls) {
+      if (Array.isArray(w?.a) && Array.isArray(w?.b)) {
+        allPts.push([Number(w.a[0]) || 0, Number(w.a[1]) || 0]);
+        allPts.push([Number(w.b[0]) || 0, Number(w.b[1]) || 0]);
+      }
+    }
+    for (const w of spec.walls) {
+      if (!Array.isArray(w?.openings) || !w.openings.length || !Array.isArray(w?.a) || !Array.isArray(w?.b)) continue;
+      const ax = Number(w.a[0]) || 0, ay = Number(w.a[1]) || 0;
+      const bx = Number(w.b[0]) || 0, by = Number(w.b[1]) || 0;
+      const len = Math.hypot(bx - ax, by - ay);
+      if (len < 420) { w.openings = []; continue; }
+      const gx = (bx - ax) / len, gy = (by - ay) / len;
+      const isH = Math.abs(gy) < 0.001;
+      const isV = Math.abs(gx) < 0.001;
+      const toLocal = (k: number) => (isH ? (k - ax) * Math.sign(gx) : isV ? (k - ay) * Math.sign(gy) : k);
+      const fromLocal = (loc: number) => (isH ? ax + loc * Math.sign(gx) : isV ? ay + loc * Math.sign(gy) : loc);
+      const cuts: number[] = [];
+      for (const [px, py] of allPts) {
+        if (isH && Math.abs(py - ay) <= 25) {
+          const loc = toLocal(px);
+          if (loc > 20 && loc < len - 20) cuts.push(loc);
+        } else if (isV && Math.abs(px - ax) <= 25) {
+          const loc = toLocal(py);
+          if (loc > 20 && loc < len - 20) cuts.push(loc);
+        }
+      }
+      cuts.sort((a, b) => a - b);
+      const uniqCuts = [0, ...cuts.filter((c, i) => i === 0 || c - cuts[i - 1] > 10), len];
+      const subSpans: Array<[number, number]> = [];
+      for (let i = 0; i < uniqCuts.length - 1; i++) {
+        if (uniqCuts[i + 1] - uniqCuts[i] >= 440) subSpans.push([uniqCuts[i], uniqCuts[i + 1]]);
+      }
+      const nextOps: any[] = [];
+      for (const op of w.openings) {
+        if (!op || typeof op.from !== "number" || typeof op.to !== "number") continue;
+        let m0 = toLocal(op.from), m1 = toLocal(op.to);
+        if (m0 > m1) [m0, m1] = [m1, m0];
+        let ow = m1 - m0;
+        const mid = (m0 + m1) / 2;
+        if (!subSpans.length) continue;
+        let span = subSpans.find(([s0, s1]) => mid >= s0 && mid <= s1);
+        if (!span) {
+          span = subSpans.reduce((best, cur) => {
+            const ovCur = Math.min(cur[1], m1) - Math.max(cur[0], m0);
+            const ovBest = Math.min(best[1], m1) - Math.max(best[0], m0);
+            return ovCur > ovBest ? cur : best;
+          });
+        }
+        const [s0, s1] = span;
+        const maxW = s1 - s0 - 120;
+        if (maxW < 340) continue;
+        ow = Math.max(340, Math.min(ow, maxW));
+        const clampedMid = Math.max(s0 + 60 + ow / 2, Math.min(s1 - 60 - ow / 2, mid));
+        const nFrom = Math.round(fromLocal(clampedMid - ow / 2));
+        const nTo = Math.round(fromLocal(clampedMid + ow / 2));
+        nextOps.push({ ...op, from: Math.min(nFrom, nTo), to: Math.max(nFrom, nTo) });
+      }
+      w.openings = nextOps;
+    }
+  }
   const imported = importDocument(spec);
   let plan = imported.plan;
 
@@ -437,6 +501,264 @@ export interface ShowcaseTemplateMeta {
 }
 
 export const SHOWCASE_TEMPLATES: ShowcaseTemplateMeta[] = [
+  {
+    id: "edu-science-hub",
+    name: "演境 · 三区连通理化生综合实验中心",
+    tier: "edu_lab",
+    tierLabel: "教学实验样板",
+    styleId: "modern",
+    styleLabel: "🧪 三区综合实验中心",
+    roomCount: 3,
+    areaSummary: "13.6m × 9.2m（125.1㎡ · 3 连通教学区 · 50+ 混合设施与标定实验仪器）",
+    highlights: [
+      "主实验实训厅 + 仪器准备与试剂室 + 暖木风实验研讨复盘角三区互通",
+      "4 组分组实验岛台 + 教师演示台挂载单图重建标定光学显微镜与硫酸铜锥形瓶",
+      "双升降黑板、投影幕布、玻璃门仪器柜与全通道净空 0 冲突全量通过",
+    ],
+    anchorTallCabinets: true,
+    spec: {
+      name: "演境 · 三区连通理化生综合实验中心",
+      height: 3100,
+      phase: "renovate",
+      autoElec: false,
+      walls: [
+        { a: [0, 0], b: [13600, 0], t: 200, bearing: true },
+        {
+          a: [13600, 0],
+          b: [13600, 9200],
+          t: 200,
+          bearing: true,
+          openings: [
+            { type: "window", from: 1300, to: 3300, sill: 950, head: 2450 },
+            { type: "window", from: 5600, to: 8200, sill: 850, head: 2450 },
+          ],
+        },
+        {
+          a: [0, 9200],
+          b: [13600, 9200],
+          t: 200,
+          bearing: true,
+          openings: [
+            { type: "window", from: 1200, to: 3000, sill: 950, head: 2450 },
+            { type: "double", from: 4100, to: 5300, into: [4700, 8000] },
+            { type: "window", from: 6400, to: 8200, sill: 950, head: 2450 },
+          ],
+        },
+        { a: [0, 0], b: [0, 9200], t: 200, bearing: true },
+        {
+          a: [9400, 0],
+          b: [9400, 9200],
+          t: 140,
+          openings: [
+            { type: "door", from: 1500, to: 2500, into: [10300, 2000] },
+            { type: "door", from: 7700, to: 8700, into: [8500, 8200] },
+          ],
+        },
+        { a: [9400, 4600], b: [13600, 4600], t: 140 },
+      ],
+      rooms: [
+        {
+          at: [4700, 4600],
+          name: "主理化生实验实训厅",
+          mat: "tile",
+          wallMat: "latexWhite",
+          ceil: { type: "flat", drop: 80, edgeW: 300, cove: false },
+        },
+        {
+          at: [11500, 2300],
+          name: "仪器准备与试剂室",
+          mat: "tile",
+          wallMat: "latexWhite",
+          ceil: { type: "flat", drop: 80, edgeW: 300, cove: false },
+        },
+        {
+          at: [11500, 6900],
+          name: "跨学科实验研讨角",
+          mat: "oak",
+          wallMat: "latexWarm",
+          ceil: { type: "edge", drop: 110, edgeW: 300, cove: true },
+        },
+      ],
+      furniture: [
+        // === 主理化生实验实训厅 ===
+        { key: "slidingBoard", at: [3800, 220], rot: 0, name: "上下升降教学黑板" },
+        { key: "projScreen", at: [7400, 165], rot: 0, name: "高清教学投影幕布" },
+        { key: "wallClock", at: [1050, 145], rot: 0, z: 2150, name: "实验室同步挂钟" },
+        { key: "lectern", at: [2000, 1350], rot: 0, name: "教师可升降讲台" },
+        { key: "kitchenIsland", at: [4900, 1350], rot: 0, name: "教师演示实验台" },
+        { key: "laptop", at: [5520, 1350], rot: 0, z: 900, placement: "surface", name: "实验数据采集终端" },
+        // 学生分组实验岛台 2x2
+        { key: "kitchenIsland", at: [3000, 3550], rot: 0, name: "学生实验岛台 A1（显微观察）" },
+        { key: "stool", at: [2500, 4340], rot: 180, name: "实验圆凳 A1-1" },
+        { key: "stool", at: [3500, 4340], rot: 180, name: "实验圆凳 A1-2" },
+        { key: "kitchenIsland", at: [6200, 3550], rot: 0, name: "学生实验岛台 A2（化学滴定）" },
+        { key: "stool", at: [5700, 4340], rot: 180, name: "实验圆凳 A2-1" },
+        { key: "stool", at: [6700, 4340], rot: 180, name: "实验圆凳 A2-2" },
+        { key: "kitchenIsland", at: [3000, 6050], rot: 0, name: "学生实验岛台 B1（生物切片）" },
+        { key: "stool", at: [2500, 6840], rot: 180, name: "实验圆凳 B1-1" },
+        { key: "stool", at: [3500, 6840], rot: 180, name: "实验圆凳 B1-2" },
+        { key: "kitchenIsland", at: [6200, 6050], rot: 0, name: "学生实验岛台 B2（理化综合）" },
+        { key: "stool", at: [5700, 6840], rot: 180, name: "实验圆凳 B2-1" },
+        { key: "stool", at: [6700, 6840], rot: 180, name: "实验圆凳 B2-2" },
+        // 西墙：玻璃门仪器标本柜 + 储物柜 + 入口绿植
+        { key: "displayCabinet", at: [320, 2100], rot: 270, name: "玻璃门仪器标本柜 1" },
+        { key: "displayCabinet", at: [320, 3550], rot: 270, name: "玻璃门仪器标本柜 2" },
+        { key: "displayCabinet", at: [320, 5000], rot: 270, name: "玻璃门仪器标本柜 3" },
+        { key: "lockers", at: [345, 6750], rot: 270, name: "实验服与护目镜储物柜" },
+        { key: "bigPlant", at: [620, 8450], rot: 0, name: "入口大型绿植" },
+        // 东内墙（实验室侧）：清洗台 + 显微投屏交互屏
+        { key: "pantryCounter", at: [8980, 4150], rot: 90, w: 1600, name: "实验备品清洗台" },
+        { key: "mobileDisplay", at: [8900, 6250], rot: 90, name: "显微实况投屏交互屏" },
+        // === 仪器准备与试剂室 ===
+        { key: "pantryCounter", at: [11500, 420], rot: 0, name: "精密仪器校准准备台" },
+        { key: "deskLamp", at: [10850, 420], rot: 0, z: 850, w: 240, d: 220, h: 420, placement: "surface", name: "精密检定台灯" },
+        { key: "bookSet", at: [12150, 420], rot: 0, z: 850, w: 360, d: 220, h: 200, placement: "surface", name: "实验手册与国标汇编" },
+        { key: "pantryCounter", at: [11500, 4180], rot: 180, name: "化学试剂配制清洗台" },
+        { key: "displayCabinet", at: [9780, 3750], rot: 270, name: "标准备品仪器柜" },
+        { key: "fileCabinet", at: [13160, 3950], rot: 90, name: "危化品台账与安全记录柜" },
+        // === 跨学科实验研讨角（暖木质感对比区） ===
+        { key: "whiteboard", at: [11500, 4790], rot: 0, name: "实验数据复盘白板" },
+        { key: "rug", at: [11600, 6900], rot: 90, w: 2400, d: 1900, color: "#e5dfd3", name: "研讨区编织地毯" },
+        { key: "diningTable", at: [11600, 6900], rot: 90, w: 1800, d: 950, name: "实验复盘研讨长桌" },
+        { key: "laptop", at: [11600, 6450], rot: 90, z: 750, placement: "surface", name: "研讨分析笔记本" },
+        { key: "bookSet", at: [11600, 7350], rot: 90, z: 750, w: 340, d: 220, h: 180, placement: "surface", name: "学科参考资料" },
+        { key: "trainingChair", at: [10800, 6450], rot: 270, name: "研讨椅 1" },
+        { key: "trainingChair", at: [10800, 7350], rot: 270, name: "研讨椅 2" },
+        { key: "trainingChair", at: [12400, 6450], rot: 90, name: "研讨椅 3" },
+        { key: "trainingChair", at: [12400, 7350], rot: 90, name: "研讨椅 4" },
+        { key: "bookshelf", at: [11350, 8880], rot: 180, name: "跨学科文献书架" },
+        { key: "plant", at: [12850, 8620], rot: 0, name: "研讨角绿植" },
+        { key: "curtain", at: [13410, 6900], rot: 90, w: 2650, color: "#ece6dc", name: "采光柔光纱帘" },
+      ],
+    },
+  },
+  {
+    id: "edu-wisdom-atelier",
+    name: "演境 · 暖木风跨学科智慧研讨书院",
+    tier: "edu_lab",
+    tierLabel: "教学实验样板",
+    styleId: "modern",
+    styleLabel: "📚 暖木智慧研讨书院",
+    roomCount: 2,
+    areaSummary: "11.0m × 7.6m（83.6㎡ · 研讨大厅 + 静音研习角 · 35+ 件）",
+    highlights: [
+      "人字拼暖木地板 + 胡桃木格栅背景墙 + 柔和纱帘，对标精品室内质感",
+      "双组多座协作研讨区 + 讲台/白板/幕布/交互屏，支持小组探究式教学",
+      "连通式静音文献研习角：双屏科研工位 + 满墙书架 + 休闲阅读角",
+    ],
+    anchorTallCabinets: true,
+    spec: {
+      name: "演境 · 暖木风跨学科智慧研讨书院",
+      height: 3000,
+      phase: "renovate",
+      autoElec: false,
+      walls: [
+        {
+          a: [0, 0],
+          b: [11000, 0],
+          t: 200,
+          bearing: true,
+          openings: [{ type: "window", from: 8400, to: 10200, sill: 850, head: 2450 }],
+        },
+        {
+          a: [11000, 0],
+          b: [11000, 7600],
+          t: 200,
+          bearing: true,
+          openings: [{ type: "window", from: 4600, to: 6600, sill: 850, head: 2450 }],
+        },
+        {
+          a: [0, 7600],
+          b: [11000, 7600],
+          t: 200,
+          bearing: true,
+          openings: [{ type: "door", from: 3250, to: 4350, into: [3800, 6500] }],
+        },
+        {
+          a: [0, 0],
+          b: [0, 7600],
+          t: 200,
+          bearing: true,
+          openings: [
+            { type: "window", from: 1400, to: 3400, sill: 850, head: 2450 },
+            { type: "window", from: 4400, to: 6400, sill: 850, head: 2450 },
+          ],
+        },
+        {
+          a: [7600, 0],
+          b: [7600, 7600],
+          t: 140,
+          openings: [{ type: "door", from: 2900, to: 4100, into: [8500, 3500] }],
+        },
+      ],
+      wallAccents: [{ a: [0, 0], b: [7600, 0], accent: "walnutSlats" }],
+      rooms: [
+        {
+          at: [3800, 3800],
+          name: "智慧协作研讨大厅",
+          mat: "herring",
+          wallMat: "latexWarm",
+          ceil: { type: "edge", drop: 110, edgeW: 320, cove: true },
+        },
+        {
+          at: [9300, 3800],
+          name: "静音文献研习角",
+          mat: "oak",
+          wallMat: "latexWarm",
+          ceil: { type: "flat", drop: 80, edgeW: 300, cove: false },
+        },
+      ],
+      furniture: [
+        // === 智慧协作研讨大厅 ===
+        { key: "whiteboard", at: [1450, 200], rot: 0, name: "跨学科头脑风暴白板" },
+        { key: "projScreen", at: [4000, 165], rot: 0, name: "高清研讨投影幕布" },
+        { key: "mobileDisplay", at: [6400, 950], rot: 0, name: "交互触控智慧屏" },
+        { key: "lectern", at: [2150, 1300], rot: 0, name: "可升降研讨讲台" },
+        // 西侧双大窗纱帘
+        { key: "curtain", at: [190, 2400], rot: 270, w: 2200, color: "#ece6dc", name: "采光柔光纱帘 1" },
+        { key: "curtain", at: [190, 5400], rot: 270, w: 2200, color: "#ece6dc", name: "采光柔光纱帘 2" },
+        // 协作研讨组 A（西侧）
+        { key: "rug", at: [2350, 3900], rot: 0, w: 2500, d: 2100, color: "#e6dfd4", name: "研讨区 A 地毯" },
+        { key: "diningTable", at: [2350, 3900], rot: 0, w: 1900, d: 950, name: "小组协作研讨桌 A" },
+        { key: "laptop", at: [1950, 3850], rot: 0, z: 750, placement: "surface", name: "小组终端 A" },
+        { key: "bookSet", at: [2750, 3900], rot: 0, z: 750, w: 360, d: 220, h: 190, placement: "surface", name: "研讨文献册 A" },
+        { key: "trainingChair", at: [1900, 3100], rot: 0, name: "研讨椅 A1" },
+        { key: "trainingChair", at: [2800, 3100], rot: 0, name: "研讨椅 A2" },
+        { key: "trainingChair", at: [1900, 4700], rot: 180, name: "研讨椅 A3" },
+        { key: "trainingChair", at: [2800, 4700], rot: 180, name: "研讨椅 A4" },
+        // 协作研讨组 B（东侧）
+        { key: "rug", at: [5450, 3900], rot: 0, w: 2500, d: 2100, color: "#e6dfd4", name: "研讨区 B 地毯" },
+        { key: "diningTable", at: [5450, 3900], rot: 0, w: 1900, d: 950, name: "小组协作研讨桌 B" },
+        { key: "laptop", at: [5100, 3900], rot: 0, z: 750, placement: "surface", name: "小组终端 B" },
+        { key: "deskLamp", at: [5880, 3850], rot: 0, z: 750, w: 240, d: 220, h: 420, placement: "surface", name: "暖光研讨台灯" },
+        { key: "trainingChair", at: [5000, 3100], rot: 0, name: "研讨椅 B1" },
+        { key: "trainingChair", at: [5900, 3100], rot: 0, name: "研讨椅 B2" },
+        { key: "trainingChair", at: [5000, 4700], rot: 180, name: "研讨椅 B3" },
+        { key: "trainingChair", at: [5900, 4700], rot: 180, name: "研讨椅 B4" },
+        // 南墙书架与绿植
+        { key: "bookshelf", at: [1650, 7280], rot: 180, name: "开放学科书架 1" },
+        { key: "bookshelf", at: [5950, 7280], rot: 180, name: "开放学科书架 2" },
+        { key: "bigPlant", at: [680, 6920], rot: 0, name: "阔叶绿植" },
+        { key: "plant", at: [6950, 6950], rot: 0, name: "装饰绿植" },
+        // === 静音文献研习角 ===
+        { key: "desk", at: [9300, 620], rot: 0, w: 1850, d: 700, name: "科研文献双屏工位" },
+        { key: "dualMonitorSetup", at: [9080, 520], rot: 0, z: 750, placement: "surface", name: "双屏文献显示器" },
+        { key: "deskLamp", at: [9960, 560], rot: 0, z: 750, w: 220, d: 220, h: 400, placement: "surface", name: "护眼科研台灯" },
+        { key: "ergonomicChair", at: [9300, 1420], rot: 180, name: "人体工学研习椅" },
+        { key: "bookshelf", at: [10680, 1600], rot: 90, name: "学者文献满墙书柜 1" },
+        { key: "bookshelf", at: [10680, 2650], rot: 90, name: "学者文献满墙书柜 2" },
+        { key: "rug", at: [9300, 5600], rot: 0, w: 2400, d: 2100, color: "#e8e2d7", name: "静音阅读角地毯" },
+        { key: "armchair", at: [8450, 5600], rot: 270, name: "暖木单人阅读椅 1" },
+        { key: "armchair", at: [10150, 5600], rot: 90, name: "暖木单人阅读椅 2" },
+        { key: "coffeeTable", at: [9300, 5600], rot: 90, w: 900, d: 550, name: "圆润阅读茶几" },
+        { key: "bookSet", at: [9300, 5600], rot: 0, z: 400, w: 320, d: 220, h: 160, placement: "surface", name: "精选学术期刊" },
+        { key: "floorLamp", at: [10380, 6750], rot: 0, name: "暖光落地阅读灯" },
+        { key: "plant", at: [8150, 6950], rot: 0, name: "阅读角绿植" },
+        { key: "wallArt3", at: [9300, 7440], rot: 180, z: 1400, name: "书院三联装饰画" },
+        { key: "curtain", at: [10810, 5600], rot: 90, w: 2150, color: "#ece6dc", name: "东窗柔光纱帘" },
+      ],
+    },
+  },
   {
     id: "bio-chem-teaching-lab",
     name: "演境 · 基础理化与生物教学实验室",
@@ -1240,6 +1562,50 @@ export function buildTemplatePlan(
           (w as any).accent = "obsidianStone";
         }
       }
+    }
+  }
+  if (templateId === "edu-science-hub") {
+    const MICROSCOPE_ID = "asset-4f397bae9939d5876da5f11a05fd2960ff88eae87f65d3831c58e890e14b9112";
+    const FLASK_ID = "asset-96d5ee417e47ea8ecadc19db1118703adf0f5fde16ca9ecb76fe21d711ec740f";
+    const findHost = (nameSub: string) => plan.furniture.find((f) => String(f.name || "").includes(nameSub));
+    const placements: Array<{ hostSub: string; dx: number; dy: number; rot: number; kind: "microscope" | "flask"; label: string }> = [
+      { hostSub: "教师演示实验台", dx: -420, dy: 0, rot: 0, kind: "microscope", label: "教师台光学显微镜" },
+      { hostSub: "教师演示实验台", dx: 120, dy: 0, rot: 0, kind: "flask", label: "教师台硫酸铜锥形瓶" },
+      { hostSub: "A1", dx: -380, dy: 0, rot: 0, kind: "microscope", label: "光学显微镜 A1" },
+      { hostSub: "A1", dx: 340, dy: 0, rot: 0, kind: "flask", label: "硫酸铜锥形瓶 A1" },
+      { hostSub: "A2", dx: -360, dy: 0, rot: 0, kind: "flask", label: "硫酸铜锥形瓶 A2" },
+      { hostSub: "A2", dx: 360, dy: 0, rot: 0, kind: "microscope", label: "光学显微镜 A2" },
+      { hostSub: "B1", dx: -380, dy: 0, rot: 0, kind: "microscope", label: "光学显微镜 B1" },
+      { hostSub: "B1", dx: 340, dy: 0, rot: 0, kind: "flask", label: "硫酸铜锥形瓶 B1" },
+      { hostSub: "B2", dx: -360, dy: 0, rot: 0, kind: "flask", label: "硫酸铜锥形瓶 B2" },
+      { hostSub: "B2", dx: 360, dy: 0, rot: 0, kind: "microscope", label: "光学显微镜 B2" },
+      { hostSub: "精密仪器校准准备台", dx: 0, dy: 0, rot: 0, kind: "microscope", label: "备品校准显微镜" },
+      { hostSub: "化学试剂配制清洗台", dx: 0, dy: 0, rot: 180, kind: "flask", label: "配制台硫酸铜锥形瓶" },
+    ];
+    let idx = 1;
+    for (const p of placements) {
+      const host = findHost(p.hostSub);
+      if (!host) continue;
+      const isMic = p.kind === "microscope";
+      const modelId = isMic ? MICROSCOPE_ID : FLASK_ID;
+      plan.furniture.push({
+        id: `edu-inst-${idx++}`,
+        key: `model:${modelId}`,
+        type: "model",
+        modelId,
+        name: p.label,
+        x: Math.round(host.x + p.dx),
+        y: Math.round(host.y + p.dy),
+        z: host.h,
+        rot: p.rot,
+        w: isMic ? 238 : 122,
+        d: isMic ? 128 : 121,
+        h: isMic ? 360 : 220,
+        color: "#ffffff",
+        placement: "surface",
+        parentObjectId: host.id,
+        opt: {},
+      } as any);
     }
   }
   return { meta, plan };

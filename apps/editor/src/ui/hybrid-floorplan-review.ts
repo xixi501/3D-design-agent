@@ -180,7 +180,9 @@ export function openHybridFloorplanReview(
       connBadge.textContent = `⚠️ ${disc.length} 处未连通（${disc.join("、")}） · ${totalW}m × ${totalD}m · ${meta?.openingCount || 0} 门窗`;
     } else {
       connBadge.className = "hybrid-conn-badge ok";
-      connBadge.textContent = `✅ ${meta?.roomCount || vlm.rooms.length} 空间已连通 · ${totalW}m × ${totalD}m · ${meta?.openingCount || 0} 门窗`;
+      const weldedN = meta?.roomCount || vlm.rooms.length;
+      const mergedNote = vlm.rooms.length > weldedN ? `（已自动合并 ${vlm.rooms.length - weldedN} 处重叠框）` : "";
+      connBadge.textContent = `✅ ${weldedN} 空间已连通${mergedNote} · ${totalW}m × ${totalD}m · ${meta?.openingCount || 0} 门窗`;
     }
   };
 
@@ -325,7 +327,22 @@ export function openHybridFloorplanReview(
         r.name = nameInput.value.trim() || `房间${idx + 1}`;
         void refreshPreview();
       };
-      const wr = meta?.weldedRooms?.[idx];
+      const weldedList: any[] = Array.isArray(meta?.weldedRooms) ? meta.weldedRooms : [];
+      const rCx = (r.x1 + r.x2) / 2;
+      const rCy = (r.y1 + r.y2) / 2;
+      const wr =
+        weldedList.find(
+          (w) =>
+            w.name === r.name &&
+            Math.hypot((w.x1 + w.x2) / 2 - rCx, (w.y1 + w.y2) / 2 - rCy) < 120,
+        ) ||
+        weldedList
+          .filter((w) => Math.hypot((w.x1 + w.x2) / 2 - rCx, (w.y1 + w.y2) / 2 - rCy) < 150)
+          .sort(
+            (a, b) =>
+              Math.hypot((a.x1 + a.x2) / 2 - rCx, (a.y1 + a.y2) / 2 - rCy) -
+              Math.hypot((b.x1 + b.x2) / 2 - rCx, (b.y1 + b.y2) / 2 - rCy),
+          )[0];
       const dimSpan = el(
         "span",
         wr ? `${(wr.widthMm / 1000).toFixed(1)}×${(wr.depthMm / 1000).toFixed(1)}m` : "",

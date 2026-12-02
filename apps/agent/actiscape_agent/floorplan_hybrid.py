@@ -770,6 +770,114 @@ def compile_hybrid_housespec(
         spec_furniture.append({"key": key, "at": [int(fx), int(fy)], "rot": rot})
         room_furniture_keys[host_idx].add(key)
 
+    # Convert wall openings from wall-local [0.._len] offsets into exact HouseSpec WORLD X/Y coordinates,
+    # clamping every opening strictly inside T-junction-split-free sub-segments so Gb() + validatePlan() never reject it.
+    all_wall_pts: list[tuple[float, float]] = []
+    for _w in walls:
+        _a = _w.get("a") or [0, 0]
+        _b = _w.get("b") or [0, 0]
+        all_wall_pts.append((float(_a[0]), float(_a[1])))
+        all_wall_pts.append((float(_b[0]), float(_b[1])))
+
+    placed_openings = 0
+    for w in walls:
+        ops = w.get("openings") or []
+        if not ops:
+            continue
+        ax, ay = float(w["a"][0]), float(w["a"][1])
+        bx, by = float(w["b"][0]), float(w["b"][1])
+        is_h = abs(by - ay) < 1.0
+        is_v = abs(bx - ax) < 1.0
+        if is_h:
+            origin = min(ax, bx)
+            end_coord = max(ax, bx)
+            wlen = end_coord - origin
+            cuts = sorted(
+                {
+                    px - origin
+                    for px, py in all_wall_pts
+                    if abs(py - ay) <= 25.0 and origin + 20.0 < px < end_coord - 20.0
+                }
+            )
+        elif is_v:
+            origin = min(ay, by)
+            end_coord = max(ay, by)
+            wlen = end_coord - origin
+            cuts = sorted(
+                {
+                    py - origin
+                    for px, py in all_wall_pts
+                    if abs(px - ax) <= 25.0 and origin + 20.0 < py < end_coord - 20.0
+                }
+            )
+        else:
+            import math as _math
+            origin = 0.0
+            wlen = _math.hypot(bx - ax, by - ay)
+            cuts = []
+
+        # Build split-free local intervals [s0, s1] along [0, wlen]
+        pts = [0.0, *cuts, wlen]
+        sub_spans = [(pts[idx], pts[idx + 1]) for idx in range(len(pts) - 1) if pts[idx + 1] - pts[idx] >= 480.0]
+
+        sanitized_ops: list[dict[str, Any]] = []
+        used_world_spans: list[tuple[int, int]] = []
+        for op in ops:
+            try:
+                loc_from = float(op.get("from", 0.0))
+                loc_to = float(op.get("to", 0.0))
+            except Exception:
+                continue
+            if loc_to < loc_from:
+                loc_from, loc_to = loc_to, loc_from
+            ow = loc_to - loc_from
+            loc_mid = (loc_from + loc_to) / 2.0
+            if not sub_spans:
+                continue
+            # Prefer sub-span containing loc_mid, else best overlapping sub-span
+            chosen = None
+            for s0, s1 in sub_spans:
+                if s0 <= loc_mid <= s1 and (s1 - s0) >= 520.0:
+                    chosen = (s0, s1)
+                    break
+            if chosen is None:
+                best_ov = -1.0
+                for s0, s1 in sub_spans:
+                    ov = min(s1, loc_to) - max(s0, loc_from)
+                    if ov > best_ov and (s1 - s0) >= 520.0:
+                        best_ov = ov
+                        chosen = (s0, s1)
+            if chosen is None:
+                continue
+            s0, s1 = chosen
+            span_len = s1 - s0
+            margin = 100.0 if span_len < 1300.0 else 150.0
+            max_w = span_len - margin * 2.0
+            if max_w < 380.0:
+                margin = 60.0
+                max_w = span_len - margin * 2.0
+            if max_w < 360.0:
+                continue
+            ow = max(360.0, min(ow, max_w))
+            min_mid = s0 + margin + ow / 2.0
+            max_mid = s1 - margin - ow / 2.0
+            if min_mid > max_mid:
+                continue
+            clamped_mid = max(min_mid, min(max_mid, loc_mid))
+            w_from = int(round(origin + clamped_mid - ow / 2.0))
+            w_to = int(round(origin + clamped_mid + ow / 2.0))
+            if w_to - w_from < 360:
+                continue
+            if any(min(ex1, w_to) - max(ex0, w_from) > -60 for ex0, ex1 in used_world_spans):
+                continue
+            op_copy = dict(op)
+            op_copy["from"] = w_from
+            op_copy["to"] = w_to
+            sanitized_ops.append(op_copy)
+            used_world_spans.append((w_from, w_to))
+            placed_openings += 1
+        w["openings"] = sanitized_ops
+
     # Universal 3-Layer Room Composer auto-enrichment for sparsely furnished or empty rooms!
     from .hero_selector import enrich_spec_with_hero_assets
     from .room_composer import (

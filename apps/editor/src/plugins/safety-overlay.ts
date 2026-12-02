@@ -958,7 +958,7 @@ export class SafetyTwinOverlay {
       const cz =
         (z.polygon.reduce((acc, p) => acc + p.y, 0) / z.polygon.length) * 0.001;
 
-      if (/淋浴|花洒|落地灯|台灯|台盆|shower|lamp|light/i.test(z.furnitureName || "")) {
+      if (/淋浴|花洒|落地灯|台灯|台盆|绿植|盆栽|植物|造型板|装饰画|挂画|窗帘|shower|lamp|light|plant|panel|art/i.test(z.furnitureName || "")) {
         continue;
       }
       if (z.anchored) {

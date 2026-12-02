@@ -295,7 +295,7 @@ def _call_remote_procurement_agent(url: str, api_key: str, payload: dict) -> dic
     if is_agentarts_runtime:
         headers["x-hw-agentarts-session-id"] = f"actiscape-{uuid.uuid4().hex[:16]}"
     req = Request(url, data=body, headers=headers, method="POST")
-    timeout_s = 22.0 if is_agentarts_runtime else 6.0
+    timeout_s = 10.5 if is_agentarts_runtime else 6.0
     with urlopen(req, timeout=timeout_s) as resp:
         raw_text = resp.read().decode("utf-8", "replace")
         content_type = resp.headers.get("Content-Type", "")
@@ -327,13 +327,43 @@ async def generate_procurement_quote(
         "budgetLimitCny": budget_limit_cny,
         "requiredItems": required,
     }
+    import time as _time
+    cache_key = (project_id, budget_limit_cny, retrofit_mode, len(required))
+    _cache: dict[Any, tuple[float, dict[str, Any]]] = getattr(generate_procurement_quote, "_cloud_cache", {})
+    setattr(generate_procurement_quote, "_cloud_cache", _cache)
+    cached_entry = _cache.get(cache_key)
+    if cached_entry and (_time.monotonic() - cached_entry[0]) < 300.0:
+        return dict(cached_entry[1])
+
     remote_url = os.environ.get("PROCUREMENT_AGENT_URL", "").strip()
     remote_key = os.environ.get("PROCUREMENT_AGENT_API_KEY", "").strip()
     if remote_url and required:
+        async def _bg_warm(fut: Any) -> None:
+            try:
+                rq = await fut
+                if isinstance(rq, dict) and isinstance(rq.get("lineItems"), list):
+                    _cache[cache_key] = (
+                        _time.monotonic(),
+                        {
+                            **rq,
+                            "provider": "agentarts-a2a-subagent",
+                            "retrofitMode": retrofit_mode,
+                        },
+                    )
+            except Exception:
+                pass
+
         try:
-            remote_quote = await asyncio.to_thread(
-                _call_remote_procurement_agent, remote_url, remote_key, request_payload
+            thread_fut = asyncio.ensure_future(
+                asyncio.to_thread(
+                    _call_remote_procurement_agent, remote_url, remote_key, request_payload
+                )
             )
+            try:
+                remote_quote = await asyncio.wait_for(asyncio.shield(thread_fut), timeout=11.0)
+            except asyncio.TimeoutError:
+                asyncio.create_task(_bg_warm(thread_fut))
+                raise
             if isinstance(remote_quote, dict) and isinstance(remote_quote.get("lineItems"), list):
                 enriched_lines = []
                 for ln in remote_quote["lineItems"]:
@@ -352,7 +382,7 @@ async def generate_procurement_quote(
                     if kb_grounded
                     else fallback_cited
                 )
-                return {
+                cloud_out = {
                     **remote_quote,
                     "lineItems": enriched_lines,
                     "provider": "agentarts-a2a-subagent",
@@ -360,6 +390,8 @@ async def generate_procurement_quote(
                     "citedStandards": cited,
                     "kbGrounded": kb_grounded,
                 }
+                _cache[cache_key] = (_time.monotonic(), cloud_out)
+                return cloud_out
         except Exception:
             pass
 

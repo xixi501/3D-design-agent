@@ -562,13 +562,14 @@ export function initAiRenderPlugin(opts: AiRenderPluginOptions) {
         background: #fff;
         color: #0f172a;
       }
-      .air-primary-btn {
+      .air-primary-btn,
+      #air-generate.air-primary-btn {
         width: 100%;
-        border: 0;
+        border: 0 !important;
         border-radius: 12px;
         padding: 12px 16px;
-        background: linear-gradient(135deg, #17375e 0%, #0f766e 100%);
-        color: #ffffff;
+        background: linear-gradient(135deg, #17375e 0%, #0f766e 100%) !important;
+        color: #ffffff !important;
         font-size: 14px;
         font-weight: 700;
         cursor: pointer;
@@ -576,9 +577,22 @@ export function initAiRenderPlugin(opts: AiRenderPluginOptions) {
         align-items: center;
         justify-content: center;
         gap: 8px;
+        opacity: 1 !important;
         box-shadow: 0 8px 22px rgba(15, 118, 110, 0.25);
       }
-      .air-primary-btn:disabled { background: linear-gradient(135deg, #3b5878 0%, #2a7a72 100%) !important; color: #ffffff !important; opacity: 0.88 !important; cursor: wait; }
+      .air-primary-btn:hover:not(:disabled),
+      #air-generate.air-primary-btn:hover:not(:disabled) {
+        background: linear-gradient(135deg, #122c4d 0%, #0b5d56 100%) !important;
+        color: #ffffff !important;
+        box-shadow: 0 10px 26px rgba(15, 118, 110, 0.34);
+      }
+      .air-primary-btn:disabled,
+      #air-generate.air-primary-btn:disabled {
+        background: linear-gradient(135deg, #355270 0%, #246a64 100%) !important;
+        color: #ffffff !important;
+        opacity: 0.9 !important;
+        cursor: wait;
+      }
       .air-actions-row {
         display: grid;
         grid-template-columns: 1fr 1fr;
@@ -606,6 +620,46 @@ export function initAiRenderPlugin(opts: AiRenderPluginOptions) {
         animation: air-spin 0.8s linear infinite;
       }
       @keyframes air-spin { to { transform: rotate(360deg); } }
+      .air-compare-wrap { min-height: 380px; }
+      .air-aim-pill {
+        position: fixed;
+        top: 66px;
+        left: 50%;
+        transform: translateX(-50%);
+        z-index: 130;
+        display: flex;
+        align-items: center;
+        gap: 12px;
+        padding: 10px 16px;
+        border-radius: 999px;
+        background: linear-gradient(135deg, #17375e 0%, #0f766e 100%);
+        color: #ffffff;
+        font-size: 13px;
+        font-weight: 600;
+        box-shadow: 0 14px 36px rgba(15, 23, 42, 0.34);
+        border: 1px solid rgba(255, 255, 255, 0.24);
+      }
+      .air-aim-pill[hidden] { display: none !important; }
+      .air-aim-confirm {
+        border: 0;
+        border-radius: 999px;
+        background: #ffffff;
+        color: #0f766e;
+        padding: 6px 14px;
+        font-size: 12.5px;
+        font-weight: 700;
+        cursor: pointer;
+      }
+      .air-aim-confirm:hover { background: #ecfdf5; }
+      .air-aim-cancel {
+        border: 1px solid rgba(255,255,255,0.45);
+        border-radius: 999px;
+        background: transparent;
+        color: #ffffff;
+        padding: 5px 11px;
+        font-size: 12px;
+        cursor: pointer;
+      }
       @media (max-width: 1024px) {
         .air-body { grid-template-columns: 1fr; grid-template-rows: 1fr auto; }
         .air-side { max-height: 44vh; border-left: 0; border-top: 1px solid rgba(15, 23, 42, 0.08); }
@@ -618,6 +672,12 @@ export function initAiRenderPlugin(opts: AiRenderPluginOptions) {
   backdrop.className = "air-backdrop";
   backdrop.hidden = true;
   document.body.appendChild(backdrop);
+  const aimPill = document.createElement("div");
+  aimPill.className = "air-aim-pill";
+  aimPill.id = "air-aim-pill";
+  aimPill.hidden = true;
+  aimPill.innerHTML = `<span>📷 正在自由调整 3D 视口机位（支持拖转/缩放/漫游进房间）</span><button type="button" class="air-aim-confirm" id="air-aim-capture">✓ 锁定此角度并返回出图</button><button type="button" class="air-aim-cancel" id="air-aim-cancel">取消</button>`;
+  document.body.appendChild(aimPill);
 
   let presets: AiRenderPreset[] = DEFAULT_PRESETS;
   let moods: AiRenderMood[] = DEFAULT_MOODS;
@@ -1051,7 +1111,7 @@ export function initAiRenderPlugin(opts: AiRenderPluginOptions) {
                 ${moods
                   .map(
                     (m) => `
-                      <button type="button" class="air-mood ${selectedMood === m.id ? "active" : ""}" data-air-mood="${m.id}">${m.label}</button>
+                      <button type="button" class="air-mood ${selectedMood === m.id ? "active" : ""}" data-air-mood="${m.id}">${m.label.replace("起夜联动", "起夜")}</button>
                     `,
                   )
                   .join("")}
@@ -1082,7 +1142,7 @@ export function initAiRenderPlugin(opts: AiRenderPluginOptions) {
             </button>
 
             <div class="air-actions-row">
-              <button type="button" class="air-sec-btn" id="air-recapture">${studioMode === "album" ? "重扫全部机位" : "重抓当前 3D 视角"}</button>
+              <button type="button" class="air-sec-btn" id="air-recapture">${studioMode === "album" ? "去 3D 自由调角度 →" : "去 3D 自由调角度 →"}</button>
               <button type="button" class="air-sec-btn" id="air-force-regen">强制重绘新版本</button>
               <button type="button" class="air-sec-btn" id="air-download">下载当前高清 PNG</button>
               <button type="button" class="air-sec-btn accent" id="air-to-moodboard">导入物料板与方案书 →</button>
@@ -1093,6 +1153,7 @@ export function initAiRenderPlugin(opts: AiRenderPluginOptions) {
     `;
 
     const modalEl = backdrop.querySelector<HTMLElement>(".air-modal")!;
+    modalEl.addEventListener("click", (ev) => ev.stopPropagation());
     if (!wasMax && savedStyle && savedStyle.position === "fixed") {
       Object.assign(modalEl.style, savedStyle);
     }
@@ -1224,13 +1285,11 @@ export function initAiRenderPlugin(opts: AiRenderPluginOptions) {
       }
     });
     backdrop.querySelector("#air-recapture")?.addEventListener("click", () => {
-      if (studioMode === "album") {
-        captureAlbumViews();
-      } else {
-        captureSingleView();
-        currentRender = undefined;
-      }
-      renderUI();
+      backdrop.hidden = true;
+      aimPill.hidden = false;
+      document.body.dataset.airAiming = "true";
+      opts.setViewMode("3d");
+      opts.notifyMessage("请自由拖动/缩放 3D 视角或点「漫游」进入房间，调好后点击顶部绿色按钮即可回图！");
     });
     backdrop.querySelector("#air-download")?.addEventListener("click", () => {
       const ctx = getActiveInspectContext();
@@ -1292,8 +1351,24 @@ export function initAiRenderPlugin(opts: AiRenderPluginOptions) {
     }
   }
 
-  backdrop.addEventListener("click", (e) => {
-    if (e.target === backdrop) backdrop.hidden = true;
+  backdrop.addEventListener("mousedown", (e) => {
+    if (e.target === backdrop && !albumBusy && !singleBusy) backdrop.hidden = true;
+  });
+  aimPill.querySelector("#air-aim-capture")?.addEventListener("click", () => {
+    aimPill.hidden = true;
+    delete document.body.dataset.airAiming;
+    studioMode = "single";
+    inspectShotId = null;
+    currentRender = undefined;
+    captureSingleView();
+    backdrop.hidden = false;
+    renderUI();
+    opts.notifyMessage(`已锁定自定义 3D 机位（${singleCameraMode === "room_interior" ? "室内平视摄影模式" : "俯视鸟瞰剖切模式"}）`);
+  });
+  aimPill.querySelector("#air-aim-cancel")?.addEventListener("click", () => {
+    aimPill.hidden = true;
+    delete document.body.dataset.airAiming;
+    backdrop.hidden = false;
   });
 
   async function open(

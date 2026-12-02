@@ -376,7 +376,7 @@ export function initSkillStudioPlugin(opts: SkillStudioOptions) {
       desc: "一键打包全屋轻量化 glTF 2.0 (.glb)，直接接入 Unity / WebXR 沉浸终端。",
       skillRef: "gltf-vr-export",
       badge: "标准 glTF 2.0",
-      thumb: "/showcase-thumbs/edu-science-hub.jpg?v=v12",
+      thumb: "/showcase-thumbs/full-home.jpg",
       accent: "#20897f",
       action: () => { close(); opts.onExportGlb(); },
     },
@@ -401,6 +401,7 @@ export function initSkillStudioPlugin(opts: SkillStudioOptions) {
       ["safety", "适老与抗震安全（华为云）"],
       ["build", "多模态建房与资产"],
       ["deliver", "写实出图与方案交付"],
+      ["pool34", `后端全部技能 (${poolTotalCount})`],
     ];
     backdrop.innerHTML = `
       <div class="ss-modal" role="dialog" aria-label="AI 空间技能中心">
@@ -421,21 +422,30 @@ export function initSkillStudioPlugin(opts: SkillStudioOptions) {
         <div class="ss-body">
           ${
             activeTab === "pool34"
-              ? `<div class="ss-grid">${(liveSkills.length ? liveSkills : []).map((sk) => `
-                  <div class="ss-card" style="padding:14px 16px;cursor:default;">
-                    <div style="display:flex;justify-content:space-between;align-items:center;gap:6px;margin-bottom:6px;">
-                      <strong style="font-size:14px;color:#17375e;">${sk.name || sk.id}</strong>
-                      <span style="font-size:11px;padding:2px 8px;border-radius:999px;background:#ecfdf5;color:#0f766e;font-weight:700;">${sk.activation === "active" ? "已激活" : "储备"}</span>
+              ? `<div class="ss-grid" style="grid-template-columns:repeat(auto-fill,minmax(265px,1fr));">${(liveSkills.length
+                  ? liveSkills
+                  : [{ id: "universal-spatial-base", name: "通用空间规则底座", summary: "正在从后端同步全部 34 项结构化技能注册表…", activation: "active", kind: "universal" }]
+                )
+                  .map(
+                    (sk: any) => `
+                  <div class="ss-card" style="padding:14px 16px;cursor:default;min-height:126px;display:flex;flex-direction:column;justify-content:space-between;">
+                    <div>
+                      <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:6px;">
+                        <strong style="font-size:13.5px;color:#17375e;line-height:1.3;">${sk.name || sk.title || sk.id}</strong>
+                        <span style="flex:0 0 auto;font-size:10.5px;padding:2px 8px;border-radius:999px;background:${sk.activation === "active" ? "#ecfdf5" : "#f1f5f9"};color:${sk.activation === "active" ? "#0f766e" : "#64748b"};font-weight:700;">${sk.activation === "active" ? "已激活" : "储备"}</span>
+                      </div>
+                      <div style="font-size:12px;color:#475569;line-height:1.55;margin-bottom:10px;">${sk.summary || "结构化空间约束技能模块"}</div>
                     </div>
-                    <div style="font-size:12.5px;color:#475569;line-height:1.5;margin-bottom:8px;">${sk.summary || "结构化空间约束技能模块"}</div>
-                    <div style="font-size:11.5px;color:#0f766e;font-family:ui-monospace,monospace;">#${sk.id} · ${sk.kind || "rule"}</div>
-                  </div>
-                `).join("")}</div><div class="ss-grid" style="display:none">`
-              : '<div class="ss-grid">'
-          }
-            ${filtered
-              .map(
-                (c) => `
+                    <div style="font-size:11px;color:#0f766e;font-family:ui-monospace,monospace;display:flex;justify-content:space-between;align-items:center;">
+                      <span>#${sk.id}</span>
+                      <span style="color:#64748b;">${sk.kind || "rule"}</span>
+                    </div>
+                  </div>`,
+                  )
+                  .join("")}</div>`
+              : `<div class="ss-grid">${filtered
+                  .map(
+                    (c) => `
               <button type="button" class="ss-card" data-ss-card="${c.id}">
                 <div class="ss-card-media">
                   <img src="${c.thumb}" alt="${c.title}" loading="lazy" />
@@ -450,11 +460,11 @@ export function initSkillStudioPlugin(opts: SkillStudioOptions) {
                   </div>
                 </div>
               </button>`,
-              )
-              .join("")}
-          </div>
+                  )
+                  .join("")}</div>`
+          }
 
-          <details class="ss-drawer">
+          <details class="ss-drawer" ${activeTab === "pool34" ? "hidden" : ""}>
             <summary>
               <span>查看后端全部 ${liveSkills.length || poolTotalCount} 项结构化技能池明细（按规划 / 检索 / 布局 / 审查阶段切片注入）</span>
               <span style="color:#64748b;font-weight:500;">展开 / 收起 ▾</span>
@@ -493,6 +503,8 @@ export function initSkillStudioPlugin(opts: SkillStudioOptions) {
       btn.onclick = () => {
         activeTab = btn.dataset.ssTab as any;
         render();
+        const bodyEl = backdrop.querySelector<HTMLElement>(".ss-body");
+        if (bodyEl) bodyEl.scrollTop = 0;
       };
     });
     backdrop.querySelectorAll<HTMLButtonElement>("[data-ss-card]").forEach((btn) => {
@@ -514,7 +526,7 @@ export function initSkillStudioPlugin(opts: SkillStudioOptions) {
         );
         if (Array.isArray(res?.items) && res.items.length) {
           liveSkills = res.items;
-          poolTotalCount = res.pool?.total || res.items.length;
+          poolTotalCount = (res.pool as any)?.skills || res.pool?.total || res.items.length;
           poolActiveCount =
             res.pool?.active || res.items.filter((x) => x.activation === "active").length;
           render();

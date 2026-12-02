@@ -123,7 +123,7 @@ const CHAT_UX_CSS = `
 .chat-forge-steps span.current { background: #18181b; color: #fff; font-weight: 600; }
 .chat-forge-steps span.done { background: #dcfce7; color: #166534; }
 
-.chat-starter-deck { border: 1px solid rgba(24,24,27,0.09); border-radius: 12px; background: #ffffff; margin-bottom: 6px; flex-shrink: 0; box-shadow: 0 1px 3px rgba(15,23,42,0.03); }
+.chat-starter-deck { border: 1px solid rgba(24,24,27,0.09); border-radius: 12px; background: #ffffff; margin-bottom: 10px; flex-shrink: 0; position: relative; z-index: 2; box-shadow: 0 1px 3px rgba(15,23,42,0.03); }
 .chat-starter-sum { list-style: none; cursor: pointer; display: flex; align-items: center; gap: 7px; padding: 8px 11px; font-size: 11.5px; font-weight: 600; color: #27272a; user-select: none; }
 .chat-starter-sum::-webkit-details-marker { display: none; }
 .chat-starter-sum span { flex: 1; }
@@ -242,8 +242,11 @@ const CHAT_UX_CSS = `
 }
 .chat-editscope-lock[hidden] { display: none !important; }
 .chat-editscope-lock button {
-  border: 0; background: rgba(23, 55, 94, 0.08); color: #17375e;
-  width: 18px; height: 18px; border-radius: 50%; cursor: pointer; font-weight: 700; line-height: 1;
+  border: 0; background: rgba(23, 55, 94, 0.09); color: #17375e;
+  width: 20px; height: 20px; min-width: 20px; padding: 0 !important; margin: 0 !important;
+  border-radius: 50%; cursor: pointer; font-weight: 700; line-height: 1; font-size: 13px;
+  display: inline-flex !important; align-items: center !important; justify-content: center !important;
+  flex: 0 0 auto; align-self: center;
 }
 .chat-director-card {
   margin: 0 0 8px; padding: 10px 11px; border-radius: 11px;
@@ -500,11 +503,12 @@ function buildDirectorDiagnosisCard(task: any, result: any, checkLabel: string):
   const head = node("div", undefined, "chat-director-head");
   const isCloud = Boolean(task?.cloud);
   head.innerHTML = `<span>${svgIcon("sparkle", 12)} 空间设计总监诊断与执行结论</span><span style="color:#20897f">${checkLabel}</span>`;
-  const summary = node(
-    "p",
-    result?.message || "已完成当前空间规划与受控修改，全部几何与交互净空规则复检通过。",
-    "chat-result-copy",
-  );
+  const skillsCount = Array.isArray(result?.skillsUsed) ? result.skillsUsed.length : 0;
+  const diagText =
+    skillsCount > 0
+      ? `已完成双层演进技能切片约束与几何物理复核（命中 ${skillsCount} 项结构化技能，所有改动均支持一键撤销）。`
+      : "已完成当前空间几何合规与通道净空复检，可在右侧检视栏查看安全与材质明细或直接进入 AI 写实出图。";
+  const summary = node("p", diagText, "chat-result-copy");
   const badges = node("div", undefined, "chat-director-badges");
   const changeCnt = Array.isArray(result?.changes) ? result.changes.length : 0;
   badges.append(
@@ -683,6 +687,9 @@ export class ChatPanel {
   public onBeforeMutate?: (reason: string) => Promise<string | undefined>;
   private starterDeck = node("details", undefined, "chat-starter-deck");
   private memoryBar = node("div", undefined, "chat-memory-capsule");
+  private memoryQueue: Promise<void> = Promise.resolve();
+  private memoryPendingOps = 0;
+  private memoryIsCloudSdk = false;
   private memoryChipsCache: Array<{ key: string; label: string }> = [];
   private starterUserToggled = false;
   private quick = node("div", undefined, "chat-quick");
@@ -772,6 +779,7 @@ export class ChatPanel {
       this.floorplanHybridMode = false;
       this.floorplanFile.click();
     };
+    this.floorplanDraftUpload.hidden = true;
     this.floorplanGroup.append(this.floorplanUpload, this.floorplanDraftUpload);
 
     this.photoUpload.type = "button";
@@ -966,21 +974,86 @@ export class ChatPanel {
     this.focus();
   }
 
-  public async refreshHouseholdMemory() {
+  private static readonly MEMORY_PRESETS: Array<{ label: string; activeLabel: string; note: string; keyCheck: string }> = [
+    { label: "+ 适老轮椅", activeLabel: "适老无障碍 · 轮椅≥1500mm", note: "家里有老人轮椅无障碍需求", keyCheck: "elderlyWheelchair" },
+    { label: "+ 7度防震", activeLabel: "7度抗震高柜防倾覆", note: "7度地震高柜防倾覆", keyCheck: "seismicProtection" },
+    { label: "+ 鸿蒙看护", activeLabel: "鸿蒙毫米波看护≥85%", note: "鸿蒙毫米波防跌倒雷达看护", keyCheck: "harmonyRadar" },
+    { label: "+ 养猫防抓", activeLabel: "宠物友好防抓", note: "养猫家庭宠物友好", keyCheck: "hasPets" },
+    { label: "+ 偏爱胡桃木", activeLabel: "偏爱胡桃木", note: "偏爱胡桃木材质", keyCheck: "preferredMaterial" },
+  ];
+
+  private enqueueMemoryAdd(keyCheck: string) {
+    const preset = ChatPanel.MEMORY_PRESETS.find((p) => p.keyCheck === keyCheck);
+    if (!preset) return;
+    if (!this.memoryChipsCache.some((c) => c.key === preset.keyCheck)) {
+      this.memoryChipsCache = [...this.memoryChipsCache, { key: preset.keyCheck, label: preset.activeLabel }];
+      this.renderMemoryBar(this.memoryIsCloudSdk);
+    }
+    this.memoryPendingOps += 1;
+    this.memoryQueue = this.memoryQueue.then(async () => {
+      try {
+        await post("/agent/memory", { scopeKey: workspaceId(), note: preset.note }).catch(() => {});
+      } finally {
+        this.memoryPendingOps = Math.max(0, this.memoryPendingOps - 1);
+        if (this.memoryPendingOps === 0) {
+          await this.refreshHouseholdMemory(true);
+        }
+      }
+    });
+  }
+
+  private enqueueMemoryDelete(key: string) {
+    this.memoryChipsCache = this.memoryChipsCache.filter((c) => c.key !== key);
+    this.renderMemoryBar(this.memoryIsCloudSdk);
+    this.memoryPendingOps += 1;
+    this.memoryQueue = this.memoryQueue.then(async () => {
+      try {
+        await post("/agent/memory/delete", { scopeKey: workspaceId(), key }).catch(() => {});
+      } finally {
+        this.memoryPendingOps = Math.max(0, this.memoryPendingOps - 1);
+        if (this.memoryPendingOps === 0) {
+          await this.refreshHouseholdMemory(true);
+        }
+      }
+    });
+  }
+
+  public async refreshHouseholdMemory(force = false) {
+    if (!force && this.memoryPendingOps > 0) return;
     try {
       const scope = encodeURIComponent(workspaceId());
       const res = await api<{
         provider?: string;
         chips?: Array<{ key: string; label: string }>;
       }>(`/agent/memory?scopeKey=${scope}`);
+      if (this.memoryPendingOps > 0) return;
+      this.memoryIsCloudSdk = res?.provider === "agentarts-memory-sdk";
       this.memoryChipsCache = Array.isArray(res?.chips) ? res.chips : [];
-      this.renderMemoryBar(res?.provider === "agentarts-memory-sdk");
+      this.renderMemoryBar(this.memoryIsCloudSdk);
     } catch {
-      this.renderMemoryBar(false);
+      if (this.memoryPendingOps === 0) this.renderMemoryBar(this.memoryIsCloudSdk);
     }
   }
 
   private renderMemoryBar(isCloudSdk: boolean) {
+    this.memoryIsCloudSdk = isCloudSdk;
+    if (!(this.memoryBar as any).__delegated) {
+      (this.memoryBar as any).__delegated = true;
+      this.memoryBar.addEventListener("click", (ev) => {
+        const target = ev.target as HTMLElement | null;
+        const addBtn = target?.closest<HTMLButtonElement>("button[data-mem-add]");
+        if (addBtn?.dataset.memAdd) {
+          ev.preventDefault();
+          this.enqueueMemoryAdd(addBtn.dataset.memAdd);
+          return;
+        }
+        const delBtn = target?.closest<HTMLButtonElement>("button[data-mem-del]");
+        if (delBtn?.dataset.memDel) {
+          ev.preventDefault();
+          this.enqueueMemoryDelete(delBtn.dataset.memDel);
+        }
+      });
+    }
     this.memoryBar.innerHTML = "";
     const head = node("div", undefined, "chat-memory-head");
     head.innerHTML = `<span>${svgIcon("shield", 12)} 家庭画像记忆胶囊</span><small>${isCloudSdk ? "AgentArts Memory" : "当前空间持久记忆"}</small>`;
@@ -991,29 +1064,16 @@ export class ChatPanel {
       const del = node("button", "×");
       del.type = "button";
       del.title = "移除该记忆约束";
-      del.onclick = async () => {
-        await post("/agent/memory/delete", { scopeKey: workspaceId(), key: chip.key }).catch(() => {});
-        await this.refreshHouseholdMemory();
-      };
+      del.dataset.memDel = chip.key;
       pill.append(del);
       chipsWrap.append(pill);
     }
-    const presets: Array<{ label: string; note: string; keyCheck: string }> = [
-      { label: "+ 适老轮椅", note: "家里有老人轮椅无障碍需求", keyCheck: "elderlyWheelchair" },
-      { label: "+ 7度防震", note: "7度地震高柜防倾覆", keyCheck: "seismicProtection" },
-      { label: "+ 鸿蒙看护", note: "鸿蒙毫米波防跌倒雷达看护", keyCheck: "harmonyRadar" },
-      { label: "+ 养猫防抓", note: "养猫家庭宠物友好", keyCheck: "hasPets" },
-      { label: "+ 偏爱胡桃木", note: "偏爱胡桃木材质", keyCheck: "preferredMaterial" },
-    ];
     const activeKeys = new Set(this.memoryChipsCache.map((c) => c.key));
-    for (const p of presets) {
+    for (const p of ChatPanel.MEMORY_PRESETS) {
       if (activeKeys.has(p.keyCheck)) continue;
       const btn = node("button", p.label, "chat-mem-preset");
       btn.type = "button";
-      btn.onclick = async () => {
-        await post("/agent/memory", { scopeKey: workspaceId(), note: p.note }).catch(() => {});
-        await this.refreshHouseholdMemory();
-      };
+      btn.dataset.memAdd = p.keyCheck;
       chipsWrap.append(btn);
     }
     this.memoryBar.append(head, chipsWrap);
@@ -1059,6 +1119,12 @@ export class ChatPanel {
     this.input.setSelectionRange(prefix.length, prefix.length);
   }
 
+  public clearEditScopeLock() {
+    this.editScopeLocked = undefined;
+    this.editScopeLockBar.hidden = true;
+    this.editScopeLockBar.innerHTML = "";
+    this.renderMode();
+  }
   public lockSelectionForEdit(target: { id: string; name: string; totalCount: number }) {
     const others = Math.max(0, (target.totalCount || 1) - 1);
     this.editScopeLocked = { id: target.id, name: target.name, othersCount: others };
@@ -1073,8 +1139,7 @@ export class ChatPanel {
     clearBtn.type = "button";
     clearBtn.title = "取消单对象范围锁定";
     clearBtn.onclick = () => {
-      this.editScopeLocked = undefined;
-      this.editScopeLockBar.hidden = true;
+      this.clearEditScopeLock();
     };
     this.editScopeLockBar.append(txt, clearBtn);
     this.input.placeholder = `已锁定「${target.name}」：直接输入如“向右移 300mm”或“换成胡桃木色”…`;
@@ -2177,6 +2242,8 @@ export class ChatPanel {
       return;
     }
     this.sending = true;
+    this.starterDeck.open = false;
+    this.starterUserToggled = true;
     this.notice.textContent = hybridMode
       ? "正在上传户型图并启动 VLM + OpenCV 全屋高精度直出…"
       : "上传并校验原图…";

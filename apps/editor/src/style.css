@@ -2702,3 +2702,140 @@ body.is-landing-hero .workbench .empty-state {
 .stage-more[open] .stage-more-menu { z-index: 105 !important; }
 
 #open-guide.guide-btn { width: 32px !important; min-width: 32px !important; padding: 0 !important; justify-content: center !important; }
+
+
+/* === V13 ROUND 1 ADVERSARIAL QA POLISH === */
+/* 1. Fix 2D Floorplan Side-by-Side Review Modal Horizontal Overflow at 1440x900 */
+dialog.hybrid-review-dialog {
+  width: min(1320px, 95vw) !important;
+  max-width: 95vw !important;
+  box-sizing: border-box !important;
+  overflow-x: hidden !important;
+}
+.hybrid-review-panes {
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1.12fr) minmax(248px, 286px) !important;
+  gap: 12px !important;
+  max-width: 100% !important;
+}
+.hybrid-pane,
+.hybrid-room-side {
+  min-width: 0 !important;
+  overflow: hidden !important;
+  box-sizing: border-box !important;
+}
+.hybrid-room-side {
+  max-height: 540px !important;
+  overflow-y: auto !important;
+  padding: 10px 12px !important;
+}
+.hybrid-room-row {
+  display: flex !important;
+  align-items: center !important;
+  gap: 6px !important;
+  min-width: 0 !important;
+  width: 100% !important;
+}
+.hybrid-room-row input {
+  flex: 1 1 auto !important;
+  min-width: 0 !important;
+  width: 100% !important;
+  padding: 5px 7px !important;
+  font-size: 12px !important;
+}
+.hybrid-room-row .muted {
+  flex: 0 0 auto !important;
+  font-size: 11px !important;
+  white-space: nowrap !important;
+}
+.hybrid-room-row button {
+  flex: 0 0 auto !important;
+  padding: 4px 8px !important;
+  font-size: 11.5px !important;
+}
+
+/* 2. Walk Mode (漫游): Unobstructed Cinema HUD & Minimap (including collapsing both rails!) */
+body[data-walking="true"] .app-bar,
+body[data-walking="true"] .stage-toolbar,
+body[data-walking="true"] footer,
+body[data-walking="true"] .agent-rail,
+body[data-walking="true"] .context-panel,
+body[data-walking="true"] .rail-resizer {
+  opacity: 0 !important;
+  pointer-events: none !important;
+  visibility: hidden !important;
+}
+body[data-walking="true"] .workbench {
+  grid-template-columns: 0 1fr 0 !important;
+}
+body[data-air-aiming="true"] .stage-toolbar {
+  opacity: 0 !important;
+  pointer-events: none !important;
+}
+body[data-walking="true"] #walk-hud {
+  z-index: 105 !important;
+}
+body[data-walking="true"] #walk-map {
+  top: 20px !important;
+  right: 20px !important;
+  z-index: 110 !important;
+}
+body[data-walking="true"] .walk-tip {
+  bottom: 24px !important;
+  z-index: 110 !important;
+}
+
+/* 3. Hide 3D-only camera/lighting controls cleanly when in 2D plan view */
+body:has(#viewport[data-mode="2d"]) #toggle-cutaway,
+body:has(#viewport[data-mode="2d"]) #toggle-mood,
+body:has(#viewport[data-mode="2d"]) #toggle-camera-preset,
+body:has(#viewport[data-mode="2d"]) #toggle-orbit,
+body:has(#viewport[data-mode="2d"]) #toggle-quality,
+body:has(#viewport[data-mode="2d"]) #walk,
+body:has(#viewport[data-mode="2d"]) .stage-actions > .toolbar-sep {
+  display: none !important;
+}
+.stage-toolbar > .toolbar-sep:last-child {
+  display: none !important;
+}
+
+/* 4. Selection Bar Width Floor (never crushes to 48px vertical strip on rail toggle!) */
+#selection-actions {
+  min-width: min(340px, calc(100vw - 40px)) !important;
+}
+
+/* 5. Clean Top-Left Project Name Width & Landing Hero Neatness */
+body.is-landing-hero #project-name,
+body.is-landing-hero .project-block .eyebrow {
+  display: none !important;
+}
+#project-name {
+  min-width: 170px !important;
+  max-width: 290px !important;
+  font-size: 13.5px !important;
+}
+
+/* 6. Non-occluding Bottom Status Toast & EditScope Lock Pill Alignment */
+footer {
+  bottom: 8px !important;
+  pointer-events: none !important;
+  max-width: min(560px, calc(100vw - var(--left-rail-w) - var(--right-rail-w) - 60px)) !important;
+}
+.chat-editscope-lock {
+  display: flex !important;
+  align-items: center !important;
+  justify-content: space-between !important;
+  gap: 8px !important;
+}
+.chat-editscope-lock button {
+  flex: 0 0 auto !important;
+  align-self: center !important;
+  margin: 0 !important;
+  padding: 0 !important;
+  display: inline-flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+  line-height: 1 !important;
+}
+.chat-messages {
+  padding-top: 6px !important;
+}

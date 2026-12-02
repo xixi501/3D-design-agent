@@ -680,6 +680,8 @@ export function initSafetyTwinPlugin(host: SafetyTwinHostBridge) {
         overlay.hide();
         rootEl.querySelector<HTMLElement>("#st-night-status")!.hidden = true;
         rootEl.querySelector("#st-night-linkage")?.classList.remove("active");
+        const nLblTab = rootEl.querySelector("#st-night-btn-text");
+        if (nLblTab) nLblTab.textContent = "鸿蒙夜间起夜 2700K 柔光联动预览";
       }
     });
   });
@@ -1040,6 +1042,8 @@ export function initSafetyTwinPlugin(host: SafetyTwinHostBridge) {
     if (overlay.isNightRiseActive()) {
       overlay.stopNightRiseSimulation();
       nightBtn.classList.remove("active");
+      const nLbl = rootEl.querySelector("#st-night-btn-text");
+      if (nLbl) nLbl.textContent = "鸿蒙夜间起夜 2700K 柔光联动预览";
       nightStatus.hidden = true;
       host.three.setLightingMood("day");
       document.querySelector("#toggle-mood")?.classList.remove("active");
@@ -1054,6 +1058,8 @@ export function initSafetyTwinPlugin(host: SafetyTwinHostBridge) {
     host.three.setLightingMood("night_sleep");
     document.querySelector("#toggle-mood")?.classList.add("active");
     nightBtn.classList.add("active");
+    const nLblOn = rootEl.querySelector("#st-night-btn-text");
+    if (nLblOn) nLblOn.textContent = "退出夜间 2700K 起夜联动（恢复日光）";
     overlay.startNightRiseSimulation(
       proj.plan,
       lastAudit?.safetyAudit,

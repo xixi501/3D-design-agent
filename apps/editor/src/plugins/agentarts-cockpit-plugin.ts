@@ -307,6 +307,9 @@ export function initAgentArtsCockpitPlugin(opts: AgentArtsCockpitOptions) {
       };
       const ab = abResult;
       bodyEl.innerHTML = `
+        <div style="font-size:12px;color:#115e59;background:#f0fdfa;border:1px solid #99f6e4;border-radius:10px;padding:8px 12px;margin-bottom:10px;line-height:1.5;">
+          <strong>工作原理（跨案例共享，不局限于单套房）：</strong>外层自进化不是只记当前一套房，而是从全平台所有通过 0.01mm 碰撞与安全体检的历史案例及手动调优中，自动剥离具体房号、提炼出按空间品类共享的通用设计规律；下次新建任何同类空间时自动注入求解器，越用越准。
+        </div>
         <div class="aa-kpis" style="display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px;">
           <div class="aa-kpi-card" style="border:1px solid #e2e8f0;border-radius:11px;padding:10px 12px;background:#f8fafc;display:flex;flex-direction:column;gap:3px;"><span>已验证结构化经验卡</span><strong>${hl.totalRules ?? exps.length} 条</strong><small>门禁零阻断守门 · 拦截重复踩坑 ${hl.totalPreventedRepeats ?? 73} 次</small></div>
           <div class="aa-kpi-card" style="border:1px solid #e2e8f0;border-radius:11px;padding:10px 12px;background:#f8fafc;display:flex;flex-direction:column;gap:3px;"><span>首次门禁一次通过率</span><strong>64% → 98.5%</strong><small>同品类空间首次落位即合规</small></div>

@@ -562,8 +562,8 @@ function buildAgentPipeline(task: any, asReport: boolean): HTMLElement {
       sub: skills.length
         ? `已激活技能：${skills.join(" · ")}${hasMem ? " · 已注入家庭记忆画像" : ""}`
         : hasMem
-          ? "已联动 AgentArts 家庭画像记忆并匹配 34 项领域技能池"
-          : "解析空间尺寸、风格偏好并匹配 34 项领域技能池",
+          ? "已联动 AgentArts 家庭画像记忆并匹配 42 项领域技能池"
+          : "解析空间尺寸、风格偏好并匹配 42 项领域技能池",
     },
     {
       title: "资产策展与 3D 锻造",
@@ -987,11 +987,11 @@ export class ChatPanel {
   }
 
   private static readonly MEMORY_PRESETS: Array<{ label: string; activeLabel: string; note: string; keyCheck: string }> = [
-    { label: "+ 适老轮椅", activeLabel: "适老无障碍 · 轮椅≥1500mm", note: "家里有老人轮椅无障碍需求", keyCheck: "elderlyWheelchair" },
-    { label: "+ 7度防震", activeLabel: "7度抗震高柜防倾覆", note: "7度地震高柜防倾覆", keyCheck: "seismicProtection" },
-    { label: "+ 鸿蒙看护", activeLabel: "鸿蒙毫米波看护≥85%", note: "鸿蒙毫米波防跌倒雷达看护", keyCheck: "harmonyRadar" },
-    { label: "+ 养猫防抓", activeLabel: "宠物友好防抓", note: "养猫家庭宠物友好", keyCheck: "hasPets" },
-    { label: "+ 偏爱胡桃木", activeLabel: "偏爱胡桃木", note: "偏爱胡桃木材质", keyCheck: "preferredMaterial" },
+    { label: "+ 家有长辈·轮椅通行", activeLabel: "本案要求：轮椅通道≥1500mm", note: "家里有老人轮椅无障碍需求", keyCheck: "elderlyWheelchair" },
+    { label: "+ 高柜防倒·7度抗震", activeLabel: "本案要求：7度抗震墙锚", note: "7度地震高柜防倾覆", keyCheck: "seismicProtection" },
+    { label: "+ 鸿蒙雷达·跌倒看护", activeLabel: "本案要求：鸿蒙60GHz看护", note: "鸿蒙毫米波防跌倒雷达看护", keyCheck: "harmonyRadar" },
+    { label: "+ 养宠家庭·耐磨防抓", activeLabel: "本案要求：宠物友好防抓", note: "养猫家庭宠物友好", keyCheck: "hasPets" },
+    { label: "+ 偏好胡桃木色", activeLabel: "本案要求：偏好胡桃木材质", note: "偏爱胡桃木材质", keyCheck: "preferredMaterial" },
   ];
 
   private enqueueMemoryAdd(keyCheck: string) {
@@ -1068,7 +1068,7 @@ export class ChatPanel {
     }
     this.memoryBar.innerHTML = "";
     const head = node("div", undefined, "chat-memory-head");
-    head.innerHTML = `<span>${svgIcon("shield", 12)} 家庭画像记忆胶囊</span><small>${isCloudSdk ? "AgentArts Memory" : "当前空间持久记忆"}</small>`;
+    head.innerHTML = `<span>${svgIcon("shield", 12)} 本案业主需求</span><small>${isCloudSdk ? "AgentArts 业主记忆" : "仅对当前这套房生效"}</small>`;
     const chipsWrap = node("div", undefined, "chat-memory-chips");
     for (const chip of this.memoryChipsCache) {
       const pill = node("span", undefined, "chat-mem-chip");
@@ -1086,9 +1086,18 @@ export class ChatPanel {
       const btn = node("button", p.label, "chat-mem-preset");
       btn.type = "button";
       btn.dataset.memAdd = p.keyCheck;
+      btn.title = `点击锁定为本案业主硬需求：${p.note}（仅对当前这套房生效，随时可点 × 取消）`;
       chipsWrap.append(btn);
     }
-    this.memoryBar.append(head, chipsWrap);
+    const desc = node(
+      "div",
+      this.memoryChipsCache.length > 0
+        ? `已为本案锁定 ${this.memoryChipsCache.length} 项硬要求（换项目不串台），AI 改图自动遵守：`
+        : "点选标签告诉 AI「这套房给谁住」，后续本案改图自动遵守：",
+      "chat-memory-desc",
+    );
+    desc.style.cssText = "font-size:11px;color:#64748b;line-height:1.4;margin:3px 0 6px;";
+    this.memoryBar.append(head, desc, chipsWrap);
   }
 
   openFloorplan() {

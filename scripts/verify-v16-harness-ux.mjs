@@ -2,6 +2,7 @@
 /**
  * V16 Outer-Loop Self-Evolving Harness, Dropdown Anti-Clip, 2F Pure Isolation & Executive Dossier Gate
  */
+import crypto from "node:crypto";
 import fs from "node:fs";
 import path from "node:path";
 import { launch } from "../reference/upstream/scripts/browser.mjs";
@@ -205,10 +206,12 @@ await page.evaluate(() => document.querySelector('#multifloor-bar button[data-mf
 await wait(600);
 const railCheck = await page.evaluate(() => ({
   hasFlywheelPill: Boolean(document.querySelector("#open-harness-flywheel")),
+  hasDossierQuick: Boolean(document.querySelector("#open-dossier-quick")),
   expCount: Number(document.querySelector("#harness-exp-count")?.textContent || "0"),
-  starterChips: document.querySelectorAll("#harness-starter-chips .harness-starter-chip").length,
+  distillHiddenInitially: Boolean((document.querySelector("#harness-distill-bar"))?.hidden),
+  hasPlainOwnerNeeds: (document.querySelector("#agent-host")?.textContent || "").includes("本案业主需求"),
 }));
-assertCheck("Left AI rail shows minimalist Harness capsule & contextual starter chips", railCheck.hasFlywheelPill && railCheck.expCount >= 6 && railCheck.starterChips >= 2, JSON.stringify(railCheck));
+assertCheck("Left AI rail shows clean cross-case Harness pill, plain owner-needs & 0 false distill popup", railCheck.hasFlywheelPill && railCheck.hasDossierQuick && railCheck.expCount >= 6 && railCheck.distillHiddenInitially && railCheck.hasPlainOwnerNeeds, JSON.stringify(railCheck));
 
 // 3) Open commercial-harmony-flagship in Cinema mode -> capture clean 0-warning view!
 await page.goto(`${BASE}/?project=${encodeURIComponent(pidCom)}&workspace=${encodeURIComponent(WS)}`, { waitUntil: "networkidle2" });
@@ -272,6 +275,83 @@ const dossierCheck = await page.evaluate(() => {
 });
 assertCheck("Executive Delivery Dossier renders multi-floor KPI, Harness provenance & 0 raw English", dossierCheck.hasTitle && dossierCheck.hasMultiFloorKpi && dossierCheck.hasHarnessProvenance && !dossierCheck.rawEn, JSON.stringify(dossierCheck));
 await page.screenshot({ path: path.join(SHOT_DIR, "v16_06_executive_delivery_dossier_1080p.png") });
+
+
+// 7) LIVE Turn-1 Natural-Language Double-Floor Generation ("给我生成一个双层欧式古典别墅")!
+async function runPublicAgent(projectId, input, mode) {
+  const cRes = await apiReq(PUBLIC, "/api/agent/conversations", {
+    method: "POST",
+    body: JSON.stringify({ projectId }),
+  });
+  const cid = cRes.data?.id;
+  if (!cid) return { status: `conv_err_${cRes.status}`, data: cRes.data };
+  const tRes = await apiReq(PUBLIC, `/api/agent/conversations/${cid}/tasks`, {
+    method: "POST",
+    body: JSON.stringify({
+      requestId: crypto.randomUUID(),
+      projectId,
+      input,
+      selectedIds: [],
+      preferLocal: true,
+      ...(mode ? { mode } : {}),
+    }),
+  });
+  let task = tRes.data?.task || tRes.data;
+  const terminal = new Set(["completed", "failed", "waiting_input", "cancelled", "conflict"]);
+  for (let k = 0; k < 55 && task?.id && !terminal.has(task.status); k++) {
+    await wait(1000);
+    const poll = await apiReq(PUBLIC, `/api/agent/tasks/${task.id}`);
+    task = poll.data?.task || poll.data;
+  }
+  return task;
+}
+
+const pNl = await apiReq(PUBLIC, "/api/projects", { method: "POST", body: JSON.stringify({ name: "V16-NL-Duplex-Verify" }) });
+const pidNl = pNl.data.project?.id || pNl.data.id;
+const nlDone = await runPublicAgent(
+  pidNl,
+  "给我生成一个双层欧式古典别墅，一楼挑空客厅餐厅厨房，二楼全景主卧次卧和书房",
+  "generate_rectangular",
+);
+const nlProjRes = await apiReq(PUBLIC, `/api/projects/${pidNl}`);
+const nlPlan = nlProjRes.data.plan || nlProjRes.data.project?.plan || {};
+const nlMf = nlPlan.source?.multiFloor;
+const nlChkRes = await apiReq(PUBLIC, `/api/projects/${pidNl}/checks`);
+const nlErrs = (nlChkRes.data.issues || []).filter((i) => i.level === "error");
+assertCheck(
+  "NL natural-language duplex generation produces real 3D 1F+2F multiFloor with 0 errors",
+  nlDone?.status === "completed" && Array.isArray(nlMf?.levels) && nlMf.levels.length === 2 && nlPlan.rooms?.length >= 3 && nlMf.levels[1].plan?.rooms?.length >= 3 && nlErrs.length === 0,
+  `status=${nlDone?.status}, 1F_rooms=${nlPlan.rooms?.length}, 2F_rooms=${nlMf?.levels?.[1]?.plan?.rooms?.length}, errs=${nlErrs.length}`,
+);
+
+// 8) LIVE Turn-2 Edit-Mode Follow-up ("我要一个双层的" on an existing single-floor project) upgrades cleanly to 1F+2F!
+const pUp = await apiReq(PUBLIC, "/api/projects", { method: "POST", body: JSON.stringify({ name: "V16-Single-To-Duplex" }) });
+const pidUp = pUp.data.project?.id || pUp.data.id;
+await apiReq(PUBLIC, `/api/projects/${pidUp}/apply-template`, { method: "POST", body: JSON.stringify({ templateId: "modern-wood-3br" }) });
+const upDone = await runPublicAgent(
+  pidUp,
+  "我要一个双层的，帮我做成双层复式",
+  "edit",
+);
+const upProjRes = await apiReq(PUBLIC, `/api/projects/${pidUp}`);
+const upMf = (upProjRes.data.plan || upProjRes.data.project?.plan || {}).source?.multiFloor;
+assertCheck(
+  "Follow-up edit prompt '我要一个双层的' upgrades single-floor project to real 1F+2F duplex",
+  upDone?.status === "completed" && Array.isArray(upMf?.levels) && upMf.levels.length === 2,
+  `status=${upDone?.status}, levels=${upMf?.levels?.length || 1}, msg=${String(upDone?.result?.message || "").slice(0, 80)}`,
+);
+
+// Open the AI-generated European Classical Duplex in 3D browser & verify #multifloor-bar + clean left rail!
+await page.goto(`${BASE}/?project=${encodeURIComponent(pidNl)}&workspace=${encodeURIComponent(WS)}`, { waitUntil: "networkidle2" });
+await wait(1800);
+await page.evaluate(() => document.querySelector('#multifloor-bar button[data-mf="exploded"]')?.click());
+await wait(950);
+const nlUiOk = await page.evaluate(() => {
+  const bar = document.getElementById("multifloor-bar");
+  return Boolean(bar && !bar.hidden);
+});
+assertCheck("AI-generated NL duplex renders live 3D #multifloor-bar & exploded 1F+2F view", nlUiOk);
+await page.screenshot({ path: path.join(SHOT_DIR, "v16_07_nl_generated_european_duplex_1080p.png") });
 
 assertCheck("Zero uncaught pageerrors", pageErrors.length === 0, pageErrors.join("; "));
 assertCheck("Zero unexpected 4xx/5xx HTTP errors", failedHttp.length === 0, failedHttp.join("; "));

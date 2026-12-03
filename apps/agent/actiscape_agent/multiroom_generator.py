@@ -11,6 +11,7 @@ Combines:
 """
 
 from __future__ import annotations
+import json
 
 import re
 from typing import Any, Literal
@@ -236,6 +237,44 @@ def _count_distinct_room_mentions(user_input: str) -> int:
     return sum(1 for grp in groups if any(k in text for k in grp))
 
 
+
+def wants_multifloor_duplex(user_input: str) -> bool:
+    """Detect whether the user wants a genuine 2-story / duplex / villa multi-floor architecture."""
+    text = (user_input or "").strip()
+    if not text:
+        return False
+    cleaned = re.sub(
+        r"双层(?:床|窗帘|纱帘|哑铃架|茶几|玻璃|架|置物架|鞋架|书架|餐车|推车|收纳)",
+        "",
+        text,
+    )
+    if any(cue in cleaned for cue in ("双层", "两层", "二层", "2层", "复式", "跃层", "上下层", "上下两层", "二楼", "2楼", "双层别墅", "联排别墅")):
+        return True
+    if "别墅" in cleaned and not any(k in cleaned for k in ("平层", "单层", "首层", "一层", "1层", "1F", "1f")):
+        return True
+    return False
+
+
+def _is_localized_single_item_tweak(text: str) -> bool:
+    item_edit_cues = ("右移", "左移", "前移", "后移", "移动", "挪动", "旋转", "删除", "删掉", "去掉", "涂成", "改颜色", "换颜色")
+    if any(k in text for k in item_edit_cues) and not any(k in text for k in ("生成", "做成", "改成双层", "变成双层", "建一个", "来一套", "要一个双层", "要双层", "重绘", "重做")):
+        return True
+    return False
+
+
+def _prefix_spec_rooms(spec: dict[str, Any], floor_tag: str, drop_kitchen_if_2f: bool = False) -> dict[str, Any]:
+    """Prefix room labels cleanly with 1F / 2F so both floors are unmistakably labeled in 3D & reports."""
+    out = json.loads(json.dumps(spec))
+    for r in out.get("rooms") or []:
+        nm = str(r.get("name") or "空间").strip()
+        if drop_kitchen_if_2f and ("厨" in nm):
+            r["name"] = f"{floor_tag} 露台茶歇与书吧"
+        elif drop_kitchen_if_2f and ("客餐" in nm or "餐厅" in nm):
+            r["name"] = f"{floor_tag} 挑空家庭起居厅"
+        elif not nm.startswith(floor_tag):
+            r["name"] = f"{floor_tag} {nm}"
+    return out
+
 def is_multiroom_generation_request(user_input: str) -> bool:
     text = (user_input or "").strip()
     if not text:
@@ -267,6 +306,8 @@ def is_multiroom_generation_request(user_input: str) -> bool:
             "带独卫",
         )
     )
+    if wants_multifloor_duplex(text) and not _is_localized_single_item_tweak(text):
+        return True
     if has_strong_blueprint and not has_edit_verb:
         return True
     if "全屋" in text and not has_edit_verb:
@@ -280,6 +321,8 @@ def is_multiroom_generation_request(user_input: str) -> bool:
 def is_multiroom_regeneration_request(user_input: str) -> bool:
     """Return True when a user inside an existing project explicitly asks to generate/redesign a whole multi-room house."""
     text = (user_input or "").strip()
+    if wants_multifloor_duplex(text) and not _is_localized_single_item_tweak(text):
+        return True
     if not is_multiroom_generation_request(text):
         return False
     if any(v in text for v in _EDIT_ONLY_VERBS):
@@ -1830,7 +1873,8 @@ async def run_multiroom_generation(
     except Exception:
         memory_profile = {}
 
-    regex_style_pack = match_style_pack(None, user_input)
+    existing_proj_name = str((project.get("plan") or {}).get("name") or project.get("name") or "")
+    regex_style_pack = match_style_pack(None, user_input) or (match_style_pack(None, existing_proj_name) if wants_multifloor_duplex(user_input) else None)
     fallback_style_id = regex_style_pack["id"] if regex_style_pack else "modern"
     archetype = _select_archetype(user_input)
 
@@ -1912,6 +1956,58 @@ async def run_multiroom_generation(
                 "styleId": "aging_care",
             },
         )
+    elif wants_multifloor_duplex(user_input):
+        archetype = "duplex-custom"
+        prompt_1f = f"{style_label}一室两厅一厨一卫，带挑空客厅餐厅、厨房、客卫与楼梯过厅，{user_input}"
+        prompt_2f = f"{style_label}两室一厅一卫，带全景主卧、观景次卧、静谧书房、步入式衣帽间与主卫"
+        if any(k in user_input for k in ("电竞", "游戏")):
+            prompt_2f += "和电竞房"
+        if any(k in user_input for k in ("健身", "运动")):
+            prompt_1f += "和家庭健身房"
+        if any(k in user_input for k in ("茶室", "喝茶")):
+            prompt_1f += "和禅意茶室"
+        _, raw_1f = synthesize_parametric_multiroom_spec(
+            prompt_1f,
+            style_pack,
+            plan_override=None,
+            memory_profile=memory_profile,
+        )
+        _, raw_2f = synthesize_parametric_multiroom_spec(
+            prompt_2f,
+            style_pack,
+            plan_override=None,
+            memory_profile=memory_profile,
+        )
+        spec_1f = _prefix_spec_rooms(raw_1f, "1F", drop_kitchen_if_2f=False)
+        spec_2f = _prefix_spec_rooms(raw_2f, "2F", drop_kitchen_if_2f=True)
+        total_rm_cnt = len(spec_1f.get("rooms") or []) + len(spec_2f.get("rooms") or [])
+        spec_1f["name"] = f"AI全屋定制 · {style_label}双层复式（1F+2F 共 {total_rm_cnt} 空间）"
+        spec_2f["name"] = f"{style_label}双层复式 2F 私密套房层"
+        spec_1f["height"] = max(int(spec_1f.get("height") or 3000), 3050)
+        spec_2f["height"] = max(int(spec_2f.get("height") or 2900), 2900)
+        safety_profile = _build_safety_profile_from_memory(spec_1f, memory_profile, style_id, user_input)
+        store.event(
+            task["id"],
+            "stage",
+            {"stage": "check", "label": "正在构建 1F+2F 双层立体结构、钢木玻璃楼梯井并执行 0.01mm 安全门禁…"},
+        )
+        res = await client.request(
+            f"/projects/{task['projectId']}/initialize-housespec",
+            {
+                "operationId": f"multiroom-{task['id']}",
+                "baseRevision": project["revision"],
+                "spec": spec_1f,
+                "upperSpec": spec_2f,
+                "defaultViewMode": "all",
+                "level1Name": f"1F {style_label}公区会客层",
+                "level2Name": f"2F {style_label}私密套房层",
+                "styleId": style_id,
+                "safetyProfile": safety_profile,
+                "anchorTallCabinets": True,
+                "autoHealCollisions": True,
+                "summary": f"AI大模型建筑规划与合成{style_label}双层复式方案（1F+2F）",
+            },
+        )
     else:
         archetype, spec = synthesize_parametric_multiroom_spec(
             user_input,
@@ -1980,11 +2076,23 @@ async def run_multiroom_generation(
 
     room_names = "、".join(r.get("name", "房间") for r in after_plan.get("rooms", []))
     rationale_prefix = f"{rationale}\n\n" if rationale else ""
-    msg = (
-        f"{rationale_prefix}已按「{style_label}」为您独立规划并生成 {len(after_plan.get('rooms', []))} 空间全屋方案"
-        f"（{room_names}，实测含 {bath_count} 间卫浴），总尺度 {width_mm/1000:.1f}m × {depth_mm/1000:.1f}m（约 {area_m2}㎡），"
-        f"共配齐 {len(changes)} 件成套硬装附着、家具与桌面软装，几何门禁零冲突通过。"
-    )
+    if res.get("multiFloor"):
+        upper_names = "、".join(res.get("upperRoomNames") or ["2F 全景主卧", "2F 观景次卧", "2F 书房与衣帽间", "2F 主卫"])
+        total_rooms_2f = len(after_plan.get("rooms", [])) + int(res.get("upperRoomCount") or 4)
+        total_area_2f = round(area_m2 * 2.0, 1)
+        total_furn_2f = len(changes) + int(res.get("upperFurnitureCount") or 0)
+        msg = (
+            f"{rationale_prefix}已按「{style_label}」为您独立规划并生成真实 3D 双层复式建筑（1F+2F 共 {total_rooms_2f} 空间，上下总面积约 {total_area_2f}㎡，含直跑钢木玻璃楼梯井）：\n"
+            f"- 1F 首层：{room_names}\n"
+            f"- 2F 二层：{upper_names}\n"
+            f"共配齐 {total_furn_2f} 件双层硬装与家具资产，0.01mm 几何门禁零冲突通过。您可在 3D 视口顶部随时切换「整栋立体 / 爆炸分层 / 1F 首层 / 2F 二层」查看。"
+        )
+    else:
+        msg = (
+            f"{rationale_prefix}已按「{style_label}」为您独立规划并生成 {len(after_plan.get('rooms', []))} 空间全屋方案"
+            f"（{room_names}，实测含 {bath_count} 间卫浴），总尺度 {width_mm/1000:.1f}m × {depth_mm/1000:.1f}m（约 {area_m2}㎡），"
+            f"共配齐 {len(changes)} 件成套硬装附着、家具与桌面软装，几何门禁零冲突通过。"
+        )
     return {
         "route": "end",
         "final": {

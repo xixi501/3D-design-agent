@@ -235,8 +235,104 @@ export function safetyRoutes(
       anchorTallCabinets: body.anchorTallCabinets ?? true,
       autoHealCollisions: body.autoHealCollisions ?? true,
     });
+    let upperPlanMeta: { rooms: number; furniture: number; roomNames: string[] } | null = null;
+    if (body.upperSpec && typeof body.upperSpec === "object") {
+      const compiledUpper = compileSafeHouseSpec(body.upperSpec, {
+        styleId: body.styleId,
+        furnitureStyle: body.furnitureStyle,
+        anchorTallCabinets: body.anchorTallCabinets ?? true,
+        autoHealCollisions: body.autoHealCollisions ?? true,
+      });
+      const xs1 = compiledPlan.nodes.map((n) => n.x);
+      const ys1 = compiledPlan.nodes.map((n) => n.y);
+      const xs2 = compiledUpper.nodes.map((n) => n.x);
+      const ys2 = compiledUpper.nodes.map((n) => n.y);
+      const minX1 = Math.min(...xs1), maxX1 = Math.max(...xs1), minY1 = Math.min(...ys1), maxY1 = Math.max(...ys1);
+      const minX2 = Math.min(...xs2), maxX2 = Math.max(...xs2), minY2 = Math.min(...ys2), maxY2 = Math.max(...ys2);
+      const w1 = Math.max(1000, maxX1 - minX1), h1 = Math.max(1000, maxY1 - minY1);
+      const w2 = Math.max(1000, maxX2 - minX2), h2 = Math.max(1000, maxY2 - minY2);
+      const sx = w1 / w2, sy = h1 / h2;
+      if (Math.abs(sx - 1) > 0.01 || Math.abs(sy - 1) > 0.01 || Math.abs(minX1 - minX2) > 5 || Math.abs(minY1 - minY2) > 5) {
+        const tx = (x: number) => Math.round(minX1 + (x - minX2) * sx);
+        const ty = (y: number) => Math.round(minY1 + (y - minY2) * sy);
+        for (const n of compiledUpper.nodes) { n.x = tx(n.x); n.y = ty(n.y); }
+        for (const f of compiledUpper.furniture) { f.x = tx(f.x); f.y = ty(f.y); }
+        for (const r of compiledUpper.rooms) {
+          if (Array.isArray((r as any).polygon)) {
+            (r as any).polygon = (r as any).polygon.map((pt: any) =>
+              Array.isArray(pt) ? [tx(pt[0]), ty(pt[1])] : { ...pt, x: tx(pt.x), y: ty(pt.y) },
+            );
+          }
+          if (typeof (r as any).cx === "number") (r as any).cx = tx((r as any).cx);
+          if (typeof (r as any).cy === "number") (r as any).cy = ty((r as any).cy);
+        }
+      }
+      const stairW = Math.min(3000, Math.max(2300, Math.round(w1 * 0.25)));
+      const stairD = Math.min(1700, Math.max(1350, Math.round(h1 * 0.18)));
+      const stairwell = body.stairwell || {
+        x: Math.round(minX1 + w1 * 0.16),
+        y: Math.round(maxY1 - stairD - 650),
+        w: stairW,
+        d: stairD,
+        direction: "west",
+        style: "straight",
+      };
+      const sx1 = stairwell.x - 250, sy1 = stairwell.y - 250;
+      const sx2 = stairwell.x + stairwell.w + 450, sy2 = stairwell.y + stairwell.d + 250;
+      const clearStair = (pl: typeof compiledPlan) => {
+        pl.furniture = pl.furniture.filter((f) => {
+          const hw = (f.w || 500) / 2, hd = (f.d || 500) / 2;
+          return f.x + hw < sx1 || f.x - hw > sx2 || f.y + hd < sy1 || f.y - hd > sy2;
+        });
+      };
+      clearStair(compiledPlan);
+      clearStair(compiledUpper);
+
+      const lvl1Plan = clone(compiledPlan);
+      if (lvl1Plan.source) delete (lvl1Plan.source as any).multiFloor;
+      const lvl2Plan = clone(compiledUpper);
+      if (lvl2Plan.source) delete (lvl2Plan.source as any).multiFloor;
+      const elevMm = Number(body.elevationMm || compiledPlan.height || 3000);
+      compiledPlan.source = {
+        ...(compiledPlan.source || {}),
+        kind: (compiledPlan.source as any)?.kind || "safety-profile",
+        multiFloor: {
+          activeLevel: 1,
+          defaultViewMode: body.defaultViewMode || "all",
+          stairwell,
+          levels: [
+            {
+              level: 1,
+              name: String(body.level1Name || "1F 公区会客与楼梯厅"),
+              elevationMm: 0,
+              heightMm: elevMm,
+              plan: lvl1Plan,
+            },
+            {
+              level: 2,
+              name: String(body.level2Name || "2F 私密套房层"),
+              elevationMm: elevMm,
+              heightMm: Number(compiledUpper.height || 2900),
+              plan: lvl2Plan,
+            },
+          ],
+        },
+      } as any;
+      upperPlanMeta = {
+        rooms: compiledUpper.rooms.length,
+        furniture: compiledUpper.furniture.length,
+        roomNames: compiledUpper.rooms.map((r) => r.name),
+      };
+    }
     const diff = businessDiff(beforePlan, compiledPlan);
     const commands = buildPlanReplaceCommands(beforePlan, compiledPlan);
+    // v16PersistMultiFloorSource: preserve compiledPlan.source (including multiFloor!)
+    if (compiledPlan.source) {
+      commands.push({
+          type: "project",
+          patch: { source: compiledPlan.source },
+        },);
+    }
     const result = store.mutate(id, "commands", {
       operationId: body.operationId || `housespec-init-${crypto.randomUUID()}`,
       baseRevision: body.baseRevision ?? project.revision,
@@ -252,6 +348,10 @@ export function safetyRoutes(
       safetyAudit: auditSafety(result.project.plan),
       roomCount: result.project.plan.rooms.length,
       furnitureCount: result.project.plan.furniture.length,
+      multiFloor: Boolean(upperPlanMeta),
+      upperRoomCount: upperPlanMeta?.rooms || 0,
+      upperFurnitureCount: upperPlanMeta?.furniture || 0,
+      upperRoomNames: upperPlanMeta?.roomNames || [],
     };
   });
 

@@ -112,14 +112,16 @@ root.innerHTML = `<header class="app-bar">
     </div>
     <div id="harness-rail-strip" class="harness-rail-strip">
       <div class="harness-rail-top">
-        <button type="button" class="harness-pill-btn" id="open-harness-flywheel" title="查看华为云外层 Harness 经验蒸馏账本与 A/B 进化实测"><svg width="12" height="12" viewBox="0 0 16 16" fill="currentColor" style="vertical-align:-1.5px;margin-right:3px" aria-hidden="true"><path d="M8 1l1.8 4.6L14.5 7.5l-4.7 1.9L8 14l-1.8-4.6L1.5 7.5l4.7-1.9L8 1z"/></svg>自进化经验已激活 <span id="harness-exp-count">6</span> 条</button>
-        <button type="button" class="harness-pill-btn" id="open-dossier-quick" style="color:#17375e;border-color:#cbd5e1;" title="打开包含 3D/写实、色卡、安全合格证与华为商城 BOM 的全案空间交付报告">全案报告 →</button>
+        <button type="button" class="harness-pill-btn" id="open-harness-flywheel" title="全平台跨案例共享：系统从所有通过 0.01mm 安全体检的历史案例中自动提炼通用设计规律（不局限于单套房），点击查看进化对照"><svg width="12" height="12" viewBox="0 0 16 16" fill="currentColor" style="vertical-align:-1.5px;margin-right:3px" aria-hidden="true"><path d="M8 1l1.8 4.6L14.5 7.5l-4.7 1.9L8 14l-1.8-4.6L1.5 7.5l4.7-1.9L8 1z"/></svg>跨案经验库 <span id="harness-exp-count">6</span> 条</button>
+        <button type="button" class="harness-pill-btn" id="open-dossier-quick" style="color:#17375e;border-color:#cbd5e1;" title="打开包含 3D 视口、工程材质规范、安全体检合格证与华为商城 BOM 的全案空间交付报告">全案报告 →</button>
       </div>
       <div id="harness-distill-bar" class="harness-distill-bar" hidden>
-        <span id="harness-distill-msg">检测到空间手调优化</span>
-        <button type="button" class="harness-distill-btn" id="harness-distill-btn">沉淀为自进化经验</button>
+        <span id="harness-distill-msg">刚手动调优了空间：要提炼为全平台同类户型通用规律吗？</span>
+        <div style="display:flex;align-items:center;gap:4px;">
+          <button type="button" class="harness-distill-btn" id="harness-distill-btn">记住规律</button>
+          <button type="button" id="harness-distill-close" style="border:0;background:transparent;color:#64748b;cursor:pointer;font-size:14px;line-height:1;padding:0 2px;" title="本次不记录">×</button>
+        </div>
       </div>
-      <div id="harness-starter-chips" class="harness-starter-chips"></div>
     </div>
     <div id="agent-host" class="agent-host"></div>
   </aside>
@@ -352,7 +354,7 @@ root.innerHTML = `<header class="app-bar">
     <aside class="library"><div class="side-heading">家具与模型 <span id="catalog-count"></span></div><input id="catalog-search" placeholder="搜索 298 件家具（如 电竞桌 / 哑铃架 / 猫爬架）" aria-label="搜索家具"><div id="catalog-filters" class="catalog-filters"></div><button id="upload-model" class="wide subtle">＋ 导入 GLB 模型</button><button id="upload-photo" class="wide subtle" data-testid="upload-photo">＋ 上传物品照片转 3D</button><div id="catalog"></div></aside>
   </aside>
 </div>
-<input id="json-file" type="file" accept=".json,application/json" hidden><input id="glb-file" type="file" accept=".glb" hidden><input id="photo-file" type="file" accept="image/png,image/jpeg,image/webp" hidden><dialog id="dialog"><div id="dialog-body"></div><button id="close-dialog">关闭</button></dialog><dialog id="repair-confirm" class="repair-confirm"><div id="repair-confirm-body"></div></dialog><dialog id="guide-dialog" class="guide-dialog" aria-label="演境核心功能与演示指引"><div class="guide-shell"><div class="guide-head"><div><span class="eyebrow">ACTISCAPE · QUICKSTART GUIDE</span><h2>演境（ActiScape）4 步核心功能体验指引</h2></div><button id="close-guide" class="icon-button" type="button" aria-label="关闭指引">×</button></div><div class="guide-grid"><div class="guide-card"><span class="guide-step">01</span><h3>动态 N 房全屋生成 &amp; 3D 自由创作</h3><p>在左侧 AI 栏描述任意房间组合（空白或已有项目均可），或点击顶部「户型建墙 / 家具库」自由建墙；点选 3D 家具呼出三维操纵轴（平移 / 旋转环 / 高度），点选单面墙一键刷涂胡桃木格栅/微水泥/岩板，支持 AutoCAD <code>.dxf</code> 与 VR <code>.glb</code> 导出。</p></div><div class="guide-card"><span class="guide-step">02</span><h3>34 项模块化 Skill &amp; 家庭画像记忆</h3><p>在左侧顶部点选「家庭画像记忆胶囊」（如适老轮椅、7度防震、偏爱胡桃木），约束自动跨房间生效；局部修改由 <code>EditScope</code> 锁死其余家具零漂移；目录外长尾摆件自动触发 V100 Hunyuan3D-2 现烤入场。</p></div><div class="guide-card"><span class="guide-step">03</span><h3>Rapier3D WASM 真刚体物理推演</h3><p>点击顶部「物理与鸿蒙」→ 载入「第二幕·地震推演房」→ 启动「8秒 7/8度刚体地震推演」，直观见证未锚固高柜砸床堵门；随后点击「一键加装 L 型防震墙锚」复测，验证 <code>FixedJoint</code> 墙锚稳固不倒，并支持日常「重力落位」消除悬空穿模。</p></div><div class="guide-card"><span class="guide-step">04</span><h3>鸿蒙 60GHz 雷达 &amp; 华为云 A2A 实时采买</h3><p>载入「第一幕·适老隐患房」或「第三幕·鸿蒙康养套间」，直接在 3D 顶棚拖动白色雷达实时重算盲区热力图、开启「夜间起夜 2700K 柔光联动」，最后一键呼叫华为云 AgentArts A2A 采购子智能体生成带国标条文溯源的真实 SKU 报价单与 <code>.csv</code> BOM。</p></div></div><div class="guide-prompts"><div class="guide-prompts-head"><strong>一键填入高光演示指令</strong><button id="guide-open-twin" type="button" class="guide-action-btn">直达「物理与鸿蒙」数字孪生 →</button></div><div class="guide-prompt-list"><button type="button" class="guide-prompt-chip" data-guide-prompt="带家庭健身房、衣帽间、电竞房，然后一个卧室，一个客厅，一个餐厅，一厨一卫的房子"><span>动态 7 房定制</span>带家庭健身房、衣帽间、电竞房 + 一室两厅一厨一卫</button><button type="button" class="guide-prompt-chip" data-guide-prompt="帮我生成一套 115㎡ 现代极简三室两厅一厨两卫，全屋，自由发挥"><span>三室双卫全屋</span>115㎡ 现代极简三室两厅一厨两卫，自由发挥</button><button type="button" class="guide-prompt-chip" data-guide-prompt="生成一个 9.0×6.6 米的基础理化教学实验室，自由发挥"><span>教学实验空间</span>9.0×6.6m 基础理化教学实验室，自由发挥</button><button type="button" class="guide-prompt-chip" data-guide-prompt="把客厅茶几向右移 200mm，其余家具保持不动"><span>零漂移局部编辑</span>把客厅茶几向右移 200mm，其余家具保持不动</button></div></div></div></dialog>`;
+<input id="json-file" type="file" accept=".json,application/json" hidden><input id="glb-file" type="file" accept=".glb" hidden><input id="photo-file" type="file" accept="image/png,image/jpeg,image/webp" hidden><dialog id="dialog"><div id="dialog-body"></div><button id="close-dialog">关闭</button></dialog><dialog id="repair-confirm" class="repair-confirm"><div id="repair-confirm-body"></div></dialog><dialog id="guide-dialog" class="guide-dialog" aria-label="演境核心功能与演示指引"><div class="guide-shell"><div class="guide-head"><div><span class="eyebrow">ACTISCAPE · QUICKSTART GUIDE</span><h2>演境（ActiScape）4 步核心功能体验指引</h2></div><button id="close-guide" class="icon-button" type="button" aria-label="关闭指引">×</button></div><div class="guide-grid"><div class="guide-card"><span class="guide-step">01</span><h3>动态 N 房全屋生成 &amp; 3D 自由创作</h3><p>在左侧 AI 栏描述任意房间组合（空白或已有项目均可），或点击顶部「户型建墙 / 家具库」自由建墙；点选 3D 家具呼出三维操纵轴（平移 / 旋转环 / 高度），点选单面墙一键刷涂胡桃木格栅/微水泥/岩板，支持 AutoCAD <code>.dxf</code> 与 VR <code>.glb</code> 导出。</p></div><div class="guide-card"><span class="guide-step">02</span><h3>42 项模块化 Skill &amp; 家庭画像记忆</h3><p>在左侧顶部点选「家庭画像记忆胶囊」（如适老轮椅、7度防震、偏爱胡桃木），约束自动跨房间生效；局部修改由 <code>EditScope</code> 锁死其余家具零漂移；目录外长尾摆件自动触发 V100 Hunyuan3D-2 现烤入场。</p></div><div class="guide-card"><span class="guide-step">03</span><h3>Rapier3D WASM 真刚体物理推演</h3><p>点击顶部「物理与鸿蒙」→ 载入「第二幕·地震推演房」→ 启动「8秒 7/8度刚体地震推演」，直观见证未锚固高柜砸床堵门；随后点击「一键加装 L 型防震墙锚」复测，验证 <code>FixedJoint</code> 墙锚稳固不倒，并支持日常「重力落位」消除悬空穿模。</p></div><div class="guide-card"><span class="guide-step">04</span><h3>鸿蒙 60GHz 雷达 &amp; 华为云 A2A 实时采买</h3><p>载入「第一幕·适老隐患房」或「第三幕·鸿蒙康养套间」，直接在 3D 顶棚拖动白色雷达实时重算盲区热力图、开启「夜间起夜 2700K 柔光联动」，最后一键呼叫华为云 AgentArts A2A 采购子智能体生成带国标条文溯源的真实 SKU 报价单与 <code>.csv</code> BOM。</p></div></div><div class="guide-prompts"><div class="guide-prompts-head"><strong>一键填入高光演示指令</strong><button id="guide-open-twin" type="button" class="guide-action-btn">直达「物理与鸿蒙」数字孪生 →</button></div><div class="guide-prompt-list"><button type="button" class="guide-prompt-chip" data-guide-prompt="带家庭健身房、衣帽间、电竞房，然后一个卧室，一个客厅，一个餐厅，一厨一卫的房子"><span>动态 7 房定制</span>带家庭健身房、衣帽间、电竞房 + 一室两厅一厨一卫</button><button type="button" class="guide-prompt-chip" data-guide-prompt="帮我生成一套 115㎡ 现代极简三室两厅一厨两卫，全屋，自由发挥"><span>三室双卫全屋</span>115㎡ 现代极简三室两厅一厨两卫，自由发挥</button><button type="button" class="guide-prompt-chip" data-guide-prompt="生成一个 9.0×6.6 米的基础理化教学实验室，自由发挥"><span>教学实验空间</span>9.0×6.6m 基础理化教学实验室，自由发挥</button><button type="button" class="guide-prompt-chip" data-guide-prompt="把客厅茶几向右移 200mm，其余家具保持不动"><span>零漂移局部编辑</span>把客厅茶几向右移 200mm，其余家具保持不动</button></div></div></div></dialog>`;
 const $ = <T extends HTMLElement = HTMLElement>(selector: string) =>
   document.querySelector<T>(selector)!;
 document.body.dataset.mode = "ai";
@@ -1857,8 +1859,10 @@ async function mutate(
       await refresh().catch(fail);
   }
 }
+let _v16ManualEditSeq = 0;
 async function commands(items: Command[], summary: string, base?: EditBase) {
   await mutate("commands", items, summary, base);
+  _v16ManualEditSeq += 1;
 }
 function setView(mode: string, shouldFrame = true) {
   $("#viewport").dataset.mode = mode;
@@ -3785,7 +3789,7 @@ $("#export-moodboard").onclick = () => {
       message(`门禁守门提示：${e?.message || String(e)}`);
     } finally {
       distillBtn.disabled = false;
-      distillBtn.textContent = "沉淀为自进化经验";
+      distillBtn.textContent = "记住规律";
     }
   });
 
@@ -3795,26 +3799,35 @@ $("#export-moodboard").onclick = () => {
     }
   }) as EventListener);
 
-  // Poll lightweight project state changes (no RAF, 1.5s passive check) to update contextual starters & detect user 3D tweaks
+  let lastSeenManualSeq = _v16ManualEditSeq;
+  let lastWasMultiFloor = Boolean((project?.plan?.source as any)?.multiFloor);
+  document.getElementById("harness-distill-close")?.addEventListener("click", () => {
+    if (distillBar) distillBar.hidden = true;
+  });
+
+  // Only reveal the distillation bar after an actual user manual 3D/2D edit (never right after AI generation!)
   window.setInterval(() => {
     if (!project) return;
-    const rev = Number((project as any).revision ?? project.plan?.furniture?.length ?? 0);
+    const isNowMulti = Boolean((project.plan?.source as any)?.multiFloor);
+    if (isNowMulti && !lastWasMultiFloor) {
+      const v3d = document.querySelector<HTMLButtonElement>('[data-view="3d"]');
+      if (v3d && !v3d.classList.contains("active")) v3d.click();
+    }
+    lastWasMultiFloor = isNowMulti;
     if (project.id !== lastTrackedProjectId) {
       lastTrackedProjectId = project.id;
-      lastTrackedRev = rev;
+      lastSeenManualSeq = _v16ManualEditSeq;
       if (distillBar) distillBar.hidden = true;
-      renderContextualStarters();
-    } else if (rev !== lastTrackedRev && lastTrackedRev >= 0) {
-      lastTrackedRev = rev;
+    } else if (_v16ManualEditSeq > lastSeenManualSeq) {
+      lastSeenManualSeq = _v16ManualEditSeq;
       if (distillBar && distillMsg) {
-        distillMsg.textContent = "检测到空间调整，可固化为同类户型先验";
+        distillMsg.textContent = "刚手动调优了空间：要提炼为全平台同类户型通用规律吗？";
         distillBar.hidden = false;
       }
     }
   }, 1500);
 
   setTimeout(() => void refreshLedgerCount(), 2600);
-  setTimeout(renderContextualStarters, 900);
 })();
 
 const sceneGallery = initSceneGalleryPlugin({

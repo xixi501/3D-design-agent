@@ -1,3 +1,4 @@
+// v16FastDirectProjectBoot
 import "./style.css";
 import { api, post, toolToken, ApiError, type EditBase, workspaceId } from "./api.js";
 import {
@@ -42,6 +43,9 @@ import { svgIcon } from "./ui/icons.js";
 import { enableRailResizer } from "./ui/window-chrome.js";
 import { exportPlanToDxf } from "./export-dxf.js";
 import { heroVariantsFor, preloadHeroManifest, hasHeroAsset, heroPreviewUrlFor } from "./modeling/hero-assets.js";
+
+const _v16EarlyProjId = typeof window !== "undefined" ? new URLSearchParams(window.location.search).get("project") : null;
+const _v16TopPrefetch: Promise<any> | null = _v16EarlyProjId ? api(`/projects/${_v16EarlyProjId}`).catch(() => null) : null;
 
 // Close active EventSource streams cleanly before navigation
 if (typeof window !== "undefined" && window.EventSource) {
@@ -90,7 +94,7 @@ root.innerHTML = `<header class="app-bar">
     <button id="mobile-agent" class="mobile-only" title="打开 AI 设计搭档">AI</button>
     <button id="context-toggle" class="mobile-only" title="打开项目上下文">属性</button>
     <button id="save-project" class="primary">保存</button>
-    <button id="open-agentarts-hub" type="button" class="hub-bar-btn" title="华为云 AgentArts 多智能体编排、双 MCP 与盘古知识库中枢">AgentArts 中枢</button><details class="product-tour-menu" id="product-tour-menu"><summary id="product-tour-btn">产品特色 <svg width="11" height="11" viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="1.8" style="margin-left:3px;vertical-align:-1px" aria-hidden="true"><path d="M3 4.5l3 3 3-3"/></svg></summary><div class="product-tour-pop"><div class="pt-head">核心产品特色快速体验</div><button type="button" data-tour="duplex"><strong>01 立体多层与爆炸分层</strong><span>260㎡ 双层空中别墅 1F/2F 立体剖析</span></button><button type="button" data-tour="harmony"><strong>02 鸿蒙智家五模声光联动</strong><span>中控屏 S2、智慧屏、Sound X 影院模式</span></button><button type="button" data-tour="medical"><strong>03 医养康养与 60GHz 守护</strong><span>320㎡ 双层医养中心无障碍与安全体检</span></button><button type="button" data-tour="agentarts"><strong>04 AgentArts 智算与评测中枢</strong><span>5-Agent 拓扑、双 MCP、盘古 RAG、20 题评测</span></button><button type="button" data-tour="skills"><strong>05 42 项技能契约与写实大片</strong><span>场景智能推荐、契约透视与多机位出图</span></button></div></details><button id="open-guide" class="quiet guide-pill-btn" type="button" title="打开 3 步快速上手与功能说明" aria-label="使用指引">? 指引</button>
+    <button id="open-agentarts-hub" type="button" class="hub-bar-btn" title="华为云 AgentArts 多智能体编排、双 MCP 与盘古知识库中枢">AgentArts 中枢</button><details class="product-tour-menu" id="product-tour-menu"><summary id="product-tour-btn">产品特色 <svg width="11" height="11" viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="1.8" style="margin-left:3px;vertical-align:-1px" aria-hidden="true"><path d="M3 4.5l3 3 3-3"/></svg></summary><div class="product-tour-pop"><div class="pt-head"><span>核心产品特色快速体验</span><span style="font-weight:500;color:#64748b;">一键直达</span></div><button type="button" data-tour="duplex"><span class="pt-num">01</span><span class="pt-copy"><strong>立体多层与爆炸分层</strong><span>260㎡ 双层空中别墅 1F/2F 立体剖析</span></span><span class="pt-arr" aria-hidden="true">→</span></button><button type="button" data-tour="harmony"><span class="pt-num">02</span><span class="pt-copy"><strong>鸿蒙智家五模声光联动</strong><span>中控屏 S2、智慧屏 V5 Pro、Sound X 影院</span></span><span class="pt-arr" aria-hidden="true">→</span></button><button type="button" data-tour="medical"><span class="pt-num">03</span><span class="pt-copy"><strong>医养康养与 60GHz 守护</strong><span>320㎡ 双层医养中心无障碍与安全体检</span></span><span class="pt-arr" aria-hidden="true">→</span></button><button type="button" data-tour="agentarts"><span class="pt-num">04</span><span class="pt-copy"><strong>AgentArts 智算与评测中枢</strong><span>5-Agent 拓扑、双 MCP、盘古 RAG、20 题</span></span><span class="pt-arr" aria-hidden="true">→</span></button><button type="button" data-tour="skills"><span class="pt-num">05</span><span class="pt-copy"><strong>42 项技能契约与写实大片</strong><span>场景智能推荐、契约透视与多机位出图</span></span><span class="pt-arr" aria-hidden="true">→</span></button><button type="button" data-tour="harness"><span class="pt-num">06</span><span class="pt-copy"><strong>外层自进化飞轮与全案交付</strong><span>经验蒸馏 A/B 实测对比与全案交付报告</span></span><span class="pt-arr" aria-hidden="true">→</span></button></div></details><button id="open-guide" class="quiet guide-pill-btn" type="button" title="打开 3 步快速上手与功能说明" aria-label="使用指引">? 指引</button>
     <button id="toggle-right-rail" class="rail-toggle-btn active" type="button" title="展开或收起右侧检视与孪生栏">${svgIcon("panelRight", 15)}</button>
   </div>
 </header>
@@ -105,6 +109,17 @@ root.innerHTML = `<header class="app-bar">
       <span class="agent-orb">AI</span>
       <div class="agent-rail-title"><strong>AI 空间设计搭档</strong><span id="agent-live-status">在线 · 等你的第一个想法</span></div>
       <span class="live-dot" aria-hidden="true"></span>
+    </div>
+    <div id="harness-rail-strip" class="harness-rail-strip">
+      <div class="harness-rail-top">
+        <button type="button" class="harness-pill-btn" id="open-harness-flywheel" title="查看华为云外层 Harness 经验蒸馏账本与 A/B 进化实测"><svg width="12" height="12" viewBox="0 0 16 16" fill="currentColor" style="vertical-align:-1.5px;margin-right:3px" aria-hidden="true"><path d="M8 1l1.8 4.6L14.5 7.5l-4.7 1.9L8 14l-1.8-4.6L1.5 7.5l4.7-1.9L8 1z"/></svg>自进化经验已激活 <span id="harness-exp-count">6</span> 条</button>
+        <button type="button" class="harness-pill-btn" id="open-dossier-quick" style="color:#17375e;border-color:#cbd5e1;" title="打开包含 3D/写实、色卡、安全合格证与华为商城 BOM 的全案空间交付报告">全案报告 →</button>
+      </div>
+      <div id="harness-distill-bar" class="harness-distill-bar" hidden>
+        <span id="harness-distill-msg">检测到空间手调优化</span>
+        <button type="button" class="harness-distill-btn" id="harness-distill-btn">沉淀为自进化经验</button>
+      </div>
+      <div id="harness-starter-chips" class="harness-starter-chips"></div>
     </div>
     <div id="agent-host" class="agent-host"></div>
   </aside>
@@ -179,7 +194,7 @@ root.innerHTML = `<header class="app-bar">
       </div>
       <div id="walk-hud" hidden><div class="walk-crosshair"></div><div class="walk-tip">WASD 移动 · 拖动环顾 · E 交互 · Esc 退出</div><div id="walk-target" class="walk-target" hidden><kbd>E</kbd><span id="walk-target-text"></span></div><div id="walk-toast" class="walk-toast" hidden></div><div id="walk-map" class="walk-map"><div class="walk-map-head"><span>俯视导航</span><small>点击传送</small><button id="walk-map-toggle" class="walk-map-toggle" type="button" title="收起或展开小地图">收起</button></div><canvas id="walk-map-canvas" width="240" height="180"></canvas></div></div>
       <div id="stage-busy" class="stage-busy" hidden><div class="stage-busy-card"><span class="agent-orb mini">AI</span><div><strong>AI 正在构建空间</strong><span id="stage-busy-label">理解空间与需求…</span></div><i aria-hidden="true"></i></div></div>
-      <div id="empty-state" class="empty-state">
+      <div id="empty-state" class="empty-state ${new URLSearchParams(location.search).has('project') ? 'is-hidden' : ''}">
         <div class="landing-backdrop" aria-hidden="true"></div>
         <div class="landing-stage">
           <div class="landing-left">
@@ -255,7 +270,7 @@ root.innerHTML = `<header class="app-bar">
                 <img
                   id="landing-img-after"
                   class="landing-compare-img"
-                  src="/landing-showcase/hero-living-after.jpg"
+                  loading="lazy" src="/landing-showcase/hero-living-after.jpg"
                   alt="AI 照片级写实效果"
                   draggable="false"
                 />
@@ -263,7 +278,7 @@ root.innerHTML = `<header class="app-bar">
                   <img
                     id="landing-img-before"
                     class="landing-compare-img"
-                    src="/landing-showcase/hero-living-before.jpg"
+                    loading="lazy" src="/landing-showcase/hero-living-before.jpg"
                     alt="真 3D 工程视图"
                     draggable="false"
                   />
@@ -1259,7 +1274,7 @@ function confirmRepair(
     <p class="muted">直接读取结构化检查结果与精确物体 ID，使用确定性几何求解引擎在房间内秒级消除重叠与净空冲突，并通过同一套检查门禁验收。</p>
     <div class="repair-confirm-block"><b>本次定位到的目标家具</b><ul>${names.map((name) => `<li>${esc(name)}</li>`).join("")}</ul></div>
     <p class="muted">${total} 项可移动家具问题。不会移动墙体、门窗，也不会新增房间；所有改动作为单次事务保存，支持上方随时「撤销」。${structural ? `另有 ${structural} 项结构问题需要进入结构编辑。` : ""}</p>
-    <div class="actions"><button id="repair-confirm-cancel">取消</button><button id="repair-confirm-ai">交给 AI 深度重排</button><button id="repair-confirm-submit" class="primary">⚡ 立即一键修复</button></div>`;
+    <div class="actions"><button id="repair-confirm-cancel">取消</button><button id="repair-confirm-ai">交给 AI 深度重排</button><button id="repair-confirm-submit" class="primary">✦ 立即一键修复</button></div>`;
   dialog.showModal();
   return new Promise<"auto" | "ai" | false>((resolve) => {
     let settled = false;
@@ -2093,7 +2108,7 @@ async function openPhotoAssetHub() {
             <small class="muted">${esc(dims)}${kb ? ` · ${kb}` : ""}</small>
           </div>
           <div class="photo-asset-btns">
-            <button type="button" class="primary" data-hub-auto="${esc(a.id)}">⚡ 一键 AI 入场</button>
+            <button type="button" class="primary" data-hub-auto="${esc(a.id)}">✦ 一键 AI 入场</button>
             <button type="button" class="subtle" data-hub-config="${esc(a.id)}">校准 / 选台面</button>
           </div>
         </div>`;
@@ -2492,7 +2507,7 @@ async function openProjectGallery(welcome = false) {
               } else {
                 const loaded = await api<Project>(`/projects/${pid}`);
                 if (loaded.plan.rooms.length || loaded.plan.furniture.length) setView("3d", false);
-                await open(loaded);
+    await open(loaded);
                 $<HTMLDialogElement>("#dialog").close();
               }
             } catch (e) {
@@ -3492,7 +3507,6 @@ const multiFloor3d = new MultiFloor3DController(three.scene, {
   onInvalidate: () => three.invalidate(),
   onSwitchEditableLevel: (targetLevel: number) => {
     if (!project) return;
-multiFloor3d.setGroundVisibilityHandler((vis) => three.setGroundFloorVisible(vis));
     const mf = (project.plan.source as any)?.multiFloor;
     if (!mf || !Array.isArray(mf.levels)) return;
     const prevLevel = Number(mf.activeLevel || 1);
@@ -3539,6 +3553,10 @@ multiFloor3d.setGroundVisibilityHandler((vis) => three.setGroundFloorVisible(vis
   },
 });
 (window as any).__actiscapeMultiFloor = multiFloor3d;
+multiFloor3d.setGroundVisibilityHandler((vis, mode, elevM) => {
+  three.setGroundFloorVisible(vis);
+  (safetyTwinPlugin as any)?.setHarmonyFloorMode?.(mode, elevM);
+});
 
 safetyTwinPlugin = initSafetyTwinPlugin({
   three,
@@ -3614,6 +3632,8 @@ document.querySelectorAll<HTMLButtonElement>("#product-tour-menu [data-tour]").f
       });
     } else if (key === "agentarts") {
       void agentArtsCockpit.open("workflow");
+    } else if (key === "harness") {
+      void agentArtsCockpit.open("harness");
     } else if (key === "skills") {
       document.getElementById("open-skill-studio")?.click();
     }
@@ -3669,6 +3689,134 @@ const moodboardPlugin = initMoodboardPlugin({
 $("#export-moodboard").onclick = () => {
   moodboardPlugin.open();
 };
+
+// === V16 Minimalist Outer-Loop Harness & Contextual Starter Wiring ===
+(function initV16HarnessRailWiring() {
+  const expCountEl = document.getElementById("harness-exp-count");
+  const distillBar = document.getElementById("harness-distill-bar") as HTMLDivElement | null;
+  const distillMsg = document.getElementById("harness-distill-msg");
+  const distillBtn = document.getElementById("harness-distill-btn") as HTMLButtonElement | null;
+  const starterBox = document.getElementById("harness-starter-chips");
+
+  let lastTrackedProjectId = "";
+  let lastTrackedRev = -1;
+
+  async function refreshLedgerCount() {
+    try {
+      const d = await api<any>("/harness/ledger");
+      if (expCountEl && typeof d?.totalRules === "number") {
+        expCountEl.textContent = String(d.totalRules);
+      }
+    } catch {
+      // ignore offline
+    }
+  }
+
+  function renderContextualStarters() {
+    if (!starterBox) return;
+    const pName = (project as any)?.name || project?.plan?.name || "";
+    const isMulti = Boolean((project?.plan?.source as any)?.multiFloor);
+    let prompts: string[] = [
+      "帮我检查全屋轮椅回转与门扇净空并自动优化",
+      "把客厅主沙发换成胡桃木新中式风格，其余不动",
+    ];
+    if (/医养|康复/.test(pName)) {
+      prompts = [
+        "核查 1F 康复大厅 Ø1500mm 轮椅净空与雷达覆盖",
+        "把分诊台右侧椅子向南微调 200mm 留宽陪护通道",
+      ];
+    } else if (/实训|高校|具身/.test(pName)) {
+      prompts = [
+        "优化机器人演练区通道净宽至 1400mm 并锚固高柜",
+        "将研学工作站切换为 5000K 清透防眩光原木配色",
+      ];
+    } else if (/展厅|商业|办公/.test(pName)) {
+      prompts = [
+        "检查展厅全部展示高柜抗震锚固与门扇避让",
+        "优化协作会议室餐椅间距确保零碰撞告警",
+      ];
+    } else if (isMulti) {
+      prompts = [
+        "保持楼梯口 1350mm 净空，将全栋切换为现代轻奢材质",
+        "检查首层会客厅高柜防震墙锚与鸿蒙雷达盲区",
+      ];
+    }
+    starterBox.innerHTML = prompts
+      .map((txt) => `<button type="button" class="harness-starter-chip" data-starter-prompt="${txt.replace(/"/g, "&quot;")}">+ ${txt}</button>`)
+      .join("");
+    starterBox.querySelectorAll<HTMLButtonElement>("[data-starter-prompt]").forEach((b) => {
+      b.onclick = () => {
+        const ta = document.querySelector<HTMLTextAreaElement>("#agent-host textarea, .agent-rail textarea");
+        if (ta) {
+          ta.value = b.dataset.starterPrompt || "";
+          ta.dispatchEvent(new Event("input", { bubbles: true }));
+          ta.focus();
+        }
+      };
+    });
+  }
+
+  document.getElementById("open-harness-flywheel")?.addEventListener("click", () => {
+    void agentArtsCockpit.open("harness");
+  });
+  document.getElementById("open-dossier-quick")?.addEventListener("click", () => {
+    moodboardPlugin.open();
+  });
+
+  distillBtn?.addEventListener("click", async () => {
+    if (!project) return;
+    distillBtn.disabled = true;
+    distillBtn.textContent = "门禁验证蒸馏中…";
+    try {
+      const selItem = selection?.collection === "furniture" ? project.plan.furniture.find((f) => f.id === selection?.id) : undefined;
+      const res = await post<any>("/harness/distill-tweak", {
+        projectId: project.id,
+        projectName: (project as any).name || project.plan.name,
+        plan: project.plan,
+        sourceKind: "user_3d_tweak",
+        itemName: selItem?.name || "",
+      });
+      if (res?.summary?.totalRules && expCountEl) {
+        expCountEl.textContent = String(res.summary.totalRules);
+      }
+      if (distillBar) distillBar.hidden = true;
+      message(`✓ 外层 Harness 已沉淀新经验：「${res?.rule?.title || "空间安全落位先验"}」`);
+    } catch (e: any) {
+      message(`门禁守门提示：${e?.message || String(e)}`);
+    } finally {
+      distillBtn.disabled = false;
+      distillBtn.textContent = "沉淀为自进化经验";
+    }
+  });
+
+  window.addEventListener("actiscape:harness-updated", ((e: CustomEvent) => {
+    if (expCountEl && typeof e.detail?.totalRules === "number") {
+      expCountEl.textContent = String(e.detail.totalRules);
+    }
+  }) as EventListener);
+
+  // Poll lightweight project state changes (no RAF, 1.5s passive check) to update contextual starters & detect user 3D tweaks
+  window.setInterval(() => {
+    if (!project) return;
+    const rev = Number((project as any).revision ?? project.plan?.furniture?.length ?? 0);
+    if (project.id !== lastTrackedProjectId) {
+      lastTrackedProjectId = project.id;
+      lastTrackedRev = rev;
+      if (distillBar) distillBar.hidden = true;
+      renderContextualStarters();
+    } else if (rev !== lastTrackedRev && lastTrackedRev >= 0) {
+      lastTrackedRev = rev;
+      if (distillBar && distillMsg) {
+        distillMsg.textContent = "检测到空间调整，可固化为同类户型先验";
+        distillBar.hidden = false;
+      }
+    }
+  }, 1500);
+
+  setTimeout(() => void refreshLedgerCount(), 2600);
+  setTimeout(renderContextualStarters, 900);
+})();
+
 const sceneGallery = initSceneGalleryPlugin({
   getProject: () => project,
   ensureEditableProject,
@@ -3740,7 +3888,8 @@ try {
     saved("就绪");
   };
   if (requestedProject) {
-    const loaded = await api<Project>(`/projects/${requestedProject}`);
+    void preloadHeroManifest().catch(() => {});
+    const loaded = ((await _v16TopPrefetch) as Project | null) || (await api<Project>(`/projects/${requestedProject}`));
     if (
       !requestedView &&
       !params.has("debug") &&

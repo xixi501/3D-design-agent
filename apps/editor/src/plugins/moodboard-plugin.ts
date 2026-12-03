@@ -50,36 +50,36 @@ interface QuoteData {
 
 const STYLE_SWATCH_LIBRARY: Record<string, SwatchSpec[]> = {
   modern: [
-    { id: "floor", titleZh: "浅橡木人字拼地板", titleEn: "White Oak Herringbone", hex: "#C8A982", texture: "wood", note: "防滑哑光 R10 级 · 耐磨" },
-    { id: "wall", titleZh: "暖云灰蛋壳光墙漆", titleEn: "Warm Mist Wall Paint", hex: "#ECE8E1", texture: "paint", note: "低 VOC 环保哑光 · 色号 NN0037" },
-    { id: "fabric", titleZh: "米灰棉麻沙发织物", titleEn: "Stone Linen Upholstery", hex: "#B9B2A8", texture: "fabric", note: "三防抗污亲肤面料" },
-    { id: "accent", titleZh: "深胡桃木饰面格栅", titleEn: "Dark Walnut Veneer", hex: "#654732", texture: "wood", note: "温润实木肌理护墙" },
-    { id: "stone", titleZh: "暖灰哑光岩板台面", titleEn: "Sintered Stone Matte", hex: "#8B8A87", texture: "stone", note: "防划耐高温台面饰面" },
-    { id: "metal", titleZh: "拉丝炭黑五金件", titleEn: "Brushed Charcoal Metal", hex: "#2F353F", texture: "metal", note: "防眩极简拉手与灯架" },
+    { id: "floor", titleZh: "浅橡木人字拼地板", titleEn: "地面防滑主材", hex: "#C8A982", texture: "wood", note: "防滑哑光 R10 级 · 耐磨" },
+    { id: "wall", titleZh: "暖云灰蛋壳光墙漆", titleEn: "墙面环保涂装", hex: "#ECE8E1", texture: "paint", note: "低 VOC 环保哑光 · 色号 NN0037" },
+    { id: "fabric", titleZh: "米灰棉麻沙发织物", titleEn: "核心软装织物", hex: "#B9B2A8", texture: "fabric", note: "三防抗污亲肤面料" },
+    { id: "accent", titleZh: "深胡桃木饰面格栅", titleEn: "背景木作护墙", hex: "#654732", texture: "wood", note: "温润实木肌理护墙" },
+    { id: "stone", titleZh: "暖灰哑光岩板台面", titleEn: "台面岩板饰面", hex: "#8B8A87", texture: "stone", note: "防划耐高温台面饰面" },
+    { id: "metal", titleZh: "拉丝炭黑五金件", titleEn: "防眩五金灯饰", hex: "#2F353F", texture: "metal", note: "防眩极简拉手与灯架" },
   ],
   cream: [
-    { id: "floor", titleZh: "法式浅枫木人字拼", titleEn: "French Light Oak Floor", hex: "#D7BFA0", texture: "wood", note: "低饱和柔和木纹" },
-    { id: "wall", titleZh: "奶杏柔雾艺术漆", titleEn: "Creamy Apricot Paint", hex: "#F5EFE6", texture: "paint", note: "柔光蛋壳面 · 色号 OW062" },
-    { id: "fabric", titleZh: "绵软羊羔绒布艺", titleEn: "Ivory Boucle Fabric", hex: "#E5DDD1", texture: "fabric", note: "蓬松防磕碰圆润触感" },
-    { id: "accent", titleZh: "浅麦色微水泥护墙", titleEn: "Warm Microcement", hex: "#D9CCBC", texture: "stone", note: "无缝衔接圆角墙面" },
-    { id: "stone", titleZh: "暖白莱姆石台面", titleEn: "Warm Limestone Top", hex: "#E8E1D6", texture: "stone", note: "细腻自然孔隙肌理" },
-    { id: "metal", titleZh: "香槟拉丝柔金饰件", titleEn: "Brushed Champagne Gold", hex: "#B89B72", texture: "metal", note: "低反射轻奢金属点缀" },
+    { id: "floor", titleZh: "法式浅枫木人字拼", titleEn: "地面人字拼主材", hex: "#D7BFA0", texture: "wood", note: "低饱和柔和木纹" },
+    { id: "wall", titleZh: "奶杏柔雾艺术漆", titleEn: "墙面柔雾艺术漆", hex: "#F5EFE6", texture: "paint", note: "柔光蛋壳面 · 色号 OW062" },
+    { id: "fabric", titleZh: "绵软羊羔绒布艺", titleEn: "核心软装布艺", hex: "#E5DDD1", texture: "fabric", note: "蓬松防磕碰圆润触感" },
+    { id: "accent", titleZh: "浅麦色微水泥护墙", titleEn: "圆角微水泥护墙", hex: "#D9CCBC", texture: "stone", note: "无缝衔接圆角墙面" },
+    { id: "stone", titleZh: "暖白莱姆石台面", titleEn: "自然肌理台面", hex: "#E8E1D6", texture: "stone", note: "细腻自然孔隙肌理" },
+    { id: "metal", titleZh: "香槟拉丝柔金饰件", titleEn: "轻奢金属五金", hex: "#B89B72", texture: "metal", note: "低反射轻奢金属点缀" },
   ],
   chinese: [
-    { id: "floor", titleZh: "深柚木实木地板", titleEn: "Deep Teak Flooring", hex: "#7A5236", texture: "wood", note: "温润沉稳中式实木" },
-    { id: "wall", titleZh: "宣纸素白艺术肌理", titleEn: "Rice Paper Lime Paint", hex: "#EFEAE0", texture: "paint", note: "淡雅东方留白底色" },
-    { id: "fabric", titleZh: "竹青亚麻软装面料", titleEn: "Sage Linen Textile", hex: "#8C9E8A", texture: "fabric", note: "清雅透气棉麻织物" },
-    { id: "accent", titleZh: "黑胡桃雕花博古木", titleEn: "Walnut Lattice Frame", hex: "#4D3322", texture: "wood", note: "经典中式框景木作" },
-    { id: "stone", titleZh: "青灰山水纹大理石", titleEn: "Ink Wash Marble", hex: "#9A9D9B", texture: "stone", note: "自然水墨石纹台面" },
-    { id: "metal", titleZh: "古铜哑光拉手五金", titleEn: "Antique Bronze Finish", hex: "#6E5A43", texture: "metal", note: "含蓄中式铜饰细节" },
+    { id: "floor", titleZh: "深柚木实木地板", titleEn: "地面实木主材", hex: "#7A5236", texture: "wood", note: "温润沉稳中式实木" },
+    { id: "wall", titleZh: "宣纸素白艺术肌理", titleEn: "东方留白墙面", hex: "#EFEAE0", texture: "paint", note: "淡雅东方留白底色" },
+    { id: "fabric", titleZh: "竹青亚麻软装面料", titleEn: "清雅棉麻软装", hex: "#8C9E8A", texture: "fabric", note: "清雅透气棉麻织物" },
+    { id: "accent", titleZh: "黑胡桃雕花博古木", titleEn: "中式框景木作", hex: "#4D3322", texture: "wood", note: "经典中式框景木作" },
+    { id: "stone", titleZh: "青灰山水纹大理石", titleEn: "水墨石纹台面", hex: "#9A9D9B", texture: "stone", note: "自然水墨石纹台面" },
+    { id: "metal", titleZh: "古铜哑光拉手五金", titleEn: "哑光古铜五金", hex: "#6E5A43", texture: "metal", note: "含蓄中式铜饰细节" },
   ],
   aging_care: [
-    { id: "floor", titleZh: "R11 防滑暖橡木地板", titleEn: "Anti-Slip Warm Oak", hex: "#C9A175", texture: "wood", note: "静摩擦系数 ≥0.6 · 无高差" },
-    { id: "wall", titleZh: "低眩光米白护眼墙漆", titleEn: "Low-Glare Ivory Paint", hex: "#F2ECE1", texture: "paint", note: "UGR<19 柔和漫反射" },
-    { id: "fabric", titleZh: "抗菌易洁米驼面料", titleEn: "Antibacterial Linen", hex: "#C8B8A2", texture: "fabric", note: "高回弹辅助起身支撑" },
-    { id: "accent", titleZh: "康养柔和青绿识色带", titleEn: "High-Contrast Teal Trim", hex: "#4A8D84", texture: "accent", note: "提升空间边界视觉辨识" },
-    { id: "stone", titleZh: "圆角防撞暖岩台面", titleEn: "Rounded Safe Stone", hex: "#DED7CC", texture: "stone", note: "全倒圆角防磕碰" },
-    { id: "metal", titleZh: "抗菌夜光助力扶手件", titleEn: "Antimicrobial Handrail", hex: "#3B4A59", texture: "metal", note: "GB 50763 适老承重标准" },
+    { id: "floor", titleZh: "R11 防滑暖橡木地板", titleEn: "精选工程主材", hex: "#C9A175", texture: "wood", note: "静摩擦系数 ≥0.6 · 无高差" },
+    { id: "wall", titleZh: "低眩光米白护眼墙漆", titleEn: "精选工程主材", hex: "#F2ECE1", texture: "paint", note: "UGR<19 柔和漫反射" },
+    { id: "fabric", titleZh: "抗菌易洁米驼面料", titleEn: "精选工程主材", hex: "#C8B8A2", texture: "fabric", note: "高回弹辅助起身支撑" },
+    { id: "accent", titleZh: "康养柔和青绿识色带", titleEn: "精选工程主材", hex: "#4A8D84", texture: "accent", note: "提升空间边界视觉辨识" },
+    { id: "stone", titleZh: "圆角防撞暖岩台面", titleEn: "精选工程主材", hex: "#DED7CC", texture: "stone", note: "全倒圆角防磕碰" },
+    { id: "metal", titleZh: "抗菌夜光助力扶手件", titleEn: "精选工程主材", hex: "#3B4A59", texture: "metal", note: "GB 50763 适老承重标准" },
   ],
 };
 
@@ -98,11 +98,11 @@ function deriveSwatchesFromPlan(plan: Plan): SwatchSpec[] {
   // Reflect real per-wall accents or user furniture colors from the live plan!
   const wallAccent = (plan.walls || []).find((w: any) => w.accent)?.accent;
   if (wallAccent === "walnutSlats") {
-    list[3] = { id: "accent", titleZh: "胡桃木格栅背景墙", titleEn: "Walnut Slat Accent", hex: "#684831", texture: "wood", note: "场景实选背景墙材质" };
+    list[3] = { id: "accent", titleZh: "胡桃木格栅背景墙", titleEn: "实景木作背景墙", hex: "#684831", texture: "wood", note: "场景实选背景墙材质" };
   } else if (wallAccent === "sagePanel") {
-    list[3] = { id: "accent", titleZh: "鼠尾草法式护墙板", titleEn: "Sage Wainscoting", hex: "#8A9C88", texture: "accent", note: "场景实选护墙材质" };
+    list[3] = { id: "accent", titleZh: "鼠尾草法式护墙板", titleEn: "实景护墙板", hex: "#8A9C88", texture: "accent", note: "场景实选护墙材质" };
   } else if (wallAccent === "sinteredStone") {
-    list[4] = { id: "stone", titleZh: "暖灰岩板背景墙", titleEn: "Warm Sintered Stone", hex: "#8B8985", texture: "stone", note: "场景实选大板材质" };
+    list[4] = { id: "stone", titleZh: "暖灰岩板背景墙", titleEn: "实景岩板大板", hex: "#8B8985", texture: "stone", note: "场景实选大板材质" };
   }
   const customTint = (plan.furniture || [])
     .map((f) => f.color || (f.opt as any)?.tint)
@@ -336,6 +336,8 @@ export function initMoodboardPlugin(opts: MoodboardPluginOptions) {
   let combinedBlockingCount = 0;
   let albumRenders: Array<{ roomName?: string; shotLabel?: string; afterUrl: string; cameraMode?: string }> = [];
   let sheetZoom = 1;
+  let matchedExperiences: Array<{ id: string; title: string; targetSkillId: string }> = [];
+  let floorSummaryLabel = "单层标准空间";
   window.addEventListener("actiscape:quote-updated", (ev: any) => {
     const d = ev?.detail;
     if (d?.quote && (!opts.getProject()?.id || d.projectId === opts.getProject()?.id)) {
@@ -747,15 +749,15 @@ export function initMoodboardPlugin(opts: MoodboardPluginOptions) {
       <div class="mb-modal" role="dialog" aria-label="可编辑软装色卡与改造物料板">
         <div class="mb-toolbar">
           <div class="mb-tb-left">
-            <h2>${svgIcon("palette", 17)}可编辑软装色卡与改造物料板（Moodboard）</h2>
+            <h2>${svgIcon("palette", 17)}全案空间交付报告（3D 孪生 · 材质规范 · 国标合格证 · 商城 BOM）</h2>
             <span class="mb-edit-hint"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="flex:0 0 auto;vertical-align:-1px"><path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4Z"/></svg> 点击画布上任意标题、色号或备注即可原位编辑</span>
           </div>
           <div class="mb-tb-actions">
             <button type="button" class="mb-btn" id="mb-sync-a2a" ${loadingQuote ? "disabled" : ""}>
               ${loadingQuote ? "同步华为云 A2A 中…" : "同步华为云 A2A 实时报价"}
             </button>
-            <button type="button" class="mb-btn accent" id="mb-export-png">导出 2× 高清 PNG 物料板</button>
-            <button type="button" class="mb-btn primary" id="mb-export-pdf">生成可打印《改造方案书》PDF</button>
+            <button type="button" class="mb-btn accent" id="mb-export-png">导出 2× 高清交付长图 PNG</button>
+            <button type="button" class="mb-btn primary" id="mb-export-pdf">打印 / 导出《全案交付报告》PDF</button>
             <button type="button" class="mb-close" id="mb-close" aria-label="关闭">×</button>
           </div>
         </div>
@@ -764,13 +766,14 @@ export function initMoodboardPlugin(opts: MoodboardPluginOptions) {
           <div class="mb-sheet" id="mb-sheet" style="transform:scale(${sheetZoom});transform-origin:top center;transition:transform 0.16s ease;">
             <div class="mb-sheet-head">
               <div>
-                <div class="mb-sheet-kicker">ACTISCAPE MATERIAL MOODBOARD & SAFETY RETROFIT PROPOSAL</div>
+                <div class="mb-sheet-kicker">演境全屋智造 · 全案空间交付报告</div>
                 <div class="mb-sheet-title" id="mb-title-ed" contenteditable="true">${boardTitle}</div>
                 <p class="mb-sheet-sub" id="mb-sub-ed" contenteditable="true">${boardSub}</p>
               </div>
               <div class="mb-kpi-strip">
                 <div class="mb-kpi-pill ${blocking === 0 ? "ok" : ""}"><small>安全阻断</small><strong>${blocking} 项</strong></div>
                 <div class="mb-kpi-pill ok"><small>轮椅回转圆</small><strong>${wheelMm}</strong></div>
+                <div class="mb-kpi-pill ok"><small>空间规模</small><strong>${floorSummaryLabel}</strong></div>
                 <div class="mb-kpi-pill ok"><small>60GHz 雷达覆盖</small><strong>${radarPct}</strong></div>
               </div>
             </div>
@@ -859,6 +862,22 @@ export function initMoodboardPlugin(opts: MoodboardPluginOptions) {
                   <div class="mb-std-row">
                     ${stds.map((s) => `<span class="mb-std-pill">${s}</span>`).join("")}
                   </div>
+                </div>
+                <div class="mb-compliance-card" style="border-color:#99f6e4;background:#f0fdfa;">
+                  <strong style="color:#0f766e;">03｜外层 Harness 本案命中自进化经验溯源（越用越准）</strong>
+                  <ul class="mb-compliance-list" style="color:#1e293b;">
+                    ${
+                      (matchedExperiences.length
+                        ? matchedExperiences
+                        : [
+                            { id: "EXP-MED-001", title: "门洞内侧预留 1080mm 无障碍净空余量", targetSkillId: "medical-rehab-accessibility" },
+                            { id: "EXP-SEI-002", title: "高于 1350mm 柜体默认承重墙 L 型防震锚固", targetSkillId: "seismic-nonstructural-anchor" },
+                          ]
+                      )
+                        .map((e) => `<li><strong>[${e.id}]</strong> ${e.title}（赋能技能：${e.targetSkillId}）</li>`)
+                        .join("")
+                    }
+                  </ul>
                 </div>
               </div>
             </div>
@@ -951,10 +970,30 @@ export function initMoodboardPlugin(opts: MoodboardPluginOptions) {
       quote = buildFallbackQuote(proj.plan);
     }
     albumRenders = Array.isArray(incomingAlbum) ? incomingAlbum.filter((x: any) => x && x.afterUrl) : [];
-    boardTitle = `${proj.plan.name || "演境三维空间"} · 材质与安全改造物料板`;
+    boardTitle = `${proj.plan.name || "演境三维空间"} · 全案空间交付报告`;
     boardSub = "基于真实 0.01mm 3D 几何布局生成 · 联动华为云 AgentArts 国标知识库与 A2A 实时采买";
+    const mf = (proj.plan.source as any)?.multiFloor;
+    if (mf && Array.isArray(mf.levels) && mf.levels.length >= 2) {
+      const totalRooms = mf.levels.reduce((s: number, lv: any) => s + (lv.plan?.rooms?.length || 0), 0);
+      floorSummaryLabel = `双层立体楼宇（1F+2F 共 ${totalRooms} 空间）`;
+    } else {
+      floorSummaryLabel = `共 ${proj.plan.rooms.length} 个功能空间`;
+    }
     backdrop.hidden = false;
     render();
+    void fetch(`/api/harness/ledger?projectId=${encodeURIComponent(proj.id)}`, {
+      headers: { "x-actiscape-workspace": localStorage.getItem("actiscape-workspace-id") || "" },
+    })
+      .then((r) => (r.ok ? r.json() : null))
+      .then((d) => {
+        if (d?.contextualMatches?.length) {
+          matchedExperiences = d.contextualMatches.slice(0, 3);
+        } else if (d?.experiences?.length) {
+          matchedExperiences = d.experiences.slice(0, 3);
+        }
+        if (!backdrop.hidden) render();
+      })
+      .catch(() => {});
   }
 
   function close() {

@@ -268,9 +268,9 @@ export class MultiFloor3DController {
   private upperWrapper = new THREE.Group();
   private guideGroup = new THREE.Group();
   private stairGroup = new THREE.Group();
-  private onGroundVisibilityChange?: (visible: boolean) => void;
+  private onGroundVisibilityChange?: (visible: boolean, mode: MultiFloorViewMode, elevM: number) => void;
   private currentElevM = 3.0;
-  public setGroundVisibilityHandler(fn: (visible: boolean) => void) { this.onGroundVisibilityChange = fn; }
+  public setGroundVisibilityHandler(fn: (visible: boolean, mode: MultiFloorViewMode, elevM: number) => void) { this.onGroundVisibilityChange = fn; }
   private currentMode: MultiFloorViewMode = "all";
   private currentExplodeY = 0;
   private targetExplodeY = 0;
@@ -320,6 +320,10 @@ export class MultiFloor3DController {
     bar.addEventListener("click", (e) => {
       const btn = (e.target as HTMLElement).closest<HTMLButtonElement>("button[data-mf]");
       if (!btn) return;
+      const v3d = document.querySelector<HTMLButtonElement>('[data-view="3d"]');
+      if (v3d && !v3d.classList.contains("active")) {
+        v3d.click();
+      }
       const raw = btn.dataset.mf;
       if (raw === "all" || raw === "exploded") {
         this.setViewMode(raw);
@@ -360,7 +364,8 @@ export class MultiFloor3DController {
     disposeGroup(this.guideGroup);
     disposeGroup(this.stairGroup);
     this.upperWrapper.position.y = 0;
-    this.onGroundVisibilityChange?.(true);
+    this.onGroundVisibilityChange?.(true, "all", this.currentElevM);
+    (window as any).__actiscapeHarmonyDevices?.setFloorViewMode?.("all", this.currentElevM);
     this.currentExplodeY = 0;
     this.targetExplodeY = this.currentMode === "exploded" ? 2.4 : this.currentMode === 2 ? -this.currentElevM : 0;
     this.lastSpec = undefined;
@@ -563,7 +568,8 @@ export class MultiFloor3DController {
     const showGround = mode !== 2;
     this.upperWrapper.visible = showUpper;
     this.stairGroup.visible = showStair;
-    this.onGroundVisibilityChange?.(showGround);
+    this.onGroundVisibilityChange?.(showGround, mode, this.currentElevM);
+    (window as any).__actiscapeHarmonyDevices?.setFloorViewMode?.(mode, this.currentElevM);
     this.guideGroup.visible = mode === "exploded";
     this.targetExplodeY = mode === "exploded" ? 2.35 : mode === 2 ? -this.currentElevM : 0;
     this.animateExplode();

@@ -52,6 +52,7 @@ interface DetailedSkill {
   notApplicable: string[];
   capabilities: string[];
   judgements: Array<{ id: string; summary: string }>;
+  evolvedPatches?: Array<{ id: string; title: string; patchHash: string; hitCount: number }>;
   contentHash: string;
 }
 
@@ -331,6 +332,14 @@ export function initSkillStudioPlugin(opts: SkillStudioOptions) {
           前置输入：${escHtml((sk.appliesTo?.requiredInputs || ["当前三维空间快照"]).join("；"))}
         </div>
       </div>
+            ${
+        sk.evolvedPatches?.length
+          ? `<div class="ss-insp-block" style="background:#f0fdfa;border:1px solid #99f6e4;border-radius:10px;padding:9px 11px;">
+               <h5 style="color:#0f766e;margin-bottom:5px;">✓ 已融合外层 Harness 自进化补丁 (${sk.evolvedPatches.length})</h5>
+               <ul class="ss-j-list">${sk.evolvedPatches.map((p) => `<li><strong>${escHtml(p.id)}</strong>：${escHtml(p.title)}（命中 ${p.hitCount} 次）</li>`).join("")}</ul>
+             </div>`
+          : ""
+      }
       <div class="ss-insp-block">
         <h5>结构化验收判据 (${(sk.judgements || []).length} 项)</h5>
         <ul class="ss-j-list">
@@ -342,6 +351,7 @@ export function initSkillStudioPlugin(opts: SkillStudioOptions) {
           ? `<div class="ss-insp-block"><h5>拒止边界（不适用场景）</h5><ul class="ss-j-list">${sk.notApplicable.slice(0, 3).map((n) => `<li>${escHtml(n)}</li>`).join("")}</ul></div>`
           : ""
       }
+      
       <button type="button" class="ss-run-btn" id="ss-insp-apply" style="min-height:38px;">以此技能向 AI 设计搭档下发指令</button>
     `;
     insp.querySelector("#ss-insp-apply")?.addEventListener("click", () => {
@@ -495,6 +505,26 @@ export function initSkillStudioPlugin(opts: SkillStudioOptions) {
   }
 
   async function open(tab = "all") {
+      // v16ForcePickOnOpen
+      for (const delayMs of [120, 420]) {
+        setTimeout(() => {
+          const proj = (opts as any).getProject?.() || (window as any).__actiscape?.project;
+          const pName = (proj as any)?.name || proj?.plan?.name || "";
+          const isMulti = Boolean((proj?.plan?.source as any)?.multiFloor);
+          const target = isMulti
+            ? "duplex-vertical-circulation"
+            : /医养|康复|适老/.test(pName)
+              ? "medical-rehab-accessibility"
+              : /展厅|商业|办公/.test(pName)
+                ? "commercial-flagship-showroom"
+                : liveSkills.find((x: any) => x.evolvedPatches?.length)?.id;
+          const hitObj = target ? liveSkills.find((x: any) => x.id === target) : null;
+          if (hitObj && (selectedSkill as any)?.id !== hitObj.id) {
+            selectedSkill = hitObj;
+            renderInspector();
+          }
+        }, delayMs);
+      }
     backdrop.hidden = false;
     activeTab = tab;
     backdrop.querySelectorAll<HTMLButtonElement>(".ss-tab").forEach((b) => {

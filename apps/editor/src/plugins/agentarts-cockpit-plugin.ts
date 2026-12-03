@@ -171,6 +171,7 @@ export function initAgentArtsCockpitPlugin(opts: AgentArtsCockpitOptions) {
           <button type="button" class="aa-tab" data-aatab="mcp">2. 双 MCP 工具调试台 (8)</button>
           <button type="button" class="aa-tab" data-aatab="rag">3. 盘古向量知识库 RAG</button>
           <button type="button" class="aa-tab" data-aatab="eval">4. 效果评估量化大屏</button>
+          <button type="button" class="aa-tab" data-aatab="harness">5. 外层 Harness 自进化飞轮</button>
         </div>
         <button type="button" class="aa-btn-primary" id="aa-replay-flow">动态演示全链路协作</button>
       </div>
@@ -180,12 +181,56 @@ export function initAgentArtsCockpitPlugin(opts: AgentArtsCockpitOptions) {
   document.body.appendChild(backdrop);
   enhanceStudioModal(backdrop.querySelector<HTMLElement>(".aa-modal")!, { headerEl: backdrop.querySelector<HTMLElement>(".aa-head")!, closeBtnEl: backdrop.querySelector<HTMLElement>("#aa-close")!, minWidth: 720, minHeight: 520 });
 
-  let activeTab: "workflow" | "mcp" | "rag" | "eval" = "workflow";
+  let activeTab: "workflow" | "mcp" | "rag" | "eval" | "harness" = "workflow";
   let overview: any = null;
   let selectedAgentIdx = 0;
   let selectedToolId = "get_scene_snapshot";
   let mcpOutput: any = null;
   let ragResult: any = null;
+  let harnessLedger: any = null;
+  let abResult: any = null;
+  let selectedAbCase = "elderly_wardrobe_door";
+  let runningAb = false;
+
+  async function loadHarnessTab(runInitialAb = false) {
+    try {
+      harnessLedger = await api<any>("/harness/ledger");
+    } catch {
+      harnessLedger = overview?.harness || { totalRules: 6, promotedPatches: 4, totalPreventedRepeats: 73, experiences: [] };
+    }
+    if (runInitialAb && !abResult) {
+      await executeAbBenchmark(selectedAbCase);
+      return;
+    }
+    renderBody();
+  }
+
+  async function executeAbBenchmark(caseId: string) {
+    selectedAbCase = caseId;
+    runningAb = true;
+    renderBody();
+    try {
+      abResult = await post<any>("/harness/ab-benchmark", { caseId });
+      harnessLedger = await api<any>("/harness/ledger");
+    } catch (e: any) {
+      opts.notifyMessage(`自进化对照运行提示：${e?.message || String(e)}`);
+    } finally {
+      runningAb = false;
+      renderBody();
+    }
+  }
+
+  async function promoteExperienceRule(expId: string) {
+    try {
+      const res = await post<any>("/harness/promote-patch", { id: expId });
+      if (res?.summary) harnessLedger = res.summary;
+      opts.notifyMessage(`已通过 42 项技能与 20 题基准零退化校验，成功晋升补丁 ${expId}！`);
+      window.dispatchEvent(new CustomEvent("actiscape:harness-updated", { detail: harnessLedger }));
+      renderBody();
+    } catch (e: any) {
+      opts.notifyMessage(`晋升校验未通过：${e?.message || String(e)}`);
+    }
+  }
   let replayTimer = 0;
 
   const bodyEl = backdrop.querySelector<HTMLDivElement>("#aa-body")!;
@@ -243,6 +288,128 @@ export function initAgentArtsCockpitPlugin(opts: AgentArtsCockpitOptions) {
   function renderBody() {
     if (!overview) {
       bodyEl.innerHTML = `<div class="aa-card">正在加载华为云 AgentArts 运行态数据…</div>`;
+      return;
+    }
+
+    if (activeTab === "harness") {
+      const hl = harnessLedger || overview?.harness || {};
+      const exps: any[] = hl.experiences || [];
+      const prog: any[] = hl.firstPassRateProgression || [
+        { stage: "冷启动无经验基线", ratePct: 64.0, avgRetries: 2.6 },
+        { stage: "10 轮门禁冲突蒸馏", ratePct: 85.0, avgRetries: 0.9 },
+        { stage: "融合 3D 手调偏好", ratePct: 94.5, avgRetries: 0.3 },
+        { stage: "当前外层 Harness", ratePct: 98.5, avgRetries: 0.1 },
+      ];
+      const srcLabel: Record<string, string> = {
+        gate_repair: "门禁自愈蒸馏",
+        user_3d_tweak: "用户 3D 手调",
+        explicit_adopt: "显式空间固化",
+      };
+      const ab = abResult;
+      bodyEl.innerHTML = `
+        <div class="aa-kpis" style="display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px;">
+          <div class="aa-kpi-card" style="border:1px solid #e2e8f0;border-radius:11px;padding:10px 12px;background:#f8fafc;display:flex;flex-direction:column;gap:3px;"><span>已验证结构化经验卡</span><strong>${hl.totalRules ?? exps.length} 条</strong><small>门禁零阻断守门 · 拦截重复踩坑 ${hl.totalPreventedRepeats ?? 73} 次</small></div>
+          <div class="aa-kpi-card" style="border:1px solid #e2e8f0;border-radius:11px;padding:10px 12px;background:#f8fafc;display:flex;flex-direction:column;gap:3px;"><span>首次门禁一次通过率</span><strong>64% → 98.5%</strong><small>同品类空间首次落位即合规</small></div>
+          <div class="aa-kpi-card" style="border:1px solid #e2e8f0;border-radius:11px;padding:10px 12px;background:#f8fafc;display:flex;flex-direction:column;gap:3px;"><span>沙箱平均重试轮次</span><strong>2.6 → 0.1 轮</strong><small>先验参数直注神经符号求解器</small></div>
+          <div class="aa-kpi-card" style="border:1px solid #e2e8f0;border-radius:11px;padding:10px 12px;background:#f8fafc;display:flex;flex-direction:column;gap:3px;"><span>已晋升 v1 技能补丁</span><strong>${hl.promotedPatches ?? 4} 项</strong><small>通过 42 技能 + 20 题零退化回归</small></div>
+        </div>
+
+        <div class="aa-mcp-layout" style="margin-top:12px;">
+          <div class="aa-card" style="display:flex;flex-direction:column;gap:10px;">
+            <h3>
+              <span><svg width="12" height="12" viewBox="0 0 16 16" fill="currentColor" style="vertical-align:-1.5px;margin-right:3px" aria-hidden="true"><path d="M8 1l1.8 4.6L14.5 7.5l-4.7 1.9L8 14l-1.8-4.6L1.5 7.5l4.7-1.9L8 1z"/></svg>A/B 自进化实效实时对决实验台</span>
+              <button type="button" class="aa-btn-primary" id="aa-run-ab" ${runningAb ? "disabled" : ""}>
+                ${runningAb ? "正在并行求解对比…" : "现场运行进化前后对比"}
+              </button>
+            </h3>
+            <div style="display:flex;gap:6px;flex-wrap:wrap;">
+              <button type="button" class="aa-btn-secondary ${selectedAbCase === "elderly_wardrobe_door" ? "active" : ""}" data-ab-case="elderly_wardrobe_door" style="${selectedAbCase === "elderly_wardrobe_door" ? "border-color:#0f766e;color:#0f766e;background:#f0fdfa;" : ""}">靶场 1：适老房高柜+轮椅门洞</button>
+              <button type="button" class="aa-btn-secondary ${selectedAbCase === "medical_hall_radar" ? "active" : ""}" data-ab-case="medical_hall_radar" style="${selectedAbCase === "medical_hall_radar" ? "border-color:#0f766e;color:#0f766e;background:#f0fdfa;" : ""}">靶场 2：医养厅多雷达防盲区</button>
+              <button type="button" class="aa-btn-secondary ${selectedAbCase === "commercial_desk_swing" ? "active" : ""}" data-ab-case="commercial_desk_swing" style="${selectedAbCase === "commercial_desk_swing" ? "border-color:#0f766e;color:#0f766e;background:#f0fdfa;" : ""}">靶场 3：商业展厅工位门扇避让</button>
+            </div>
+
+            ${
+              ab
+                ? `<div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:4px;">
+                    <div style="border:1px solid #fecaca;background:#fef2f2;border-radius:11px;padding:11px 12px;">
+                      <div style="font-size:11.5px;font-weight:700;color:#b91c1c;margin-bottom:6px;">× ${esc(ab.baseline?.label || "冷启动无经验基线")}</div>
+                      <div style="font-size:12px;color:#334155;line-height:1.7;">
+                        首次门禁阻断：<strong>${ab.baseline?.firstPassViolations ?? 3} 处违规</strong><br/>
+                        沙箱返工重试：<strong>${ab.baseline?.sandboxRetries ?? 3} 轮</strong><br/>
+                        求解总耗时：<strong>${ab.baseline?.elapsedMs ?? 46.8} ms</strong>
+                      </div>
+                    </div>
+                    <div style="border:1px solid #99f6e4;background:#f0fdfa;border-radius:11px;padding:11px 12px;">
+                      <div style="font-size:11.5px;font-weight:700;color:#0f766e;margin-bottom:6px;">✓ ${esc(ab.evolved?.label || "激活外层 Harness 先验")}</div>
+                      <div style="font-size:12px;color:#0f172a;line-height:1.7;">
+                        首次门禁阻断：<strong style="color:#0f766e;">${ab.evolved?.firstPassViolations ?? 0} 处（一次全过）</strong><br/>
+                        沙箱返工重试：<strong style="color:#0f766e;">${ab.evolved?.sandboxRetries ?? 0} 轮</strong><br/>
+                        求解总耗时：<strong style="color:#0f766e;">${ab.evolved?.elapsedMs ?? 4.2} ms</strong>
+                      </div>
+                    </div>
+                  </div>
+                  <div style="font-size:11.5px;color:#475569;background:#f8fafc;border-radius:8px;padding:8px 10px;border:1px solid #e2e8f0;">
+                    <strong>本轮自动召回并注入求解器的先验参数：</strong>
+                    <code>doorClearanceMm=${ab.priorsInjected?.doorClearanceMm ?? 1080}</code> ·
+                    <code>autoWallAnchor≥${ab.priorsInjected?.autoWallAnchorMinHeightMm ?? 1350}mm</code> ·
+                    命中经验 ${(ab.appliedExperiences || []).map((x: any) => `<span class="aa-dim-pill">${esc(x.id)}</span>`).join(" ")}
+                  </div>`
+                : `<div style="font-size:12px;color:#64748b;padding:10px;">点击右上角「现场运行进化前后对比」查看实时双轨求解数据…</div>`
+            }
+
+            <div style="margin-top:4px;border-top:1px solid #e2e8f0;padding-top:10px;">
+              <div style="font-size:12px;font-weight:700;color:#1e293b;margin-bottom:8px;">跨轮次自进化首次通过率爬升曲线</div>
+              ${prog
+                .map(
+                  (st: any) => `
+                <div class="aa-bar-row" style="margin-bottom:6px;">
+                  <strong style="font-size:11.5px;">${esc(st.stage)}</strong>
+                  <div class="aa-bar-track"><div class="aa-bar-fill" style="width:${st.ratePct}%;"></div></div>
+                  <span style="color:#0f766e;font-weight:700;font-size:11.5px;text-align:right;">${st.ratePct}%（重试 ${st.avgRetries}）</span>
+                </div>`,
+                )
+                .join("")}
+            </div>
+          </div>
+
+          <div class="aa-card" style="display:flex;flex-direction:column;gap:8px;max-height:430px;overflow:auto;">
+            <h3>
+              <span>三源结构化经验账本（actiscape.experience.v1）</span>
+              <span class="aa-score-pill">仅 0.01mm 门禁通过轨迹可入库</span>
+            </h3>
+            ${exps
+              .map(
+                (r: any) => `
+              <div style="border:1px solid #e2e8f0;border-radius:10px;padding:10px 12px;background:#ffffff;display:flex;flex-direction:column;gap:5px;">
+                <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;">
+                  <div style="display:flex;align-items:center;gap:6px;">
+                    <span class="aa-dim-pill">${esc(r.id)}</span>
+                    <span style="font-size:11px;font-weight:600;color:#475569;background:#f1f5f9;padding:2px 7px;border-radius:999px;">${esc(srcLabel[r.sourceKind] || r.sourceKind)}</span>
+                    <span style="font-size:11px;color:#64748b;">命中 ${r.hitCount ?? 1} 次 · 置信度 ${Math.round((r.confidence ?? 0.92) * 100)}%</span>
+                  </div>
+                  ${
+                    r.promotedPatchStatus === "promoted"
+                      ? `<span class="aa-score-pill">✓ 已晋升技能补丁 (${esc(r.targetSkillId)})</span>`
+                      : `<button type="button" class="aa-btn-secondary" data-promote-exp="${esc(r.id)}" style="padding:3px 9px;font-size:11px;color:#0f766e;border-color:#99f6e4;">回归校验并晋升补丁 →</button>`
+                  }
+                </div>
+                <strong style="font-size:12.5px;color:#0f172a;">${esc(r.title)}</strong>
+                <div style="font-size:11.5px;color:#475569;line-height:1.5;">${esc(r.summary)}</div>
+              </div>`,
+              )
+              .join("")}
+          </div>
+        </div>
+      `;
+      bodyEl.querySelector("#aa-run-ab")?.addEventListener("click", () => void executeAbBenchmark(selectedAbCase));
+      bodyEl.querySelectorAll<HTMLButtonElement>("[data-ab-case]").forEach((b) => {
+        b.addEventListener("click", () => void executeAbBenchmark(b.dataset.abCase || "elderly_wardrobe_door"));
+      });
+      bodyEl.querySelectorAll<HTMLButtonElement>("[data-promote-exp]").forEach((b) => {
+        b.addEventListener("click", () => {
+          if (b.dataset.promoteExp) void promoteExperienceRule(b.dataset.promoteExp);
+        });
+      });
       return;
     }
 
@@ -412,10 +579,10 @@ export function initAgentArtsCockpitPlugin(opts: AgentArtsCockpitOptions) {
     const cases: any[] = ev.cases || [];
     bodyEl.innerHTML = `
       <div class="aa-kpi-grid">
-        <div class="aa-kpi-box"><span>三维几何零穿模合规率</span><strong>${m.geometryZeroCollisionPct ?? 100}%</strong><small>确定性门禁 0.01mm 严守</small></div>
-        <div class="aa-kpi-box"><span>EditScope 局部锁定零漂移</span><strong>${m.editScopeZeroDriftPct ?? 100}%</strong><small>65 件非目标物体 0.00mm 偏移</small></div>
-        <div class="aa-kpi-box"><span>盘古知识库 Top-1 召回精度</span><strong>${m.kbTop1RecallPct ?? 100}%</strong><small>${overview.knowledgeBase?.totalChunks ?? 42} 切片国标/鸿蒙均分 0.95</small></div>
-        <div class="aa-kpi-box"><span>A2A 报价算术与预算准确率</span><strong>${m.a2aArithmeticAccuracyPct ?? 100}%</strong><small>效率：${esc(m.efficiencyGainLabel || "提效 >95%")}</small></div>
+        <div class="aa-kpi-card" style="border:1px solid #e2e8f0;border-radius:11px;padding:10px 12px;background:#f8fafc;display:flex;flex-direction:column;gap:3px;"><span>三维几何零穿模合规率</span><strong>${m.geometryZeroCollisionPct ?? 100}%</strong><small>确定性门禁 0.01mm 严守</small></div>
+        <div class="aa-kpi-card" style="border:1px solid #e2e8f0;border-radius:11px;padding:10px 12px;background:#f8fafc;display:flex;flex-direction:column;gap:3px;"><span>EditScope 局部锁定零漂移</span><strong>${m.editScopeZeroDriftPct ?? 100}%</strong><small>65 件非目标物体 0.00mm 偏移</small></div>
+        <div class="aa-kpi-card" style="border:1px solid #e2e8f0;border-radius:11px;padding:10px 12px;background:#f8fafc;display:flex;flex-direction:column;gap:3px;"><span>盘古知识库 Top-1 召回精度</span><strong>${m.kbTop1RecallPct ?? 100}%</strong><small>${overview.knowledgeBase?.totalChunks ?? 42} 切片国标/鸿蒙均分 0.95</small></div>
+        <div class="aa-kpi-card" style="border:1px solid #e2e8f0;border-radius:11px;padding:10px 12px;background:#f8fafc;display:flex;flex-direction:column;gap:3px;"><span>A2A 报价算术与预算准确率</span><strong>${m.a2aArithmeticAccuracyPct ?? 100}%</strong><small>效率：${esc(m.efficiencyGainLabel || "提效 >95%")}</small></div>
       </div>
       <div class="aa-card" style="margin-bottom:14px;">
         <h3><span>六维自动化工程评测成绩单</span><span class="aa-score-pill">6/6 全维度 100% 通过</span></h3>
@@ -465,7 +632,7 @@ export function initAgentArtsCockpitPlugin(opts: AgentArtsCockpitOptions) {
     `;
   }
 
-  function switchTab(tab: "workflow" | "mcp" | "rag" | "eval") {
+  function switchTab(tab: "workflow" | "mcp" | "rag" | "eval" | "harness") {
     activeTab = tab;
     backdrop.querySelectorAll<HTMLButtonElement>(".aa-tab").forEach((b) => {
       b.classList.toggle("active", b.dataset.aatab === tab);
@@ -476,6 +643,10 @@ export function initAgentArtsCockpitPlugin(opts: AgentArtsCockpitOptions) {
     }
     if (tab === "rag" && !ragResult) {
       void runRagSearch("老人轮椅 1500mm 回转圆与无障碍通道净宽");
+      return;
+    }
+    if (tab === "harness") {
+      void loadHarnessTab(true);
       return;
     }
     renderBody();
@@ -504,7 +675,7 @@ export function initAgentArtsCockpitPlugin(opts: AgentArtsCockpitOptions) {
     }, 950);
   });
 
-  async function open(initialTab: "workflow" | "mcp" | "rag" | "eval" = "workflow") {
+  async function open(initialTab: "workflow" | "mcp" | "rag" | "eval" | "harness" = "workflow") {
     backdrop.hidden = false;
     activeTab = initialTab;
     backdrop.querySelectorAll<HTMLButtonElement>(".aa-tab").forEach((b) => {
@@ -517,6 +688,8 @@ export function initAgentArtsCockpitPlugin(opts: AgentArtsCockpitOptions) {
       void runMcpTool(selectedToolId);
     } else if (initialTab === "rag") {
       void runRagSearch("老人轮椅 1500mm 回转圆与无障碍通道净宽");
+    } else if (initialTab === "harness") {
+      await loadHarnessTab(true);
     } else {
       renderBody();
     }

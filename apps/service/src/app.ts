@@ -34,6 +34,7 @@ import { agentProxy } from "./agent-proxy.js";
 import { agentArtsProxy } from "./agentarts-proxy.js";
 import { safetyRoutes } from "./safety-routes.js";
 import { agentartsHubRoutes } from "./agentarts-hub-routes.js";
+import { harnessRoutes } from "./harness-routes.js";
 import { aiRenderRoutes } from "./ai-render-routes.js";
 import { registerAssetDemo } from "./asset-demo.js";
 
@@ -284,6 +285,7 @@ export async function createApp(options: {
   agentArtsProxy(app);
   safetyRoutes(app, store, notify);
   agentartsHubRoutes(app, store, assetProvider);
+  void harnessRoutes(app, { store, agentBaseUrl: process.env.ACTISCAPE_AGENT_URL || "http://127.0.0.1:3132" });
   aiRenderRoutes(app, store, options.dataDir, (options as any).customAiRenderer);
   app.get(
     "/api/catalog",

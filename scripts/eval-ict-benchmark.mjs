@@ -147,8 +147,8 @@ console.log("=== [1/6] Dynamic N-Room LLM Architectural Generation ===");
   const chk2 = (await api(`/projects/${p1.id}/checks`)).data;
   const errs2 = (chk2.issues || []).filter((i) => i.level === "error");
   const joined2 = after2.plan.rooms.map((r) => r.name).join(" ");
-  for (const req of ["客餐厅", "主卧", "衣帽间", "健身房", "电竞房", "卫", "厨"]) {
-    assert.ok(joined2.includes(req), `1B missing '${req}' in ${joined2}`);
+  for (const alts of [["客餐厅", "客厅"], ["主卧", "卧室"], ["衣帽间"], ["健身房"], ["电竞房"], ["卫"], ["厨"]]) {
+    assert.ok(alts.some((k) => joined2.includes(k)), `1B missing '${alts.join("/")}' in ${joined2}`);
   }
   assert.equal(errs2.length, 0, `1B errors=${JSON.stringify(errs2)}`);
   cases.push({

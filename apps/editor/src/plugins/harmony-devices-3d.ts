@@ -143,6 +143,9 @@ function makeScreenTexture(title: string, subtitle: string, accent: string, w = 
 }
 
 export class HarmonyDevices3DController {
+  private currentFloorMode: "all" | "exploded" | "1" | "2" | 1 | 2 = "all";
+  private syncDeferTimer: number | null = null;
+  private currentFloorElevM = 3.0;
   public readonly group = new THREE.Group();
   private plcLinesGroup = new THREE.Group();
   private soundWaveRings: Array<{ mesh: THREE.Mesh; baseR: number; phase: number }> = [];
@@ -155,6 +158,7 @@ export class HarmonyDevices3DController {
   private activeDevices: HarmonyDevice3DSpec[] = [];
 
   constructor(three: ThreeView) {
+    (window as any).__actiscapeHarmonyDevices = this;
     this.three = three;
     this.group.name = "actiscape-harmony-devices";
     this.plcLinesGroup.name = "actiscape-harmony-plc-mesh";
@@ -204,6 +208,16 @@ export class HarmonyDevices3DController {
   }
 
   public syncFromPlan(plan: Plan) {
+    if (this.syncDeferTimer !== null) {
+      window.clearTimeout(this.syncDeferTimer);
+    }
+    this.syncDeferTimer = window.setTimeout(() => {
+      this.syncDeferTimer = null;
+      this._syncFromPlanNow(plan);
+    }, 220);
+  }
+
+  private _syncFromPlanNow(plan: Plan) {
     this.clear();
     const rawDevices = ((plan.source as any)?.harmonyDevices || []) as HarmonyDevice3DSpec[];
     const mf = (plan.source as any)?.multiFloor;
@@ -246,6 +260,7 @@ export class HarmonyDevices3DController {
         g.add(frame, face);
         g.position.set(px, py, pz);
         g.rotation.y = rotY;
+        g.userData = { devFloor: dev.floor || 1, baseY: py };
         this.group.add(g);
         nodePositions.push(pos);
       } else if (dev.kind === "plc_host") {
@@ -262,6 +277,7 @@ export class HarmonyDevices3DController {
         g.add(body, led);
         g.position.set(px, py, pz);
         g.rotation.y = rotY;
+        g.userData = { devFloor: dev.floor || 1, baseY: py };
         this.group.add(g);
         hostPos = pos;
       } else if (dev.kind === "smart_screen_v5") {
@@ -283,6 +299,7 @@ export class HarmonyDevices3DController {
         g.add(chassis, display);
         g.position.set(px, py, pz);
         g.rotation.y = rotY;
+        g.userData = { devFloor: dev.floor || 1, baseY: py };
         this.group.add(g);
         nodePositions.push(pos);
       } else if (dev.kind === "sound_x") {
@@ -300,6 +317,7 @@ export class HarmonyDevices3DController {
         glowRing.position.y = 0.24;
         g.add(cyl, glowRing);
         g.position.set(px, py, pz);
+        g.userData = { devFloor: dev.floor || 1, baseY: py };
         this.group.add(g);
 
         // Concentric spatial audio waves
@@ -314,7 +332,9 @@ export class HarmonyDevices3DController {
           });
           const ring = new THREE.Mesh(ringGeo, ringMat);
           ring.rotation.x = -Math.PI / 2;
-          ring.position.set(px, 0.035 + i * 0.01, pz);
+          const ry = 0.035 + i * 0.01;
+          ring.position.set(px, ry, pz);
+          ring.userData = { devFloor: dev.floor || 1, baseY: ry, isSoundRing: true };
           ring.visible = modeCfg.soundWaves;
           this.group.add(ring);
           this.soundWaveRings.push({ mesh: ring, baseR: 1 + i * 0.25, phase: i * 2.1 });
@@ -326,6 +346,7 @@ export class HarmonyDevices3DController {
           new THREE.MeshStandardMaterial({ color: "#f8fafc", roughness: 0.3, metalness: 0.25 }),
         );
         puck.position.set(px, py, pz);
+        puck.userData = { devFloor: dev.floor || 1, baseY: py };
         this.group.add(puck);
         nodePositions.push(pos);
       }
@@ -378,6 +399,34 @@ export class HarmonyDevices3DController {
       });
     }
     return out;
+  }
+
+
+  public setFloorViewMode(mode: "all" | "exploded" | "1" | "2" | 1 | 2, elevM = 3.0) {
+    this.currentFloorMode = mode;
+    this.currentFloorElevM = elevM;
+    const m = String(mode);
+    const cfg = HARMONY_SCENE_MODES[this.currentMode];
+    for (const child of this.group.children) {
+      if (child === this.plcLinesGroup) continue;
+      const fl = Number(child.userData?.devFloor || 1);
+      const baseY = typeof child.userData?.baseY === "number" ? child.userData.baseY : child.position.y;
+      if (m === "1") {
+        child.visible = fl === 1 && (!child.userData?.isSoundRing || cfg.soundWaves);
+        child.position.y = baseY;
+      } else if (m === "2") {
+        child.visible = fl === 2 && (!child.userData?.isSoundRing || cfg.soundWaves);
+        child.position.y = baseY - elevM;
+      } else if (m === "exploded") {
+        child.visible = !child.userData?.isSoundRing || cfg.soundWaves;
+        child.position.y = fl === 2 ? baseY + 2.35 : baseY;
+      } else {
+        child.visible = !child.userData?.isSoundRing || cfg.soundWaves;
+        child.position.y = baseY;
+      }
+    }
+    this.plcLinesGroup.visible = this.plcVisible && (m === "all" || m === "1");
+    this.three.invalidate();
   }
 
   public setSceneMode(mode: HarmonySceneMode) {

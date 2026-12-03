@@ -50,7 +50,7 @@ def _room_bbox(plan: dict) -> tuple[float, float, float, float]:
     return 100.0, 100.0, 5000.0, 4000.0
 
 
-def _door_zones(plan: dict) -> list[tuple[float, float, float, float]]:
+def _door_zones(plan: dict, min_radius_mm: float = 900.0) -> list[tuple[float, float, float, float]]:
     nodes = {n["id"]: n for n in (plan.get("nodes") or [])}
     walls = {w["id"]: w for w in (plan.get("walls") or [])}
     zones = []
@@ -75,17 +75,22 @@ def _door_zones(plan: dict) -> list[tuple[float, float, float, float]]:
         t = offset if offset <= 1.0 else offset / length
         px = float(na["x"]) + dx * t
         py = float(na["y"]) + dy * t
-        radius = max(900.0, float(op.get("width") or op.get("w") or 900.0))
+        radius = max(float(min_radius_mm), float(op.get("width") or op.get("w") or 900.0))
         zones.append((px - radius, py - radius, px + radius, py + radius))
     return zones
 
 
-def solve_safe_placements_local(plan: dict, target_ids: list[str] | None = None) -> dict[str, Any]:
+def solve_safe_placements_local(plan: dict, target_ids: list[str] | None = None, experience_priors: dict[str, Any] | None = None) -> dict[str, Any]:
     """Deterministic vectorized grid search finding collision-free, seismic-safe, radar-clear coordinates."""
     t0 = time.monotonic()
     rx0, ry0, rx1, ry1 = _room_bbox(plan)
     furniture = [dict(f) for f in (plan.get("furniture") or [])]
-    doors = _door_zones(plan)
+    priors = experience_priors or {}
+    door_r = float(priors.get("doorClearanceMm", 900.0))
+    col_margin = float(priors.get("collisionMarginMm", 60.0))
+    center_w = float(priors.get("centerOpenWeight", 0.25))
+    anchor_h = float(priors.get("autoWallAnchorMinHeightMm", 1400.0))
+    doors = _door_zones(plan, min_radius_mm=door_r)
     beds = [
         _aabb(f)
         for f in furniture
@@ -106,7 +111,7 @@ def solve_safe_placements_local(plan: dict, target_ids: list[str] | None = None)
             continue
         if target_ids and f["id"] not in target_ids:
             continue
-        is_tall = float(f.get("h", 0)) >= 1400 and (
+        is_tall = float(f.get("h", 0)) >= anchor_h and (
             float(f.get("h", 0)) / max(1.0, min(float(f["w"]), float(f["d"]))) >= 2.2
         )
         box = _aabb(f)
@@ -126,7 +131,7 @@ def solve_safe_placements_local(plan: dict, target_ids: list[str] | None = None)
 
     for item in candidates_to_move:
         w, d, h = float(item["w"]), float(item["d"]), float(item.get("h", 800))
-        is_tall = h >= 1400 and (h / max(1.0, min(w, d)) >= 2.2)
+        is_tall = h >= anchor_h and (h / max(1.0, min(w, d)) >= 2.0)
         best_score = -1e12
         best_pose = (float(item["x"]), float(item["y"]), float(item.get("rot", 0)))
 
@@ -147,7 +152,7 @@ def solve_safe_placements_local(plan: dict, target_ids: list[str] | None = None)
 
         for cx, cy, rot in poses:
             box = _aabb(item, cx, cy, rot)
-            if any(_boxes_overlap(box, other, margin=60.0) for other in placed_boxes.values()):
+            if any(_boxes_overlap(box, other, margin=col_margin) for other in placed_boxes.values()):
                 continue
             if any(_boxes_overlap(box, dz, margin=50.0) for dz in doors):
                 continue
@@ -156,7 +161,7 @@ def solve_safe_placements_local(plan: dict, target_ids: list[str] | None = None)
             # Keep room center open for 1500mm wheelchair turning circle
             room_cx, room_cy = (rx0 + rx1) / 2.0, (ry0 + ry1) / 2.0
             dist_center = math.hypot(cx - room_cx, cy - room_cy)
-            score += dist_center * 0.25
+            score += dist_center * center_w
 
             # Penalize seismic topple overlap with beds & exits
             if is_tall:
@@ -219,7 +224,7 @@ def _invoke_cloud_code_interpreter(endpoint: str, token: str, plan: dict, target
 
 
 async def solve_safe_placements(
-    plan: dict, target_ids: list[str] | None = None
+    plan: dict, target_ids: list[str] | None = None, experience_priors: dict[str, Any] | None = None
 ) -> dict[str, Any]:
     """Run neuro-symbolic placement optimization via AgentArts Code Interpreter (with local fallback)."""
     with trace_stage("sandbox.solve_safe_placements", {"target_count": len(target_ids or [])}) as span:
@@ -236,7 +241,7 @@ async def solve_safe_placements(
                     return {**cloud, "solver": "agentarts-code-interpreter"}
             except Exception:
                 pass
-        result = await asyncio.to_thread(solve_safe_placements_local, plan, target_ids)
+        result = await asyncio.to_thread(solve_safe_placements_local, plan, target_ids, experience_priors)
         if span is not None:
             span.set_attribute("actiscape.sandbox.provider", result["solver"])
             span.set_attribute("actiscape.sandbox.elapsed_ms", result["elapsedMs"])

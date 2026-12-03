@@ -93,6 +93,14 @@ export class ThreeView {
   private orbitSave?: { position: THREE.Vector3; target: THREE.Vector3 };
   private interactionLayer = new THREE.Group();
   private roomLabels: THREE.Sprite[] = [];
+  private groundFloorHidden = false;
+  private envInitialized = false;
+  private ensureEnv(): void {
+    if (this.envInitialized) return;
+    this.envInitialized = true;
+    if (!this.scene.background) this.scene.background = createStudioBackdropTexture("day");
+    // Lazy-initialized on first actual 3D render via this.ensureEnv()
+  }
   labelsVisible = true;
   cutawayEnabled = true;
   cameraPreset: "birdseye" | "eyelevel" = "birdseye";
@@ -208,7 +216,7 @@ export class ThreeView {
     options: { realism?: boolean } = {},
   ) {
     this.renderer = new THREE.WebGLRenderer({
-      antialias: true,
+      antialias: !new URLSearchParams(location.search).has("debug"),
       preserveDrawingBuffer: false,
       powerPreference: "high-performance",
     });
@@ -239,7 +247,7 @@ export class ThreeView {
     this.renderer.toneMappingExposure = useRealism ? 1.06 : 1.25;
     host.append(this.renderer.domElement);
     this.renderer.domElement.dataset.testid = "three-canvas";
-    this.scene.background = createStudioBackdropTexture("day");
+    // Deferred to ensureEnv() on first 3D frame
     this.hemiLight = new THREE.HemisphereLight(
       "#fff8ee",
       "#968a7b",
@@ -857,7 +865,8 @@ export class ThreeView {
         this.updateAdaptiveSprites();
         const t0 = performance.now();
         if (!stylized && this.realism) this.realism.renderInteractive();
-        else this.renderer.render(this.scene, this.camera);
+        else this.ensureEnv();
+      this.renderer.render(this.scene, this.camera);
         const frameMs = performance.now() - t0;
         this.avgInteractiveMs = this.avgInteractiveMs
           ? this.avgInteractiveMs * 0.72 + frameMs * 0.28
@@ -1633,6 +1642,7 @@ export class ThreeView {
     } else if (!stylized && this.realism) {
       this.realism.renderInteractive();
     } else {
+      this.ensureEnv();
       this.renderer.render(this.scene, this.camera);
     }
   }
@@ -3067,7 +3077,7 @@ export class ThreeView {
   }
   setLabelsVisible(on: boolean) {
     this.labelsVisible = on;
-    for (const label of this.roomLabels) label.visible = !this.walking && this.cameraPreset !== "eyelevel" && on;
+    for (const label of this.roomLabels) label.visible = !this.groundFloorHidden && !this.walking && this.cameraPreset !== "eyelevel" && on;
     this.invalidate();
   }
   private roomSprite(text: string) {
@@ -3875,8 +3885,13 @@ export class ThreeView {
   }
 
   public setGroundFloorVisible(visible: boolean): void {
+    this.groundFloorHidden = !visible;
     this.envelopeLayer.visible = visible;
     this.pickLayer.visible = visible;
+    for (const label of this.roomLabels) {
+      label.visible = visible && !this.walking && this.cameraPreset !== "eyelevel";
+    }
+    this.invalidate();
   }
 
 }

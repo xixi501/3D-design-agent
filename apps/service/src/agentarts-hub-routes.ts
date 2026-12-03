@@ -6,6 +6,7 @@ import { auditSafety, checkScene } from "../../../packages/scene-core/src/index.
 import { buildMcpOpenApiSpec } from "./mcp-openapi.js";
 import type { AssetProvider } from "./asset-provider.js";
 import type { ProjectStore } from "./store.js";
+import { buildHarnessSummary, readExperienceLedger } from "./harness-routes.js";
 
 const REPO_ROOT = path.resolve(import.meta.dirname, "../../..");
 const KB_CORPUS_DIR = path.join(REPO_ROOT, "deliverables/member3/task1-kb-corpus");
@@ -201,6 +202,7 @@ function loadSkillsDetail() {
         capabilities: m.capabilities || [],
         judgements: (m.judgements || []).map((jid: string) => jMap.get(jid) || { id: jid, summary: jid }),
         contentHash: hash,
+        evolvedPatches: readExperienceLedger().filter((r) => r.targetSkillId === (m.id || ent.name) && r.promotedPatchStatus === "promoted").map((r) => ({ id: r.id, title: r.title, patchHash: r.patchHash, hitCount: r.hitCount })),
       });
     } catch {
       // skip malformed folder
@@ -418,6 +420,7 @@ export function agentartsHubRoutes(
           remedy: c.remedy,
         })),
       },
+      harness: buildHarnessSummary(),
       skillsSummary: {
         total: skillsDetail.total,
         active: skillsDetail.active,

@@ -339,6 +339,20 @@ def create_app(directory: Path | None = None, manager_factory=TaskManager):
             headers={"cache-control": "no-cache", "x-accel-buffering": "no"},
         )
 
+
+
+    @app.get("/harness/ledger")
+    async def get_harness_ledger():
+        from .experience_harness import summarize_ledger
+        return summarize_ledger()
+
+
+    @app.post("/harness/ab-benchmark")
+    async def post_harness_ab_benchmark(payload: dict | None = None):
+        from .experience_harness import run_ab_evolution_benchmark
+        cid = (payload or {}).get("caseId") or "elderly_wardrobe_door"
+        return run_ab_evolution_benchmark(str(cid))
+
     return app
 
 

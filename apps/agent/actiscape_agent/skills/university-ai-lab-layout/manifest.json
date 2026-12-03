@@ -1,0 +1,79 @@
+{
+  "schemaVersion": "actiscape.skill.v1",
+  "id": "university-ai-lab-layout",
+  "name": "高校 AI 与具身智能实训空间规范",
+  "version": "1.0.0",
+  "kind": "layout",
+  "status": "verified",
+  "activation": "active",
+  "summary": "针对高校双层科创实训中心与跨学科实验室：兼顾具身机器人演练净空区、双排实验工位 ≥1400mm 疏散通道、智慧研讨屏视距与安全护栏。",
+  "appliesTo": {
+    "modes": [
+      "generate_rectangular"
+    ],
+    "roomKinds": [
+      "study",
+      "office",
+      "living_dining"
+    ],
+    "areaM2": [
+      45,
+      500
+    ],
+    "projectState": "any",
+    "requiredInputs": [
+      "实训大厅与研讨教室尺寸",
+      "工位容量与机器人/实验台配置"
+    ]
+  },
+  "notApplicable": [
+    "涉及危化品负压排风实验室管道施工",
+    "工业厂房重型行车承重设计"
+  ],
+  "capabilities": [
+    "scene.read",
+    "catalog.search",
+    "candidate.propose",
+    "candidate.preflight",
+    "candidate.review",
+    "candidate.render"
+  ],
+  "judgements": [
+    "J-CIR-01",
+    "J-CIR-02",
+    "J-DOOR-01",
+    "J-LIGHT-03",
+    "J-OVER-01"
+  ],
+  "composition": {
+    "maxPerTask": 1,
+    "conflictsWith": []
+  },
+  "license": {
+    "spdx": "MIT",
+    "attribution": "repository:ATTRIBUTIONS.md"
+  },
+  "validation": {
+    "structure": true,
+    "dryRun": true,
+    "realCore": true
+  },
+  "stageHints": {
+    "intake": [
+      "什么时候用"
+    ],
+    "asset": [
+      "第 1 步 "
+    ],
+    "layout": [
+      "第 2 步 "
+    ],
+    "check": [
+      "怎么验证"
+    ],
+    "repair": [
+      "第 7 步 ",
+      "怎么验证"
+    ]
+  }
+}

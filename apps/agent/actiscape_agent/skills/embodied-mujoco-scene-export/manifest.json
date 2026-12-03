@@ -1,0 +1,74 @@
+{
+  "schemaVersion": "actiscape.skill.v1",
+  "id": "embodied-mujoco-scene-export",
+  "name": "MuJoCo 具身智能物理仿真导出规范",
+  "version": "1.0.0",
+  "kind": "modifier",
+  "status": "verified",
+  "activation": "active",
+  "summary": "校验三维空间门洞墙体切分、铰链可动关节（门扇/柜门）、家具刚体碰撞箱与雷达传感器位点，一键导出标准 MuJoCo MJCF (.xml) 物理仿真环境。",
+  "appliesTo": {
+    "modes": [
+      "edit",
+      "generate_rectangular"
+    ],
+    "roomKinds": [
+      "living_dining",
+      "bedroom",
+      "study"
+    ],
+    "areaM2": [
+      8,
+      500
+    ],
+    "projectState": "existing",
+    "requiredInputs": [
+      "已通过几何零穿模校验的三维场景",
+      "可动家具与传感器配置"
+    ]
+  },
+  "notApplicable": [
+    "柔体布料流体有限元仿真"
+  ],
+  "capabilities": [
+    "scene.read",
+    "catalog.search",
+    "candidate.review"
+  ],
+  "judgements": [
+    "J-OVER-01",
+    "J-DOOR-01",
+    "J-WALL-01"
+  ],
+  "composition": {
+    "maxPerTask": 1,
+    "conflictsWith": []
+  },
+  "license": {
+    "spdx": "MIT",
+    "attribution": "repository:ATTRIBUTIONS.md"
+  },
+  "validation": {
+    "structure": true,
+    "dryRun": true,
+    "realCore": true
+  },
+  "stageHints": {
+    "intake": [
+      "什么时候用"
+    ],
+    "asset": [
+      "第 1 步 "
+    ],
+    "layout": [
+      "第 2 步 "
+    ],
+    "check": [
+      "怎么验证"
+    ],
+    "repair": [
+      "第 7 步 ",
+      "怎么验证"
+    ]
+  }
+}

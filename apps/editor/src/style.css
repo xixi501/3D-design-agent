@@ -3743,3 +3743,190 @@ body[data-walking="true"] #workflow-guide-strip {
 #workflow-guide-strip .wg-steps { font-size: 12px !important; white-space: nowrap !important; color: #1f2937 !important; display: inline-flex; align-items: center; gap: 5px; }
 #workflow-guide-strip .wg-steps b { color: #0f766e !important; font-weight: 700 !important; }
 #workflow-guide-strip .wg-steps i { font-style: normal !important; color: #9ca3af !important; }
+
+/* === V15 Floating Multi-Floor Building View Bar (整栋立体 / 爆炸分层 / 1F / 2F) === */
+.multifloor-bar {
+  position: fixed !important;
+  top: 152px !important;
+  left: calc((var(--left-rail-w) + 100vw - var(--right-rail-w)) / 2) !important;
+  transform: translateX(-50%) !important;
+  z-index: 33 !important;
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 5px 8px 5px 12px;
+  border-radius: 999px;
+  background: rgba(17, 24, 39, 0.88);
+  backdrop-filter: blur(14px);
+  border: 1px solid rgba(255, 255, 255, 0.16);
+  box-shadow: 0 10px 28px rgba(15, 23, 42, 0.22);
+}
+.multifloor-bar[hidden] { display: none !important; }
+body.is-empty-stage .multifloor-bar,
+body.is-landing-hero .multifloor-bar,
+body[data-air-aiming="true"] .multifloor-bar,
+body[data-walking="true"] .multifloor-bar { display: none !important; }
+body:has(.workbench.left-collapsed) .multifloor-bar { left: calc((14px + 100vw - 14px - var(--right-rail-w)) / 2) !important; }
+body:has(.workbench.right-collapsed) .multifloor-bar { left: calc((14px + var(--left-rail-w) + 100vw - 14px) / 2) !important; }
+body:has(.workbench.left-collapsed.right-collapsed) .multifloor-bar { left: 50% !important; }
+.multifloor-bar .mf-tag { font-size: 11.5px; font-weight: 700; color: #5eead4; margin-right: 4px; white-space: nowrap; }
+.multifloor-bar button {
+  height: 30px; padding: 0 11px; border-radius: 999px; border: 1px solid transparent;
+  background: rgba(255, 255, 255, 0.08); color: #e2e8f0; font-size: 12px; font-weight: 600;
+  cursor: pointer; white-space: nowrap; transition: all 0.14s ease;
+}
+.multifloor-bar button:hover { background: rgba(255, 255, 255, 0.18); color: #ffffff; }
+.multifloor-bar button.active { background: #0f766e; color: #ffffff; border-color: #2dd4bf; box-shadow: 0 2px 10px rgba(20, 184, 166, 0.35); }
+
+/* === V15 AgentArts Hub CTA & Commercial Product Tour Dropdown (1280x800 safe!) === */
+#open-agentarts-hub {
+  height: 36px !important;
+  min-height: 36px !important;
+  padding: 0 12px !important;
+  border-radius: 10px !important;
+  border: 1px solid #0f766e !important;
+  background: linear-gradient(135deg, #0f766e 0%, #17375e 100%) !important;
+  color: #ffffff !important;
+  font-size: 12.5px !important;
+  font-weight: 700 !important;
+  white-space: nowrap !important;
+  cursor: pointer;
+}
+#open-agentarts-hub:hover {
+  filter: brightness(1.08);
+}
+.product-tour-menu {
+  position: relative;
+}
+.product-tour-menu > summary {
+  list-style: none;
+  height: 36px !important;
+  min-height: 36px !important;
+  padding: 0 11px !important;
+  border-radius: 10px !important;
+  border: 1px solid #cbd5e1 !important;
+  background: #ffffff !important;
+  color: #0f172a !important;
+  font-size: 12.5px !important;
+  font-weight: 600 !important;
+  display: inline-flex !important;
+  align-items: center !important;
+  white-space: nowrap !important;
+  cursor: pointer;
+}
+.product-tour-menu > summary::-webkit-details-marker { display: none; }
+.product-tour-menu[open] > summary {
+  border-color: #0f766e !important;
+  color: #0f766e !important;
+  background: #f0fdfa !important;
+}
+.product-tour-pop {
+  position: absolute;
+  right: 0;
+  top: calc(100% + 8px);
+  width: 310px;
+  background: #ffffff;
+  border: 1px solid #dbe4e2;
+  border-radius: 14px;
+  padding: 8px;
+  box-shadow: 0 20px 50px rgba(15, 23, 42, 0.22);
+  z-index: 120;
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+}
+.product-tour-pop .pt-head {
+  font-size: 11px;
+  font-weight: 700;
+  color: #0f766e;
+  padding: 4px 8px 6px;
+  border-bottom: 1px solid #f1f5f9;
+}
+.product-tour-pop button {
+  width: 100%;
+  text-align: left;
+  border: 1px solid transparent;
+  background: #f8fafc;
+  border-radius: 10px;
+  padding: 8px 10px;
+  cursor: pointer;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+.product-tour-pop button:hover {
+  background: #f0fdfa;
+  border-color: #99f6e4;
+}
+.product-tour-pop button strong {
+  font-size: 12.5px;
+  color: #0f172a;
+}
+.product-tour-pop button span {
+  font-size: 11px;
+  color: #64748b;
+}
+@media (max-width: 1380px) {
+  .app-bar .bar-actions { gap: 5px !important; }
+  .app-bar .bar-actions > button:not(.rail-toggle-btn),
+  .app-bar .bar-actions > details > summary {
+    padding-left: 9px !important;
+    padding-right: 9px !important;
+    font-size: 12px !important;
+  }
+}
+
+/* === V15.1 Unified Row-2 Stage Toolbar & Multi-Floor Layering === */
+@media (min-width: 821px) {
+  .stage-toolbar {
+    top: 62px !important;
+    left: calc((14px + var(--left-rail-w) + 100vw - 14px - var(--right-rail-w)) / 2) !important;
+    transform: translateX(-50%) !important;
+    max-width: calc(100vw - var(--left-rail-w) - var(--right-rail-w) - 36px) !important;
+  }
+  body:has(.workbench.left-collapsed) .stage-toolbar {
+    left: calc((14px + 100vw - 14px - var(--right-rail-w)) / 2) !important;
+    max-width: calc(100vw - var(--right-rail-w) - 36px) !important;
+  }
+  body:has(.workbench.right-collapsed) .stage-toolbar {
+    left: calc((14px + var(--left-rail-w) + 100vw - 14px) / 2) !important;
+    max-width: calc(100vw - var(--left-rail-w) - 36px) !important;
+  }
+  body:has(.workbench.left-collapsed.right-collapsed) .stage-toolbar {
+    left: 50% !important;
+    max-width: calc(100vw - 36px) !important;
+  }
+  #workflow-guide-strip:not([hidden]) {
+    top: 112px !important;
+  }
+  .multifloor-bar {
+    top: 162px !important;
+  }
+  body:has(#workflow-guide-strip[hidden]) .multifloor-bar {
+    top: 114px !important;
+  }
+}
+
+/* Compact stage-toolbar buttons below 1600px so 1440x900 and 1280x800 never clip right-edge buttons */
+@media (max-width: 1600px) and (min-width: 821px) {
+  .stage-toolbar {
+    padding: 4px 6px !important;
+    gap: 4px !important;
+    max-width: calc(100vw - 28px) !important;
+  }
+  body:has(.workbench:not(.left-collapsed):not(.right-collapsed)) .stage-toolbar {
+    left: 50% !important;
+  }
+  .stage-toolbar > button,
+  .stage-toolbar .stage-actions > button,
+  .stage-toolbar .stage-actions > details > summary {
+    padding: 0 8px !important;
+    font-size: 12px !important;
+    height: 32px !important;
+  }
+  .stage-toolbar .stage-view button {
+    padding: 0 8px !important;
+    height: 28px !important;
+    font-size: 11.5px !important;
+  }
+}

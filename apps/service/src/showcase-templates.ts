@@ -13,6 +13,7 @@ import {
   type SafetyProfile,
 } from "../../../packages/scene-core/src/index.js";
 import { assignCoherentHeroAssets } from "./hero-selector.js";
+import { V15_FLAGSHIP_TEMPLATES } from "./v15-flagship-templates.js";
 
 export interface StyleThemePack {
   id: string;
@@ -275,7 +276,25 @@ export function applyStylePackToPlan(plan: Plan, styleId: string): Plan {
     };
   }
   harmonizePlanPalette(next, styleId);
-  return assignCoherentHeroAssets(next, styleId);
+  const styled = assignCoherentHeroAssets(next, styleId);
+  const mf = (styled.source as any)?.multiFloor;
+  if (mf && Array.isArray(mf.levels)) {
+    const activeLvl = Number(mf.activeLevel || 1);
+    mf.levels = mf.levels.map((lvl: any) => {
+      if (Number(lvl.level) === activeLvl) {
+        const snap = clone(styled);
+        if (snap.source) delete (snap.source as any).multiFloor;
+        return { ...lvl, plan: snap };
+      }
+      if (lvl.plan) {
+        const lvlClone = clone(lvl.plan);
+        if (lvlClone.source) delete (lvlClone.source as any).multiFloor;
+        return { ...lvl, plan: applyStylePackToPlan(lvlClone, styleId) };
+      }
+      return lvl;
+    });
+  }
+  return styled;
 }
 
 export interface CompileHouseSpecOptions {
@@ -487,7 +506,7 @@ export function compileSafeHouseSpec(
 export interface ShowcaseTemplateMeta {
   id: string;
   name: string;
-  tier: "edu_lab" | "single" | "suite" | "full_home" | "safety_lab";
+  tier: "duplex" | "industry" | "edu_lab" | "single" | "suite" | "full_home" | "safety_lab";
   tierLabel: string;
   styleId: string;
   styleLabel: string;
@@ -498,9 +517,15 @@ export interface ShowcaseTemplateMeta {
   spec?: Record<string, any>;
   anchorTallCabinets?: boolean;
   safetyProfile?: SafetyProfile;
+  upperSpec?: Record<string, any>;
+  levelNames?: [string, string];
+  stairwell?: any;
+  harmonyDevices?: any[];
+  domain?: string;
 }
 
 export const SHOWCASE_TEMPLATES: ShowcaseTemplateMeta[] = [
+  ...(V15_FLAGSHIP_TEMPLATES as ShowcaseTemplateMeta[]),
   {
     id: "edu-science-hub",
     name: "演境 · 三区连通理化生综合实验中心",
@@ -1607,6 +1632,50 @@ export function buildTemplatePlan(
         opt: {},
       } as any);
     }
+  }
+  if (meta.upperSpec) {
+    const upperPlan = compileSafeHouseSpec(meta.upperSpec, {
+      styleId: meta.styleId,
+      anchorTallCabinets: meta.anchorTallCabinets,
+      autoHealCollisions: true,
+    });
+    const floor1Snapshot = clone(plan);
+    plan.source = {
+      ...(plan.source || {}),
+      kind: (plan.source as any)?.kind || "safety-profile",
+      domain: meta.domain || "duplex_villa",
+      harmonyDevices: meta.harmonyDevices || [],
+      harmonySceneMode: "welcome",
+      multiFloor: {
+        activeLevel: 1,
+        defaultViewMode: "all",
+        stairwell: meta.stairwell || { x: 9600, y: 7200, w: 3000, d: 1900, direction: "west", style: "straight" },
+        levels: [
+          {
+            level: 1,
+            name: meta.levelNames?.[0] || "1F 首层",
+            elevationMm: 0,
+            heightMm: plan.height || 3050,
+            plan: floor1Snapshot,
+          },
+          {
+            level: 2,
+            name: meta.levelNames?.[1] || "2F 二层",
+            elevationMm: (plan.height || 3050) + 150,
+            heightMm: upperPlan.height || 2900,
+            plan: upperPlan,
+          },
+        ],
+      },
+    };
+  } else if (meta.harmonyDevices?.length) {
+    plan.source = {
+      ...(plan.source || {}),
+      kind: (plan.source as any)?.kind || "safety-profile",
+      domain: meta.domain || "commercial_showroom",
+      harmonyDevices: meta.harmonyDevices,
+      harmonySceneMode: "welcome",
+    };
   }
   return { meta, plan };
 }

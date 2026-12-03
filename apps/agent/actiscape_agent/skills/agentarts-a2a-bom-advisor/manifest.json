@@ -1,0 +1,74 @@
+{
+  "schemaVersion": "actiscape.skill.v1",
+  "id": "agentarts-a2a-bom-advisor",
+  "name": "AgentArts 跨智能体硬件选型与预算配单",
+  "version": "1.0.0",
+  "kind": "modifier",
+  "status": "verified",
+  "activation": "active",
+  "summary": "通过华为云 AgentArts A2A 协议联动采购子智能体，依据安全审计结果与预算上限，自动生成含国标条文溯源的华为商城 VMALL 与防震五金精确 BOM 报价单。",
+  "appliesTo": {
+    "modes": [
+      "edit",
+      "generate_rectangular"
+    ],
+    "roomKinds": [
+      "living_dining",
+      "bedroom",
+      "bathroom"
+    ],
+    "areaM2": [
+      6,
+      500
+    ],
+    "projectState": "existing",
+    "requiredInputs": [
+      "当前三维场景安全审计与鸿蒙硬件清单",
+      "用户预算上限（¥2,000/¥5,000/¥10,000）"
+    ]
+  },
+  "notApplicable": [
+    "土建大宗钢材水泥招投标工程量清单"
+  ],
+  "capabilities": [
+    "scene.read",
+    "catalog.search",
+    "candidate.review"
+  ],
+  "judgements": [
+    "J-STA-01",
+    "J-LIGHT-03",
+    "J-CIR-04"
+  ],
+  "composition": {
+    "maxPerTask": 1,
+    "conflictsWith": []
+  },
+  "license": {
+    "spdx": "MIT",
+    "attribution": "repository:ATTRIBUTIONS.md"
+  },
+  "validation": {
+    "structure": true,
+    "dryRun": true,
+    "realCore": true
+  },
+  "stageHints": {
+    "intake": [
+      "什么时候用"
+    ],
+    "asset": [
+      "第 1 步 "
+    ],
+    "layout": [
+      "第 2 步 "
+    ],
+    "check": [
+      "怎么验证"
+    ],
+    "repair": [
+      "第 7 步 ",
+      "怎么验证"
+    ]
+  }
+}

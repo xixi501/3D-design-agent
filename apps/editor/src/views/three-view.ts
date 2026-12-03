@@ -3402,7 +3402,7 @@ export class ThreeView {
       this.onInteractionChange?.(undefined);
     }
   }
-  private flyCameraTo(
+  public flyCameraTo(
     toPos: THREE.Vector3,
     toTarget: THREE.Vector3,
     duration = 360,
@@ -3453,7 +3453,7 @@ export class ThreeView {
     const toTarget = center.clone().add(new THREE.Vector3(0, 0.25, 0));
     this.flyCameraTo(toPos, toTarget, 340);
   }
-  private computeFramedBirdseyePose(): { pos: THREE.Vector3; target: THREE.Vector3 } {
+  public computeFramedBirdseyePose(): { pos: THREE.Vector3; target: THREE.Vector3 } {
     const geo = this.plan ? wallGeometry(this.plan) : undefined;
     const wallH = Math.max(2.4, (this.plan?.height || 2800) / 1000);
     let spanX: number;
@@ -3873,4 +3873,10 @@ export class ThreeView {
     this.camera.rotation.order = "YXZ";
     this.camera.rotation.set(this.pitch, this.yaw, 0);
   }
+
+  public setGroundFloorVisible(visible: boolean): void {
+    this.envelopeLayer.visible = visible;
+    this.pickLayer.visible = visible;
+  }
+
 }

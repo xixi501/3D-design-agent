@@ -1,0 +1,75 @@
+{
+  "schemaVersion": "actiscape.skill.v1",
+  "id": "harmonyos-whole-home-plc",
+  "name": "鸿蒙全屋智能 PLC 与五模声光组网",
+  "version": "1.0.0",
+  "kind": "modifier",
+  "status": "verified",
+  "activation": "active",
+  "summary": "在全屋与多层空间统一规划华为 PLC 主机、智能中控屏 S2、Sound X 空间音频、60GHz 毫米波传感器与智能磁吸无主灯/电动帘联动布点。",
+  "appliesTo": {
+    "modes": [
+      "generate_rectangular",
+      "edit"
+    ],
+    "roomKinds": [
+      "living_dining",
+      "bedroom",
+      "study"
+    ],
+    "areaM2": [
+      10,
+      400
+    ],
+    "projectState": "any",
+    "requiredInputs": [
+      "含墙体门窗的三维空间方案",
+      "目标场景模式（归家/办公/影院/起夜/离家）"
+    ]
+  },
+  "notApplicable": [
+    "无供电基础设施的临时室外棚屋",
+    "纯毛坯未分区结构草图"
+  ],
+  "capabilities": [
+    "scene.read",
+    "catalog.search",
+    "candidate.review"
+  ],
+  "judgements": [
+    "J-LIGHT-03",
+    "J-CIR-01",
+    "J-WALL-01"
+  ],
+  "composition": {
+    "maxPerTask": 1,
+    "conflictsWith": []
+  },
+  "license": {
+    "spdx": "MIT",
+    "attribution": "repository:ATTRIBUTIONS.md"
+  },
+  "validation": {
+    "structure": true,
+    "dryRun": true,
+    "realCore": true
+  },
+  "stageHints": {
+    "intake": [
+      "什么时候用"
+    ],
+    "asset": [
+      "第 1 步 "
+    ],
+    "layout": [
+      "第 2 步 "
+    ],
+    "check": [
+      "怎么验证"
+    ],
+    "repair": [
+      "第 7 步 ",
+      "怎么验证"
+    ]
+  }
+}

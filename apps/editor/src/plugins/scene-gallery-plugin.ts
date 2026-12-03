@@ -14,7 +14,7 @@ export interface SceneGalleryHostBridge {
 interface TemplateMeta {
   id: string;
   name: string;
-  tier: "edu_lab" | "single" | "suite" | "full_home" | "safety_lab";
+  tier: "duplex" | "industry" | "edu_lab" | "single" | "suite" | "full_home" | "safety_lab";
   tierLabel: string;
   styleId: string;
   styleLabel: string;
@@ -406,6 +406,12 @@ export function initSceneGalleryPlugin(host: SceneGalleryHostBridge) {
     const cur = host.getProject();
     const hasRooms = !!cur?.plan.rooms.length;
     const TEMPLATE_THUMB: Record<string, string> = {
+      "duplex-harmony-villa": "/showcase-thumbs/duplex-harmony-villa.jpg?v=v15",
+      "duplex-chinese-courtyard": "/showcase-thumbs/duplex-chinese-courtyard.jpg?v=v15",
+      "duplex-cream-loft": "/showcase-thumbs/duplex-cream-loft.jpg?v=v15",
+      "med-rehab-care-center": "/showcase-thumbs/med-rehab-care-center.jpg?v=v15",
+      "edu-ai-embodied-center": "/showcase-thumbs/edu-ai-embodied-center.jpg?v=v15",
+      "commercial-harmony-flagship": "/showcase-thumbs/commercial-harmony-flagship.jpg?v=v15",
       "modern-3bhk-fullhome": "/showcase-thumbs/luxury-home.jpg?v=v11",
       "modern-esports-studio": "/showcase-thumbs/esports.jpg?v=v11",
       "elderly-master-suite": "/showcase-thumbs/elderly-suite.jpg?v=v11",
@@ -422,6 +428,12 @@ export function initSceneGalleryPlugin(host: SceneGalleryHostBridge) {
       "multimedia-seminar-room": "/showcase-thumbs/classroom.jpg?v=v11",
     };
     const TEMPLATE_ORDER = [
+      "duplex-harmony-villa",
+      "med-rehab-care-center",
+      "edu-ai-embodied-center",
+      "commercial-harmony-flagship",
+      "duplex-chinese-courtyard",
+      "duplex-cream-loft",
       "modern-3bhk-fullhome",
       "elderly-care-hazard",
       "seismic-bedroom-hazard",
@@ -443,6 +455,8 @@ export function initSceneGalleryPlugin(host: SceneGalleryHostBridge) {
     };
     const tiers: Array<[string, string]> = [
       ["all", `全部 (${templates.length})`],
+      ["duplex", "双层复式别墅"],
+      ["industry", "跨行业旗舰"],
       ["full_home", "单层复杂全屋"],
       ["single", "精品单间"],
       ["suite", "连通套间"],
@@ -463,7 +477,7 @@ export function initSceneGalleryPlugin(host: SceneGalleryHostBridge) {
             <h2>${svgIcon("grid", 17)}精品样板与多房空间画廊</h2>
             <p class="sg-sub">涵盖高密度精品单间、无障碍连通套间、130㎡三室两厅复杂全屋及安全推演靶场，全部经双重几何与净空门禁验收。</p>
           </div>
-          <button type="button" class="sg-close" aria-label="关闭">×</button>
+          <div class="sg-head-actions" style="display:flex;align-items:center;gap:8px;flex-shrink:0;"><button type="button" class="sg-close" aria-label="关闭">×</button></div>
         </div>
         <div class="sg-style-bar">
           <strong>${svgIcon("palette")}当前空间一键换装：</strong>

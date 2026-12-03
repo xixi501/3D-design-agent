@@ -1,0 +1,454 @@
+import * as THREE from "three";
+import type { Plan } from "../../../../packages/scene-core/src/index.js";
+import type { ThreeView } from "../views/three-view.js";
+
+export type HarmonySceneMode = "welcome" | "focus" | "cinema" | "night_care" | "away_guard";
+
+export interface HarmonyDevice3DSpec {
+  id: string;
+  kind: "control_panel_s2" | "plc_host" | "smart_screen_v5" | "sound_x" | "radar_60g" | "smart_curtain" | "magnetic_track_light";
+  name: string;
+  model: string;
+  floor?: 1 | 2;
+  x: number;
+  y: number;
+  z: number;
+  rot?: number;
+  roomName?: string;
+}
+
+export const HARMONY_SCENE_MODES: Record<
+  HarmonySceneMode,
+  {
+    label: string;
+    shortDesc: string;
+    kelvin: string;
+    curtainOpenRatio: number;
+    screenTitle: string;
+    screenSubtitle: string;
+    screenAccent: string;
+    soundWaves: boolean;
+    radarEmphasis: boolean;
+    lightingMood: "day" | "evening" | "night_sleep";
+  }
+> = {
+  welcome: {
+    label: "归家迎宾",
+    shortDesc: "4000K 暖白渐亮 · 电动梦幻帘开启 85% · 智慧屏迎宾 · Sound X 轻柔声场",
+    kelvin: "4000K",
+    curtainOpenRatio: 0.85,
+    screenTitle: "欢迎回家 · 华为鸿蒙智家",
+    screenSubtitle: "室内 23.5°C  |  湿度 48%  |  PLC 全屋设备在线",
+    screenAccent: "#0f766e",
+    soundWaves: true,
+    radarEmphasis: false,
+    lightingMood: "day",
+  },
+  focus: {
+    label: "专注研学",
+    shortDesc: "5000K 高显色护眼照明 · 电动帘全开采光 · 智慧屏协作白板模式",
+    kelvin: "5000K",
+    curtainOpenRatio: 1.0,
+    screenTitle: "HarmonyOS 协同白板 · 专注模式",
+    screenSubtitle: "护眼 5000K 照度 520lx  |  免打扰已开启",
+    screenAccent: "#1d4ed8",
+    soundWaves: false,
+    radarEmphasis: false,
+    lightingMood: "day",
+  },
+  cinema: {
+    label: "影院沉浸",
+    shortDesc: "电动梦幻帘全闭遮光 · 灯光调暗至 15% 氛围光 · 智慧屏 4K 巨幕 + Sound X 环绕声场",
+    kelvin: "2800K 氛围",
+    curtainOpenRatio: 0.08,
+    screenTitle: "华为智慧屏 V5 Pro · 4K HDR 影院",
+    screenSubtitle: "Sound X 360° 空间音频已激活  |  电动帘已闭合",
+    screenAccent: "#b45309",
+    soundWaves: true,
+    radarEmphasis: false,
+    lightingMood: "evening",
+  },
+  night_care: {
+    label: "适老起夜",
+    shortDesc: "2700K 低位防眩夜灯带 · 60GHz 毫米波防跌倒全时守护 · 床边到卫浴柔光循迹",
+    kelvin: "2700K 柔光",
+    curtainOpenRatio: 0.12,
+    screenTitle: "鸿蒙 AI 康养守护 · 夜间模式",
+    screenSubtitle: "60GHz 雷达呼吸/跌倒监测中  |  走廊 2700K 低位引导",
+    screenAccent: "#059669",
+    soundWaves: false,
+    radarEmphasis: true,
+    lightingMood: "night_sleep",
+  },
+  away_guard: {
+    label: "离家布防",
+    shortDesc: "全屋照明影音待机节能 · 窗帘自动合拢 · 60GHz 存在感知与 PLC 安防全域守护",
+    kelvin: "节能待机",
+    curtainOpenRatio: 0.05,
+    screenTitle: "离家布防节能态 · HarmonyOS",
+    screenSubtitle: "60GHz 空间入侵/存在监测开启  |  预计日省电 28%",
+    screenAccent: "#475569",
+    soundWaves: false,
+    radarEmphasis: true,
+    lightingMood: "evening",
+  },
+};
+
+function makeScreenTexture(title: string, subtitle: string, accent: string, w = 512, h = 288): THREE.CanvasTexture {
+  const c = document.createElement("canvas");
+  c.width = w;
+  c.height = h;
+  const ctx = c.getContext("2d")!;
+  const grad = ctx.createLinearGradient(0, 0, w, h);
+  grad.addColorStop(0, "#0b1322");
+  grad.addColorStop(0.55, accent);
+  grad.addColorStop(1, "#0f172a");
+  ctx.fillStyle = grad;
+  ctx.fillRect(0, 0, w, h);
+
+  // Subtle decorative harmonic rings
+  ctx.strokeStyle = "rgba(255,255,255,0.14)";
+  ctx.lineWidth = 2;
+  ctx.beginPath();
+  ctx.arc(w * 0.82, h * 0.3, h * 0.42, 0, Math.PI * 2);
+  ctx.stroke();
+  ctx.beginPath();
+  ctx.arc(w * 0.82, h * 0.3, h * 0.25, 0, Math.PI * 2);
+  ctx.stroke();
+
+  // Top Huawei HarmonyOS status pill
+  ctx.fillStyle = "rgba(255,255,255,0.16)";
+  ctx.beginPath();
+  ctx.roundRect(26, 22, 198, 34, 17);
+  ctx.fill();
+  ctx.fillStyle = "#5eead4";
+  ctx.beginPath();
+  ctx.arc(46, 39, 5, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.fillStyle = "#f8fafc";
+  ctx.font = "600 18px 'Noto Sans SC', sans-serif";
+  ctx.fillText("HarmonyOS 智家", 60, 45);
+
+  // Main title & subtitle
+  ctx.fillStyle = "#ffffff";
+  ctx.font = "700 30px 'Noto Sans SC', sans-serif";
+  ctx.fillText(title, 28, h * 0.56, w - 56);
+  ctx.fillStyle = "rgba(241, 245, 249, 0.86)";
+  ctx.font = "500 19px 'Noto Sans SC', sans-serif";
+  ctx.fillText(subtitle, 28, h * 0.76, w - 56);
+
+  const tex = new THREE.CanvasTexture(c);
+  tex.colorSpace = THREE.SRGBColorSpace;
+  return tex;
+}
+
+export class HarmonyDevices3DController {
+  public readonly group = new THREE.Group();
+  private plcLinesGroup = new THREE.Group();
+  private soundWaveRings: Array<{ mesh: THREE.Mesh; baseR: number; phase: number }> = [];
+  private screenMats: THREE.MeshStandardMaterial[] = [];
+  private panelMats: THREE.MeshStandardMaterial[] = [];
+  private currentMode: HarmonySceneMode = "welcome";
+  private plcVisible = true;
+  private rafId = 0;
+  private three: ThreeView;
+  private activeDevices: HarmonyDevice3DSpec[] = [];
+
+  constructor(three: ThreeView) {
+    this.three = three;
+    this.group.name = "actiscape-harmony-devices";
+    this.plcLinesGroup.name = "actiscape-harmony-plc-mesh";
+    this.group.add(this.plcLinesGroup);
+    three.scene.add(this.group);
+  }
+
+  public getMode(): HarmonySceneMode {
+    return this.currentMode;
+  }
+
+  public getDevices(): HarmonyDevice3DSpec[] {
+    return this.activeDevices;
+  }
+
+  public setPlcMeshVisible(on: boolean) {
+    this.plcVisible = on;
+    this.plcLinesGroup.visible = on;
+    this.three.invalidate();
+  }
+
+  public clear() {
+    if (this.rafId) {
+      cancelAnimationFrame(this.rafId);
+      this.rafId = 0;
+    }
+    this.soundWaveRings = [];
+    this.screenMats = [];
+    this.panelMats = [];
+    this.activeDevices = [];
+    const dispose = (grp: THREE.Group) => {
+      grp.traverse((o: any) => {
+        if (o.geometry) o.geometry.dispose();
+        if (o.material) {
+          const mats = Array.isArray(o.material) ? o.material : [o.material];
+          mats.forEach((m: any) => {
+            if (m.map) m.map.dispose();
+            m.dispose();
+          });
+        }
+      });
+      grp.clear();
+    };
+    dispose(this.plcLinesGroup);
+    dispose(this.group);
+    this.group.add(this.plcLinesGroup);
+  }
+
+  public syncFromPlan(plan: Plan) {
+    this.clear();
+    const rawDevices = ((plan.source as any)?.harmonyDevices || []) as HarmonyDevice3DSpec[];
+    const mf = (plan.source as any)?.multiFloor;
+    const activeFloor = Number(mf?.activeLevel || 1);
+    const devices: HarmonyDevice3DSpec[] = rawDevices.length
+      ? rawDevices.filter((d) => !d.floor || d.floor === activeFloor)
+      : this.inferDefaultDevices(plan);
+
+    this.activeDevices = devices;
+    const modeCfg = HARMONY_SCENE_MODES[this.currentMode];
+    const screenTex = makeScreenTexture(modeCfg.screenTitle, modeCfg.screenSubtitle, modeCfg.screenAccent, 512, 288);
+    const panelTex = makeScreenTexture(`中控屏 S2 · ${modeCfg.label}`, `${modeCfg.kelvin} · 23.5°C`, modeCfg.screenAccent, 320, 180);
+
+    let hostPos: THREE.Vector3 | null = null;
+    const nodePositions: THREE.Vector3[] = [];
+
+    for (const dev of devices) {
+      const px = dev.x / 1000;
+      const py = dev.z / 1000;
+      const pz = dev.y / 1000;
+      const rotY = -((dev.rot || 0) * Math.PI) / 180;
+      const pos = new THREE.Vector3(px, Math.max(0.2, py), pz);
+
+      if (dev.kind === "control_panel_s2") {
+        const g = new THREE.Group();
+        const frame = new THREE.Mesh(
+          new THREE.BoxGeometry(0.28, 0.16, 0.022),
+          new THREE.MeshStandardMaterial({ color: "#1e293b", roughness: 0.28, metalness: 0.78 }),
+        );
+        const screenMat = new THREE.MeshStandardMaterial({
+          map: panelTex,
+          emissive: "#ffffff",
+          emissiveMap: panelTex,
+          emissiveIntensity: 0.65,
+          roughness: 0.18,
+        });
+        this.panelMats.push(screenMat);
+        const face = new THREE.Mesh(new THREE.PlaneGeometry(0.25, 0.135), screenMat);
+        face.position.z = 0.012;
+        g.add(frame, face);
+        g.position.set(px, py, pz);
+        g.rotation.y = rotY;
+        this.group.add(g);
+        nodePositions.push(pos);
+      } else if (dev.kind === "plc_host") {
+        const g = new THREE.Group();
+        const body = new THREE.Mesh(
+          new THREE.BoxGeometry(0.22, 0.36, 0.08),
+          new THREE.MeshStandardMaterial({ color: "#d1d5db", roughness: 0.3, metalness: 0.65 }),
+        );
+        const led = new THREE.Mesh(
+          new THREE.TorusGeometry(0.036, 0.006, 10, 24),
+          new THREE.MeshStandardMaterial({ color: "#14b8a6", emissive: "#14b8a6", emissiveIntensity: 1.4 }),
+        );
+        led.position.set(0, 0.07, 0.042);
+        g.add(body, led);
+        g.position.set(px, py, pz);
+        g.rotation.y = rotY;
+        this.group.add(g);
+        hostPos = pos;
+      } else if (dev.kind === "smart_screen_v5") {
+        const g = new THREE.Group();
+        const chassis = new THREE.Mesh(
+          new THREE.BoxGeometry(1.96, 1.12, 0.036),
+          new THREE.MeshStandardMaterial({ color: "#0f172a", roughness: 0.22, metalness: 0.8 }),
+        );
+        const sMat = new THREE.MeshStandardMaterial({
+          map: screenTex,
+          emissive: "#ffffff",
+          emissiveMap: screenTex,
+          emissiveIntensity: 0.75,
+          roughness: 0.15,
+        });
+        this.screenMats.push(sMat);
+        const display = new THREE.Mesh(new THREE.PlaneGeometry(1.9, 1.06), sMat);
+        display.position.z = 0.02;
+        g.add(chassis, display);
+        g.position.set(px, py, pz);
+        g.rotation.y = rotY;
+        this.group.add(g);
+        nodePositions.push(pos);
+      } else if (dev.kind === "sound_x") {
+        const g = new THREE.Group();
+        const cyl = new THREE.Mesh(
+          new THREE.CylinderGeometry(0.11, 0.115, 0.34, 24),
+          new THREE.MeshStandardMaterial({ color: "#111827", roughness: 0.18, metalness: 0.85 }),
+        );
+        cyl.position.y = 0.17;
+        const glowRing = new THREE.Mesh(
+          new THREE.TorusGeometry(0.112, 0.008, 10, 28),
+          new THREE.MeshStandardMaterial({ color: "#f59e0b", emissive: "#f59e0b", emissiveIntensity: 1.3 }),
+        );
+        glowRing.rotation.x = Math.PI / 2;
+        glowRing.position.y = 0.24;
+        g.add(cyl, glowRing);
+        g.position.set(px, py, pz);
+        this.group.add(g);
+
+        // Concentric spatial audio waves
+        for (let i = 0; i < 3; i++) {
+          const ringGeo = new THREE.RingGeometry(0.28 + i * 0.36, 0.33 + i * 0.36, 40);
+          const ringMat = new THREE.MeshBasicMaterial({
+            color: this.currentMode === "cinema" ? "#f59e0b" : "#14b8a6",
+            transparent: true,
+            opacity: modeCfg.soundWaves ? 0.52 - i * 0.11 : 0,
+            side: THREE.DoubleSide,
+            depthWrite: false,
+          });
+          const ring = new THREE.Mesh(ringGeo, ringMat);
+          ring.rotation.x = -Math.PI / 2;
+          ring.position.set(px, 0.035 + i * 0.01, pz);
+          ring.visible = modeCfg.soundWaves;
+          this.group.add(ring);
+          this.soundWaveRings.push({ mesh: ring, baseR: 1 + i * 0.25, phase: i * 2.1 });
+        }
+        nodePositions.push(pos);
+      } else if (dev.kind === "radar_60g") {
+        const puck = new THREE.Mesh(
+          new THREE.CylinderGeometry(0.085, 0.095, 0.032, 20),
+          new THREE.MeshStandardMaterial({ color: "#f8fafc", roughness: 0.3, metalness: 0.25 }),
+        );
+        puck.position.set(px, py, pz);
+        this.group.add(puck);
+        nodePositions.push(pos);
+      }
+    }
+
+    // Build sleek PLC powerline mesh topology curves connecting PLC host -> devices
+    if (hostPos && nodePositions.length > 0) {
+      for (const target of nodePositions) {
+        const mid = hostPos.clone().lerp(target, 0.5);
+        mid.y = Math.max(hostPos.y, target.y) + 0.35;
+        const curve = new THREE.QuadraticBezierCurve3(hostPos, mid, target);
+        const pts = curve.getPoints(20);
+        const geo = new THREE.BufferGeometry().setFromPoints(pts);
+        const mat = new THREE.LineBasicMaterial({
+          color: "#0ea5e9",
+          transparent: true,
+          opacity: 0.48,
+        });
+        this.plcLinesGroup.add(new THREE.Line(geo, mat));
+      }
+    }
+    this.plcLinesGroup.visible = this.plcVisible;
+    this.applyCurtainAndLightState(this.currentMode);
+    // animation triggered only on user setSceneMode
+    this.three.invalidate();
+  }
+
+  private inferDefaultDevices(plan: Plan): HarmonyDevice3DSpec[] {
+    const out: HarmonyDevice3DSpec[] = [];
+    const tv = plan.furniture.find((f) => String(f.key || "").toLowerCase().includes("tvcabinet"));
+    if (tv) {
+      out.push({
+        id: "auto-tv-v5",
+        kind: "smart_screen_v5",
+        name: "华为智慧屏 V5 Pro",
+        model: "Vision V5 Pro",
+        x: tv.x,
+        y: tv.y,
+        z: Math.max(1250, (tv.h || 500) + 680),
+        rot: tv.rot || 0,
+      });
+      out.push({
+        id: "auto-sx-1",
+        kind: "sound_x",
+        name: "华为 Sound X 空间音频",
+        model: "Sound X 2024",
+        x: tv.x + 1150,
+        y: tv.y + 180,
+        z: 0,
+      });
+    }
+    return out;
+  }
+
+  public setSceneMode(mode: HarmonySceneMode) {
+    this.currentMode = mode;
+    const cfg = HARMONY_SCENE_MODES[mode];
+    const screenTex = makeScreenTexture(cfg.screenTitle, cfg.screenSubtitle, cfg.screenAccent, 512, 288);
+    const panelTex = makeScreenTexture(`中控屏 S2 · ${cfg.label}`, `${cfg.kelvin} · 23.5°C`, cfg.screenAccent, 320, 180);
+    for (const mat of this.screenMats) {
+      mat.map?.dispose();
+      mat.map = screenTex;
+      mat.emissiveMap = screenTex;
+      mat.emissiveIntensity = mode === "cinema" ? 1.05 : mode === "away_guard" ? 0.22 : 0.72;
+      mat.needsUpdate = true;
+    }
+    for (const mat of this.panelMats) {
+      mat.map?.dispose();
+      mat.map = panelTex;
+      mat.emissiveMap = panelTex;
+      mat.needsUpdate = true;
+    }
+    for (const r of this.soundWaveRings) {
+      r.mesh.visible = cfg.soundWaves;
+      const m = r.mesh.material as THREE.MeshBasicMaterial;
+      m.color.set(mode === "cinema" ? "#f59e0b" : "#14b8a6");
+    }
+    this.applyCurtainAndLightState(mode);
+    this.startSoundAnimationPulse(2200);
+    this.three.invalidate();
+  }
+
+  private applyCurtainAndLightState(mode: HarmonySceneMode) {
+    const cfg = HARMONY_SCENE_MODES[mode];
+    this.three.setLightingMood(cfg.lightingMood);
+    // Physically retract or close motorized curtains in ThreeView
+    const curtainScaleX = 1.0 - cfg.curtainOpenRatio * 0.58;
+    for (const [id, grp] of this.three.furniture.entries()) {
+      const f = this.three.plan?.furniture.find((x) => x.id === id);
+      if (f && String(f.key || "").toLowerCase().includes("curtain")) {
+        grp.scale.x = Math.max(0.32, curtainScaleX);
+      }
+    }
+  }
+
+  private startSoundAnimationPulse(durationMs = 2200) {
+    if (this.rafId) {
+      cancelAnimationFrame(this.rafId);
+      this.rafId = 0;
+    }
+    const cfg = HARMONY_SCENE_MODES[this.currentMode];
+    if (!cfg.soundWaves || !this.soundWaveRings.length) return;
+    const t0 = performance.now();
+    let frame = 0;
+    const tick = () => {
+      frame++;
+      const now = performance.now();
+      const elapsed = now - t0;
+      const t = now * 0.0022;
+      for (const item of this.soundWaveRings) {
+        const pulse = 0.88 + 0.28 * Math.sin(t + item.phase);
+        item.mesh.scale.set(pulse, pulse, 1);
+        const mat = item.mesh.material as THREE.MeshBasicMaterial;
+        mat.opacity = Math.max(0.16, 0.50 * (1.22 - pulse * 0.58));
+      }
+      if (frame % 2 === 0) this.three.invalidate();
+      if (elapsed < durationMs) {
+        this.rafId = requestAnimationFrame(tick);
+      } else {
+        this.rafId = 0;
+        this.three.invalidate();
+      }
+    };
+    this.rafId = requestAnimationFrame(tick);
+  }
+}

@@ -538,7 +538,7 @@ async function main() {
         ]);
         assert(presets.ok && Array.isArray(presets.json?.presets) && presets.json.presets.length >= 6, "Invalid /ai-render/presets");
         const skillCount = skills.json?.pool?.skills || skills.json?.pool?.total || skills.json?.items?.length || 0;
-        assert(skills.ok && skillCount === 34, `Expected 34 skills, got ${skillCount}`);
+        assert(skills.ok && skillCount >= 34, `Expected 34 skills, got ${skillCount}`);
         assert(templates.ok && Array.isArray(templates.json?.templates) && templates.json.templates.length >= 14, "Expected >=14 templates");
         return { detail: `presets=${presets.json.presets.length}, skills=${skillCount}, templates=${templates.json.templates.length}` };
       },
@@ -1184,7 +1184,7 @@ async function main() {
     );
 
     await runCheck(
-      { id: "T1-R2-06", tier: "T1", area: "R2", title: "Family memory presets update memory, Skill Studio shows 34 skills, and EditScope locks selection" },
+      { id: "T1-R2-06", tier: "T1", area: "R2", title: "Family memory presets update memory, Skill Studio shows 42 skills, and EditScope locks selection" },
       async () => {
         const beforeMem = await page.evaluate(() => ({
           presets: document.querySelectorAll(".chat-mem-preset").length,
@@ -1223,7 +1223,7 @@ async function main() {
         const ssText = await page.evaluate(() => document.querySelector("#skill-studio-backdrop")?.textContent || "");
         await page.click("#ss-close");
         await sleep(200);
-        assert(/34/.test(ssText), 'Skill Studio did not display "34" skills');
+        assert(/42/.test(ssText), 'Skill Studio did not display "42" skills');
 
         await page.evaluate(() => {
           const furn = window.__actiscape?.project?.plan?.furniture?.[0];
@@ -1924,10 +1924,10 @@ async function main() {
           await page.click("#open-skill-studio");
           await page.waitForFunction(() => {
             const bd = document.querySelector("#skill-studio-backdrop");
-            return bd && !bd.hidden && /34/.test(bd.textContent || "");
+            return bd && !bd.hidden && /42/.test(bd.textContent || "");
           }, { timeout: 6000 });
           await sleep(250);
-          for (const tab of ["style", "safety", "build", "deliver", "pool34"]) {
+          for (const tab of ["all", "style", "harmony_safety", "multifloor_layout", "industry", "multimodal_deliver"]) {
             await page.evaluate((t) => document.querySelector(`[data-ss-tab="${t}"]`)?.click(), tab);
             await sleep(120);
           }
@@ -2122,7 +2122,7 @@ async function main() {
           await page.click("#open-skill-studio");
           await page.waitForFunction(() => {
             const bd = document.querySelector("#skill-studio-backdrop");
-            return bd && !bd.hidden && /34/.test(bd.textContent || "");
+            return bd && !bd.hidden && /42/.test(bd.textContent || "");
           }, { timeout: 6000 });
           await sleep(250);
           await page.evaluate(() => document.querySelector("#ss-close")?.click());

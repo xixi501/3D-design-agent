@@ -1,0 +1,78 @@
+{
+  "schemaVersion": "actiscape.skill.v1",
+  "id": "duplex-vertical-circulation",
+  "name": "双层复式楼梯净空与垂直动线规划",
+  "version": "1.0.0",
+  "kind": "layout",
+  "status": "verified",
+  "activation": "active",
+  "summary": "面向 120-400㎡ 双层复式别墅与跃层公寓：科学组织 1F 公区与 2F 私区垂直动线、楼梯上下口 ≥1200mm 缓冲净空与挑空玻璃护栏安全规范。",
+  "appliesTo": {
+    "modes": [
+      "generate_rectangular"
+    ],
+    "roomKinds": [
+      "living_dining",
+      "hallway"
+    ],
+    "areaM2": [
+      80,
+      400
+    ],
+    "projectState": "empty",
+    "requiredInputs": [
+      "首层与二层平面尺寸与层高",
+      "楼梯形式（直跑/折跑/挑空）"
+    ]
+  },
+  "notApplicable": [
+    "单层小微开间（<40㎡）",
+    "需要改动主体承重剪力墙"
+  ],
+  "capabilities": [
+    "scene.read",
+    "catalog.search",
+    "candidate.propose",
+    "candidate.preflight",
+    "candidate.review",
+    "candidate.render"
+  ],
+  "judgements": [
+    "J-CIR-01",
+    "J-CIR-02",
+    "J-CIR-04",
+    "J-DOOR-01",
+    "J-OVER-01"
+  ],
+  "composition": {
+    "maxPerTask": 1,
+    "conflictsWith": []
+  },
+  "license": {
+    "spdx": "MIT",
+    "attribution": "repository:ATTRIBUTIONS.md"
+  },
+  "validation": {
+    "structure": true,
+    "dryRun": true,
+    "realCore": true
+  },
+  "stageHints": {
+    "intake": [
+      "什么时候用"
+    ],
+    "asset": [
+      "第 1 步 "
+    ],
+    "layout": [
+      "第 2 步 "
+    ],
+    "check": [
+      "怎么验证"
+    ],
+    "repair": [
+      "第 7 步 ",
+      "怎么验证"
+    ]
+  }
+}

@@ -1,0 +1,80 @@
+{
+  "schemaVersion": "actiscape.skill.v1",
+  "id": "medical-rehab-accessibility",
+  "name": "医养康复病区无障碍与毫米波守护布局",
+  "version": "1.0.0",
+  "kind": "layout",
+  "status": "verified",
+  "activation": "active",
+  "summary": "针对智慧医养结合康复照护中心与适老病区：强制保障 Ø1500mm 轮椅回转圆、≥1200mm 护理转运通道、双床护距与全覆盖 60GHz 防跌倒监测。",
+  "appliesTo": {
+    "modes": [
+      "generate_rectangular"
+    ],
+    "roomKinds": [
+      "bedroom",
+      "bathroom",
+      "living_dining"
+    ],
+    "areaM2": [
+      45,
+      450
+    ],
+    "projectState": "any",
+    "requiredInputs": [
+      "康复大厅/护士站/看护病房平面",
+      "无障碍照护等级与病床数量"
+    ]
+  },
+  "notApplicable": [
+    "手术室洁净暖通管线设计",
+    "辐射防护专项屏蔽工程"
+  ],
+  "capabilities": [
+    "scene.read",
+    "catalog.search",
+    "candidate.propose",
+    "candidate.preflight",
+    "candidate.review",
+    "candidate.render"
+  ],
+  "judgements": [
+    "J-CIR-01",
+    "J-CIR-04",
+    "J-BATH-01",
+    "J-BATH-02",
+    "J-LIGHT-03",
+    "J-STA-01"
+  ],
+  "composition": {
+    "maxPerTask": 1,
+    "conflictsWith": []
+  },
+  "license": {
+    "spdx": "MIT",
+    "attribution": "repository:ATTRIBUTIONS.md"
+  },
+  "validation": {
+    "structure": true,
+    "dryRun": true,
+    "realCore": true
+  },
+  "stageHints": {
+    "intake": [
+      "什么时候用"
+    ],
+    "asset": [
+      "第 1 步 "
+    ],
+    "layout": [
+      "第 2 步 "
+    ],
+    "check": [
+      "怎么验证"
+    ],
+    "repair": [
+      "第 7 步 ",
+      "怎么验证"
+    ]
+  }
+}

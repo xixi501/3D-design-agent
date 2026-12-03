@@ -1,0 +1,75 @@
+{
+  "schemaVersion": "actiscape.skill.v1",
+  "id": "seismic-nonstructural-anchor",
+  "name": "7/8度抗震区高柜防倾覆墙锚规划",
+  "version": "1.0.0",
+  "kind": "modifier",
+  "status": "verified",
+  "activation": "active",
+  "summary": "对标 GB 50011-2010 §13.2 非结构构件抗震要求：自动识别高宽比超限的高大衣柜/书柜，规避砸床与封堵逃生门风险并规划 304 不锈钢 L 型防震墙锚。",
+  "appliesTo": {
+    "modes": [
+      "generate_rectangular",
+      "edit"
+    ],
+    "roomKinds": [
+      "bedroom",
+      "living_dining",
+      "study"
+    ],
+    "areaM2": [
+      6,
+      400
+    ],
+    "projectState": "any",
+    "requiredInputs": [
+      "当前三维场景高柜列表",
+      "设防烈度（6度/7度/8度）"
+    ]
+  },
+  "notApplicable": [
+    "主体建筑框架柱抗震结构配筋计算"
+  ],
+  "capabilities": [
+    "scene.read",
+    "catalog.search",
+    "candidate.review"
+  ],
+  "judgements": [
+    "J-STA-01",
+    "J-DOOR-01",
+    "J-CIR-01",
+    "J-WALL-01"
+  ],
+  "composition": {
+    "maxPerTask": 1,
+    "conflictsWith": []
+  },
+  "license": {
+    "spdx": "MIT",
+    "attribution": "repository:ATTRIBUTIONS.md"
+  },
+  "validation": {
+    "structure": true,
+    "dryRun": true,
+    "realCore": true
+  },
+  "stageHints": {
+    "intake": [
+      "什么时候用"
+    ],
+    "asset": [
+      "第 1 步 "
+    ],
+    "layout": [
+      "第 2 步 "
+    ],
+    "check": [
+      "怎么验证"
+    ],
+    "repair": [
+      "第 7 步 ",
+      "怎么验证"
+    ]
+  }
+}

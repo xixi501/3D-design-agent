@@ -32,6 +32,8 @@ import { Fh } from "./modeling/furniture-2d.js";
 import * as THREE from "three";
 import { GLTFExporter } from "three/examples/jsm/exporters/GLTFExporter.js";
 import { initSafetyTwinPlugin } from "./plugins/safety-twin-plugin.js";
+import { initAgentArtsCockpitPlugin } from "./plugins/agentarts-cockpit-plugin.js";
+import { MultiFloor3DController, type MultiFloorViewMode } from "./views/multi-floor-3d.js";
 import { initSceneGalleryPlugin } from "./plugins/scene-gallery-plugin.js";
 import { initAiRenderPlugin } from "./plugins/ai-render-plugin.js";
 import { initSkillStudioPlugin } from "./plugins/skill-studio-plugin.js";
@@ -88,7 +90,7 @@ root.innerHTML = `<header class="app-bar">
     <button id="mobile-agent" class="mobile-only" title="打开 AI 设计搭档">AI</button>
     <button id="context-toggle" class="mobile-only" title="打开项目上下文">属性</button>
     <button id="save-project" class="primary">保存</button>
-    <button id="open-guide" class="quiet guide-pill-btn" type="button" title="打开 3 步快速上手与功能说明" aria-label="使用指引">? 指引</button>
+    <button id="open-agentarts-hub" type="button" class="hub-bar-btn" title="华为云 AgentArts 多智能体编排、双 MCP 与盘古知识库中枢">AgentArts 中枢</button><details class="product-tour-menu" id="product-tour-menu"><summary id="product-tour-btn">产品特色 <svg width="11" height="11" viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="1.8" style="margin-left:3px;vertical-align:-1px" aria-hidden="true"><path d="M3 4.5l3 3 3-3"/></svg></summary><div class="product-tour-pop"><div class="pt-head">核心产品特色快速体验</div><button type="button" data-tour="duplex"><strong>01 立体多层与爆炸分层</strong><span>260㎡ 双层空中别墅 1F/2F 立体剖析</span></button><button type="button" data-tour="harmony"><strong>02 鸿蒙智家五模声光联动</strong><span>中控屏 S2、智慧屏、Sound X 影院模式</span></button><button type="button" data-tour="medical"><strong>03 医养康养与 60GHz 守护</strong><span>320㎡ 双层医养中心无障碍与安全体检</span></button><button type="button" data-tour="agentarts"><strong>04 AgentArts 智算与评测中枢</strong><span>5-Agent 拓扑、双 MCP、盘古 RAG、20 题评测</span></button><button type="button" data-tour="skills"><strong>05 42 项技能契约与写实大片</strong><span>场景智能推荐、契约透视与多机位出图</span></button></div></details><button id="open-guide" class="quiet guide-pill-btn" type="button" title="打开 3 步快速上手与功能说明" aria-label="使用指引">? 指引</button>
     <button id="toggle-right-rail" class="rail-toggle-btn active" type="button" title="展开或收起右侧检视与孪生栏">${svgIcon("panelRight", 15)}</button>
   </div>
 </header>
@@ -224,7 +226,7 @@ root.innerHTML = `<header class="app-bar">
                 ${svgIcon("blueprint", 15)}<span>上传 2D 户型图重建 3D</span>
               </button>
               <button id="empty-example" type="button" class="landing-btn-secondary">
-                <span>探索 14 套精品样板画廊</span><span aria-hidden="true">→</span>
+                <span>探索 20 套多层与行业样板</span><span aria-hidden="true">→</span>
               </button>
               <button id="empty-prompt" type="button" class="landing-btn-link">
                 从空白画布开始
@@ -237,12 +239,12 @@ root.innerHTML = `<header class="app-bar">
                 <span>真 3D 几何严格锁定</span>
               </div>
               <div class="landing-metric">
-                <strong>34<em>项</em></strong>
-                <span>空间与国标技能库</span>
+                <strong>42<em>项</em></strong>
+                <span>AgentArts 技能与国标库</span>
               </div>
               <div class="landing-metric">
                 <strong>60<em>GHz</em></strong>
-                <span>鸿蒙安全与物理孪生</span>
+                <span>鸿蒙 PLC + 60GHz 孪生</span>
               </div>
             </div>
           </div>
@@ -286,23 +288,23 @@ root.innerHTML = `<header class="app-bar">
             </div>
 
             <div class="landing-bento-row">
-              <button type="button" class="landing-bento-card" data-landing-template="elderly-care-hazard" data-landing-name="第一幕 适老与鸿蒙看护孪生" data-open-twin="1">
-                <img src="/showcase-thumbs/elderly-hazard.jpg?v=v11" alt="适老与鸿蒙看护孪生" loading="lazy" />
+              <button type="button" class="landing-bento-card" data-landing-template="duplex-harmony-villa" data-landing-name="260㎡ 鸿蒙双层空中别墅" data-open-twin="1">
+                <img src="/showcase-thumbs/duplex-harmony-villa.jpg?v=v15" alt="260㎡ 鸿蒙全屋智能双层空中别墅" loading="lazy" />
                 <div class="landing-bento-overlay">
-                  <span class="landing-bento-eyebrow">华为鸿蒙智家 60GHz 雷达</span>
+                  <span class="landing-bento-eyebrow">立体双层剖析 · 鸿蒙五模软硬件矩阵</span>
                   <div class="landing-bento-foot">
-                    <strong>第一幕 适老无障碍与看护孪生</strong>
+                    <strong>260㎡ 鸿蒙全屋智能双层空中别墅</strong>
                     <span class="landing-bento-arrow" aria-hidden="true">→</span>
                   </div>
                 </div>
               </button>
 
-              <button type="button" class="landing-bento-card" data-landing-template="seismic-bedroom-hazard" data-landing-name="第二幕 7度刚体地震推演" data-open-twin="1">
-                <img src="/showcase-thumbs/seismic-hazard.jpg?v=v11" alt="7度刚体地震推演" loading="lazy" />
+              <button type="button" class="landing-bento-card" data-landing-template="med-rehab-care-center" data-landing-name="320㎡ 双层智慧医养康复中心" data-open-twin="1">
+                <img src="/showcase-thumbs/med-rehab-care-center.jpg?v=v15" alt="320㎡ 双层智慧医养康复中心" loading="lazy" />
                 <div class="landing-bento-overlay">
-                  <span class="landing-bento-eyebrow">Rapier3D 物理引擎 · 防倾覆墙锚</span>
+                  <span class="landing-bento-eyebrow">GB 50763 无障碍 · 华为云 A2A 配单</span>
                   <div class="landing-bento-foot">
-                    <strong>第二幕 7 度刚体地震推演</strong>
+                    <strong>320㎡ 双层智慧医养与 60GHz 守护</strong>
                     <span class="landing-bento-arrow" aria-hidden="true">→</span>
                   </div>
                 </div>
@@ -1430,6 +1432,7 @@ async function repairScene(roomId?: string) {
         if (res.project) {
           await display(res.project);
           safetyTwinPlugin?.onProjectChanged();
+  if (project) multiFloor3d.syncFromPlan(project.plan);
         }
         message(
           res.applied
@@ -1644,6 +1647,7 @@ async function open(next: Project) {
   }
   chat.clearEditScopeLock();
   safetyTwinPlugin?.onProjectChanged();
+  if (project) multiFloor3d.syncFromPlan(project.plan);
   const url = new URL(location.href);
   url.searchParams.set("project", next.id);
   window.history.replaceState(null, "", url);
@@ -3484,6 +3488,58 @@ if (import.meta.env.DEV || new URLSearchParams(location.search).has("debug"))
     exportSceneGlb: exportSceneGlbBuffer,
     THREE,
   };
+const multiFloor3d = new MultiFloor3DController(three.scene, {
+  onInvalidate: () => three.invalidate(),
+  onSwitchEditableLevel: (targetLevel: number) => {
+    if (!project) return;
+multiFloor3d.setGroundVisibilityHandler((vis) => three.setGroundFloorVisible(vis));
+    const mf = (project.plan.source as any)?.multiFloor;
+    if (!mf || !Array.isArray(mf.levels)) return;
+    const prevLevel = Number(mf.activeLevel || 1);
+    const targetEntry = mf.levels.find((l: any) => Number(l.level) === targetLevel);
+    if (!targetEntry?.plan) return;
+    const curSnap = JSON.parse(JSON.stringify(project.plan));
+    if (curSnap.source) delete curSnap.source.multiFloor;
+    const nextLevels = mf.levels.map((l: any) =>
+      Number(l.level) === prevLevel ? { ...l, plan: curSnap } : l,
+    );
+    const nextPlan = JSON.parse(JSON.stringify(targetEntry.plan));
+    nextPlan.source = {
+      ...(nextPlan.source || {}),
+      domain: (project.plan.source as any)?.domain,
+      harmonyDevices: (project.plan.source as any)?.harmonyDevices || [],
+      multiFloor: {
+        ...mf,
+        activeLevel: targetLevel,
+        defaultViewMode: targetLevel,
+        levels: nextLevels,
+      },
+    };
+    project = { ...project, plan: nextPlan };
+    void refresh().then(() => {
+      safetyTwinPlugin?.onProjectChanged();
+  if (project) multiFloor3d.syncFromPlan(project.plan);
+      multiFloor3d.syncFromPlan(project!.plan);
+      message(`已切换至 ${targetEntry.name || `${targetLevel}F`}`);
+    });
+  },
+  onFrameBuilding: (mode: MultiFloorViewMode) => {
+    if (!project) return;
+    const isTall = mode === "all" || mode === "exploded";
+    const pose = three.computeFramedBirdseyePose();
+    if (isTall) {
+      const target = pose.target.clone();
+      target.y = mode === "exploded" ? 3.2 : 2.2;
+      const dir = pose.pos.clone().sub(pose.target).normalize();
+      const dist = pose.pos.distanceTo(pose.target) * (mode === "exploded" ? 1.48 : 1.24);
+      three.flyCameraTo(target.clone().addScaledVector(dir, dist), target, 420);
+    } else {
+      three.flyCameraTo(pose.pos, pose.target, 360);
+    }
+  },
+});
+(window as any).__actiscapeMultiFloor = multiFloor3d;
+
 safetyTwinPlugin = initSafetyTwinPlugin({
   three,
   getProject: () => project,
@@ -3494,6 +3550,76 @@ safetyTwinPlugin = initSafetyTwinPlugin({
   },
   notifyMessage: message,
 });
+
+const agentArtsCockpit = initAgentArtsCockpitPlugin({
+  getProject: () => project,
+  notifyMessage: (msg) => message(msg),
+});
+(window as any).__actiscapeAgentArts = agentArtsCockpit;
+document.getElementById("open-agentarts-hub")?.addEventListener("click", () => {
+  void agentArtsCockpit.open("workflow");
+});
+
+const launchShowcaseTemplate = async (
+  tplId: string,
+  title: string,
+  opts?: {
+    openTwin?: boolean;
+    exploded?: boolean;
+    harmonyMode?: "welcome" | "focus" | "cinema" | "night_care" | "away_guard";
+  },
+) => {
+  try {
+    message(`正在载入「${title}」…`);
+    const created = await post<Project>("/projects", { name: title });
+    const res = await post<{ project: Project }>(`/projects/${created.id}/apply-template`, {
+      templateId: tplId,
+    });
+    await open(res.project);
+    setView("3d", false);
+    if (opts?.exploded) {
+      setTimeout(() => multiFloor3d.setViewMode("exploded"), 320);
+    }
+    if (opts?.openTwin) {
+      safetyTwinPlugin?.openTwinInspectorTab();
+      void safetyTwinPlugin?.runAudit?.().catch(() => {});
+    }
+    if (opts?.harmonyMode) {
+      setTimeout(() => {
+        (safetyTwinPlugin as any)?.setHarmonySceneMode?.(opts.harmonyMode);
+      }, 420);
+    }
+  } catch (e: any) {
+    message(`载入样板失败：${e?.message || String(e)}`);
+  }
+};
+
+document.querySelectorAll<HTMLButtonElement>("#product-tour-menu [data-tour]").forEach((btn) => {
+  btn.addEventListener("click", () => {
+    const menu = document.getElementById("product-tour-menu") as HTMLDetailsElement | null;
+    if (menu) menu.open = false;
+    const key = btn.dataset.tour;
+    if (key === "duplex") {
+      void launchShowcaseTemplate("duplex-harmony-villa", "260㎡ 鸿蒙全屋智能双层空中别墅", {
+        exploded: true,
+      });
+    } else if (key === "harmony") {
+      void launchShowcaseTemplate("commercial-harmony-flagship", "280㎡ 鸿蒙智家旗舰体验厅", {
+        openTwin: true,
+        harmonyMode: "cinema",
+      });
+    } else if (key === "medical") {
+      void launchShowcaseTemplate("med-rehab-care-center", "320㎡ 双层智慧医养康复中心", {
+        openTwin: true,
+      });
+    } else if (key === "agentarts") {
+      void agentArtsCockpit.open("workflow");
+    } else if (key === "skills") {
+      document.getElementById("open-skill-studio")?.click();
+    }
+  });
+});
+
 const guideDialog = $<HTMLDialogElement>("#guide-dialog");
 $("#open-guide").onclick = () => {
   if (!guideDialog.open) guideDialog.showModal();

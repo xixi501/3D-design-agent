@@ -4,6 +4,13 @@
   "sourceCommit": "d547afd3e07deb8dab06fea31d482f0ffc0ed9bb",
   "skills": [
     {
+      "id": "agentarts-a2a-bom-advisor",
+      "version": "1.0.0",
+      "kind": "modifier",
+      "status": "verified",
+      "activation": "active"
+    },
+    {
       "id": "aging-friendly",
       "version": "0.2.0",
       "kind": "modifier",
@@ -32,9 +39,30 @@
       "activation": "active"
     },
     {
+      "id": "commercial-flagship-showroom",
+      "version": "1.0.0",
+      "kind": "layout",
+      "status": "verified",
+      "activation": "active"
+    },
+    {
       "id": "dining-island",
       "version": "0.2.0",
       "kind": "layout",
+      "status": "verified",
+      "activation": "active"
+    },
+    {
+      "id": "duplex-vertical-circulation",
+      "version": "1.0.0",
+      "kind": "layout",
+      "status": "verified",
+      "activation": "active"
+    },
+    {
+      "id": "embodied-mujoco-scene-export",
+      "version": "1.0.0",
+      "kind": "modifier",
       "status": "verified",
       "activation": "active"
     },
@@ -70,6 +98,13 @@
       "id": "guest-bedroom",
       "version": "0.3.0",
       "kind": "layout",
+      "status": "verified",
+      "activation": "active"
+    },
+    {
+      "id": "harmonyos-whole-home-plc",
+      "version": "1.0.0",
+      "kind": "modifier",
       "status": "verified",
       "activation": "active"
     },
@@ -144,6 +179,13 @@
       "activation": "active"
     },
     {
+      "id": "medical-rehab-accessibility",
+      "version": "1.0.0",
+      "kind": "layout",
+      "status": "verified",
+      "activation": "active"
+    },
+    {
       "id": "nursery",
       "version": "0.2.0",
       "kind": "layout",
@@ -181,6 +223,13 @@
     {
       "id": "rental-makeover",
       "version": "0.2.0",
+      "kind": "modifier",
+      "status": "verified",
+      "activation": "active"
+    },
+    {
+      "id": "seismic-nonstructural-anchor",
+      "version": "1.0.0",
       "kind": "modifier",
       "status": "verified",
       "activation": "active"
@@ -228,6 +277,13 @@
       "activation": "active"
     },
     {
+      "id": "university-ai-lab-layout",
+      "version": "1.0.0",
+      "kind": "layout",
+      "status": "verified",
+      "activation": "active"
+    },
+    {
       "id": "utility-storage",
       "version": "0.2.0",
       "kind": "layout",
@@ -243,16 +299,21 @@
     }
   ],
   "active": [
+    "agentarts-a2a-bom-advisor",
     "aging-friendly",
     "asset-curator",
     "balcony-laundry",
     "bathroom-standard",
+    "commercial-flagship-showroom",
     "dining-island",
+    "duplex-vertical-circulation",
+    "embodied-mujoco-scene-export",
     "entry-storage",
     "floorplan-intake",
     "floorplan-reconstruction",
     "gaming-room",
     "guest-bedroom",
+    "harmonyos-whole-home-plc",
     "home-gym",
     "home-office",
     "kids-room",
@@ -263,18 +324,21 @@
     "living-dining-small",
     "master-bedroom",
     "media-room",
+    "medical-rehab-accessibility",
     "nursery",
     "office-workstation",
     "pet-friendly",
     "photo-object-import",
     "rectangular-living-reading",
     "rental-makeover",
+    "seismic-nonstructural-anchor",
     "social-reading-zone",
     "studio-micro",
     "style-coherence",
     "tatami-multipurpose",
     "tea-room",
     "universal-spatial-base",
+    "university-ai-lab-layout",
     "utility-storage",
     "villa-ground-floor"
   ],

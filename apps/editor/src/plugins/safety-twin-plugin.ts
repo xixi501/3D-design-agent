@@ -1,3 +1,4 @@
+import { HarmonyDevices3DController, HARMONY_SCENE_MODES, type HarmonySceneMode } from "./harmony-devices-3d.js";
 import { post } from "../api.js";
 import {
   auditSafety,
@@ -559,6 +560,15 @@ const PLUGIN_CSS = `
 .st-hero-head, .st-hero-title { flex-wrap: nowrap !important; gap: 6px !important; }
 .st-hero-title strong, .st-hero-head strong { white-space: nowrap !important; font-size: 13.5px !important; }
 #st-kb-chip, .st-kb-chip { white-space: nowrap !important; font-size: 10.5px !important; padding: 2px 7px !important; flex-shrink: 0 !important; }
+
+.st-harmony-modes { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; margin-top: 8px; }
+.st-hm-btn { min-height: 34px; border-radius: 9px; border: 1px solid #d5e2df; background: #f8fbfa; color: #1f2937; font-size: 12px; font-weight: 600; cursor: pointer; padding: 5px 6px; white-space: nowrap; transition: all 0.14s ease; }
+.st-hm-btn:hover { border-color: #0f766e; color: #0f766e; background: #f0fdfa; }
+.st-hm-btn.active { background: #0f766e; color: #ffffff; border-color: #0f766e; box-shadow: 0 3px 10px rgba(15, 118, 110, 0.22); }
+.st-hm-desc { margin: 8px 0 0; font-size: 11.5px; line-height: 1.5; color: #475569; background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 9px; padding: 7px 9px; }
+.st-hm-hw-row { display: flex; flex-wrap: wrap; gap: 5px; margin-top: 7px; align-items: center; justify-content: space-between; }
+.st-hm-hw-chips { display: flex; flex-wrap: wrap; gap: 4px; }
+.st-hm-chip { font-size: 10.5px; padding: 2px 7px; border-radius: 999px; background: #eef7f5; color: #0f766e; border: 1px solid #c7e6e0; font-weight: 600; }
 `;
 
 interface BaselineMetrics {
@@ -580,6 +590,7 @@ export function initSafetyTwinPlugin(host: SafetyTwinHostBridge) {
     host.three.invalidate(),
   );
   const drill = new RapierSeismicDrillController(host.three);
+  const harmony3d = new HarmonyDevices3DController(host.three);
   let lastAudit: any = null;
   let auditSeq = 0;
   let selectedIntensity: 6 | 7 | 8 = 7;
@@ -616,7 +627,33 @@ export function initSafetyTwinPlugin(host: SafetyTwinHostBridge) {
     </div>
 
     <div class="st-step-card">
+      
+    <div class="st-card" id="st-harmony-card">
       <div class="st-step-head">
+        <span class="st-step-num" style="background:#0f766e;">H</span>
+        <strong>华为鸿蒙智家 · 五大场景联动</strong>
+      </div>
+      <div class="st-harmony-modes" id="st-harmony-modes">
+        <button type="button" class="st-hm-btn active" data-hm="welcome">归家迎宾</button>
+        <button type="button" class="st-hm-btn" data-hm="focus">专注研学</button>
+        <button type="button" class="st-hm-btn" data-hm="cinema">影院沉浸</button>
+        <button type="button" class="st-hm-btn" data-hm="night_care">适老起夜</button>
+        <button type="button" class="st-hm-btn" data-hm="away_guard">离家布防</button>
+        <button type="button" class="st-hm-btn active" id="st-plc-toggle" aria-pressed="true">PLC 组网</button>
+      </div>
+      <p class="st-hm-desc" id="st-hm-desc">4000K 暖白渐亮 · 电动梦幻帘开启 85% · 智慧屏迎宾 · Sound X 轻柔声场</p>
+      <div class="st-hm-hw-row">
+        <div class="st-hm-hw-chips" id="st-hm-hw-chips">
+          <span class="st-hm-chip">中控屏 S2</span>
+          <span class="st-hm-chip">PLC 主机</span>
+          <span class="st-hm-chip">智慧屏 V5</span>
+          <span class="st-hm-chip">Sound X</span>
+          <span class="st-hm-chip">60GHz 雷达</span>
+        </div>
+      </div>
+    </div>
+
+    <div class="st-step-head">
         <span class="st-step-num">1</span>
         <strong>选择体验样板或体检当前空间</strong>
       </div>
@@ -1266,6 +1303,33 @@ export function initSafetyTwinPlugin(host: SafetyTwinHostBridge) {
     }
   };
 
+  
+  let plcMeshOn = true;
+  rootEl.querySelectorAll<HTMLButtonElement>(".st-hm-btn[data-hm]").forEach((btn) => {
+    btn.addEventListener("click", () => {
+      const mode = btn.dataset.hm as HarmonySceneMode;
+      if (!mode || !HARMONY_SCENE_MODES[mode]) return;
+      rootEl.querySelectorAll(".st-hm-btn[data-hm]").forEach((b) => b.classList.toggle("active", b === btn));
+      const desc = rootEl.querySelector("#st-hm-desc");
+      if (desc) desc.textContent = HARMONY_SCENE_MODES[mode].shortDesc;
+      host.setViewMode("3d");
+      const proj = host.getProject();
+      if (proj) harmony3d.syncFromPlan(proj.plan);
+      harmony3d.setSceneMode(mode);
+      if (mode === "night_care") {
+        void runAudit().catch(() => {});
+      }
+      host.notifyMessage(`华为鸿蒙智家已切换至「${HARMONY_SCENE_MODES[mode].label}」：${HARMONY_SCENE_MODES[mode].shortDesc}`);
+    });
+  });
+  rootEl.querySelector<HTMLButtonElement>("#st-plc-toggle")?.addEventListener("click", (ev) => {
+    plcMeshOn = !plcMeshOn;
+    const b = ev.currentTarget as HTMLButtonElement;
+    b.classList.toggle("active", plcMeshOn);
+    b.setAttribute("aria-pressed", String(plcMeshOn));
+    harmony3d.setPlcMeshVisible(plcMeshOn);
+  });
+
   rootEl.querySelector("#st-run-quake")!.addEventListener("click", async () => {
     const proj = host.getProject();
     if (!proj) {
@@ -1562,8 +1626,17 @@ export function initSafetyTwinPlugin(host: SafetyTwinHostBridge) {
       overlay.setBadgesVisible(on);
       host.three.invalidate();
     },
+    harmony3d,
+    setHarmonySceneMode: (mode: HarmonySceneMode) => {
+      const sel = '.st-hm-btn[data-hm="' + mode + '"]';
+      const btn = rootEl.querySelector<HTMLButtonElement>(sel);
+      if (btn) btn.click();
+      else harmony3d.setSceneMode(mode);
+    },
     onProjectChanged: () => {
       auditSeq++;
+      const curP = host.getProject();
+      if (curP) harmony3d.syncFromPlan(curP.plan); else harmony3d.clear();
       drill.reset();
       overlay.hide();
       lastAudit = undefined as any;

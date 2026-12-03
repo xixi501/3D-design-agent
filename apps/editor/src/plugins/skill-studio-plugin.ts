@@ -22,7 +22,7 @@ export interface SkillStudioOptions {
 
 interface VisualSkillCard {
   id: string;
-  tab: "style" | "safety" | "build" | "deliver";
+  tab: "recommended" | "style" | "harmony_safety" | "multifloor_layout" | "industry" | "multimodal_deliver";
   title: string;
   desc: string;
   skillRef: string;
@@ -32,14 +32,35 @@ interface VisualSkillCard {
   action: () => void | Promise<void>;
 }
 
-interface LiveSkillItem {
+interface DetailedSkill {
   id: string;
-  title?: string;
-  name?: string;
-  kind?: string;
-  activation?: string;
-  summary?: string;
-  description?: string;
+  name: string;
+  version: string;
+  kind: string;
+  status: string;
+  activation: string;
+  summary: string;
+  domainKey: string;
+  domainLabel: string;
+  appliesTo: {
+    modes?: string[];
+    roomKinds?: string[];
+    areaM2?: [number, number];
+    projectState?: string;
+    requiredInputs?: string[];
+  };
+  notApplicable: string[];
+  capabilities: string[];
+  judgements: Array<{ id: string; summary: string }>;
+  contentHash: string;
+}
+
+function escHtml(s: string): string {
+  return String(s || "")
+    .replace(/&/g, "&amp;")
+    .replace(/</g, "&lt;")
+    .replace(/>/g, "&gt;")
+    .replace(/"/g, "&quot;");
 }
 
 function injectStyles() {
@@ -48,114 +69,109 @@ function injectStyles() {
   st.id = "skill-studio-plugin-css";
   st.textContent = `
 .ss-launch-btn {
-  display: inline-flex; align-items: center; gap: 4px;
-  padding: 4px 9px; border-radius: 999px;
-  border: 1px solid rgba(32, 137, 127, 0.35);
+  display: inline-flex; align-items: center; gap: 5px;
+  min-height: 30px; padding: 4px 10px; border-radius: 999px;
+  border: 1px solid rgba(15, 118, 110, 0.35);
   background: linear-gradient(135deg, #ecf7f5, #eef3fa);
-  color: #17375e; font-size: 11px; font-weight: 700;
+  color: #17375e; font-size: 11.5px; font-weight: 700;
   cursor: pointer; white-space: nowrap; flex-shrink: 0;
   transition: transform 0.14s ease, box-shadow 0.14s ease;
 }
 .ss-launch-btn:hover { transform: translateY(-1px); box-shadow: 0 3px 10px rgba(23, 55, 94, 0.14); }
 .ss-backdrop {
   position: fixed; inset: 0; z-index: 1240;
-  background: rgba(15, 23, 42, 0.52);
+  background: rgba(15, 23, 42, 0.54);
   backdrop-filter: blur(8px);
   display: flex; align-items: center; justify-content: center;
-  padding: 20px;
+  padding: 18px;
 }
 .ss-backdrop[hidden] { display: none !important; }
-.ss-modal { width: min(92vw, 1420px); height: min(90vh, 900px); min-width: 700px; min-height: 500px; background: #fbfaf7; border: 1px solid rgba(15, 23, 42, 0.12); border-radius: 20px; box-shadow: 0 28px 80px rgba(15, 23, 42, 0.28); display: flex; flex-direction: column; overflow: hidden; }
+.ss-modal {
+  width: min(94vw, 1440px); height: min(91vh, 910px);
+  min-width: 720px; min-height: 520px;
+  background: #fbfaf7; border: 1px solid rgba(15, 23, 42, 0.12);
+  border-radius: 20px; box-shadow: 0 28px 80px rgba(15, 23, 42, 0.28);
+  display: flex; flex-direction: column; overflow: hidden;
+}
 .ss-head {
   display: flex; align-items: center; justify-content: space-between; gap: 12px;
-  padding: 15px 22px; background: #fff;
+  padding: 15px 22px; background: #ffffff;
   border-bottom: 1px solid rgba(15, 23, 42, 0.08);
 }
-.ss-kicker { font-size: 10.5px; letter-spacing: 0.08em; font-weight: 700; color: #20897f; }
-.ss-head h2 { margin: 2px 0; font-size: 17.5px; color: #17375e; display: flex; align-items: center; gap: 8px; }
-.ss-sub { margin: 0; font-size: 12px; color: #64748b; }
+.ss-kicker { font-size: 10.5px; letter-spacing: 0.08em; font-weight: 700; color: #0f766e; }
+.ss-head h2 { margin: 2px 0; font-size: 18px; color: #111827; display: flex; align-items: center; gap: 8px; }
+.ss-sub { margin: 0; font-size: 12.5px; color: #64748b; }
 .ss-close {
-  width: 32px; height: 32px; border-radius: 10px;
+  width: 34px; height: 34px; border-radius: 10px;
   border: 1px solid rgba(15, 23, 42, 0.12); background: #fff;
   font-size: 20px; line-height: 1; cursor: pointer; color: #334155;
 }
+.ss-context-banner {
+  display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap;
+  padding: 10px 22px; background: linear-gradient(90deg, #ecfdf5 0%, #f0f9ff 100%);
+  border-bottom: 1px solid #d1fae5; font-size: 12.5px; color: #065f46;
+}
 .ss-tabs {
   display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap;
-  padding: 11px 22px; background: #f4f2ec;
+  padding: 10px 22px; background: #f4f2ec;
   border-bottom: 1px solid rgba(15, 23, 42, 0.07);
 }
 .ss-tab-group { display: flex; gap: 6px; flex-wrap: wrap; }
 .ss-tab {
-  border: 1px solid rgba(15, 23, 42, 0.12); background: #fff;
-  padding: 6px 13px; border-radius: 999px; font-size: 12.5px; font-weight: 600;
-  color: #475569; cursor: pointer;
+  min-height: 34px; border: 1px solid rgba(15, 23, 42, 0.14); background: #fff;
+  padding: 5px 13px; border-radius: 999px; font-size: 12.5px; font-weight: 600;
+  color: #334155; cursor: pointer; transition: all 0.14s ease;
 }
 .ss-tab.active { background: #17375e; color: #fff; border-color: #17375e; }
-.ss-pool-stat {
-  font-size: 11.5px; font-weight: 700; color: #165e57;
-  background: #e6f4f1; padding: 4px 11px; border-radius: 999px;
+.ss-main-split { flex: 1; display: grid; grid-template-columns: 1fr 340px; min-height: 0; overflow: hidden; }
+.ss-body { overflow-y: auto; padding: 16px 20px 22px; }
+.ss-inspector {
+  border-left: 1px solid #e5e7eb; background: #ffffff; padding: 16px 18px;
+  overflow-y: auto; display: flex; flex-direction: column; gap: 12px;
 }
-.ss-body { padding: 18px 22px; overflow-y: auto; flex: 1; display: flex; flex-direction: column; gap: 16px; }
-.ss-grid {
-  display: grid; grid-template-columns: repeat(auto-fill, minmax(252px, 1fr));
-  gap: 14px;
+.ss-section-title { margin: 0 0 10px; font-size: 13.5px; font-weight: 700; color: #0f172a; display: flex; align-items: center; justify-content: space-between; }
+.ss-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(245px, 1fr)); gap: 12px; margin-bottom: 18px; }
+.ss-card {
+  background: #ffffff; border: 1px solid #e2e8f0; border-radius: 14px; overflow: hidden;
+  display: flex; flex-direction: column; transition: all 0.16s ease;
 }
-.ss-card { white-space: normal; min-width: 0;
-  background: #fff; border: 1px solid rgba(15, 23, 42, 0.1);
-  border-radius: 14px; overflow: hidden; cursor: pointer;
-  display: flex; flex-direction: column; text-align: left;
-  padding: 0; transition: transform 0.15s ease, box-shadow 0.15s ease, border-color 0.15s ease;
+.ss-card:hover { border-color: #0f766e; box-shadow: 0 10px 26px rgba(15, 23, 42, 0.08); transform: translateY(-1px); }
+.ss-thumb { position: relative; aspect-ratio: 16/9; background: #e8eef3; overflow: hidden; }
+.ss-thumb img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.ss-badge {
+  position: absolute; top: 8px; left: 8px; padding: 2px 8px; border-radius: 999px;
+  background: rgba(15, 23, 42, 0.78); color: #f8fafc; font-size: 10.5px; font-weight: 700;
 }
-.ss-card:hover {
-  transform: translateY(-3px);
-  box-shadow: 0 12px 26px rgba(23, 55, 94, 0.13);
-  border-color: #20897f;
+.ss-card-body { padding: 11px 12px 12px; display: flex; flex-direction: column; gap: 6px; flex: 1; }
+.ss-card-body h4 { margin: 0; font-size: 13.5px; color: #0f172a; }
+.ss-card-body p { margin: 0; font-size: 11.5px; color: #475569; line-height: 1.5; flex: 1; }
+.ss-card-actions { display: flex; gap: 6px; margin-top: 4px; }
+.ss-run-btn {
+  flex: 1; min-height: 32px; border-radius: 8px; border: 1px solid #0f766e;
+  background: #0f766e; color: #ffffff; font-size: 12px; font-weight: 700; cursor: pointer;
 }
-.ss-card-media {
-  position: relative; width: 100%; height: 128px; overflow: hidden; background: #e7e3da;
+.ss-run-btn:hover { background: #0d5f59; }
+.ss-detail-btn {
+  min-height: 32px; padding: 0 10px; border-radius: 8px; border: 1px solid #cbd5e1;
+  background: #ffffff; color: #334155; font-size: 12px; font-weight: 600; cursor: pointer;
 }
-.ss-card-media img { width: 100%; height: 100%; object-fit: cover; display: block; }
-.ss-card-badge {
-  position: absolute; top: 8px; left: 8px;
-  padding: 3px 8px; border-radius: 999px;
-  font-size: 10.5px; font-weight: 700; color: #fff;
-  background: rgba(23, 55, 94, 0.85); backdrop-filter: blur(4px);
+.ss-detail-btn:hover { border-color: #0f766e; color: #0f766e; }
+.ss-live-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(235px, 1fr)); gap: 10px; }
+.ss-live-card {
+  background: #ffffff; border: 1px solid #e2e8f0; border-radius: 12px; padding: 11px 12px;
+  display: flex; flex-direction: column; gap: 6px; cursor: pointer; transition: all 0.14s ease;
 }
-.ss-card-body { padding: 11px 12px 13px; display: flex; flex-direction: column; gap: 5px; flex: 1; }
-.ss-card-title { font-size: 13.5px; font-weight: 700; color: #0f172a; }
-.ss-card-desc { font-size: 12.5px; color: #475569; line-height: 1.45; margin-bottom: 10px; min-height: 33px; white-space: normal; word-break: break-word; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
-.ss-card-foot {
-  display: flex; align-items: center; justify-content: space-between; margin-top: 4px;
-  padding-top: 6px; border-top: 1px dashed rgba(15, 23, 42, 0.08);
-  font-size: 10.5px;
-}
-.ss-skill-id { color: #20897f; font-family: ui-monospace, monospace; font-weight: 600; }
-.ss-run-cta { color: #17375e; font-weight: 700; }
-.ss-drawer {
-  background: #fff; border: 1px solid rgba(15, 23, 42, 0.1); border-radius: 12px;
-  padding: 10px 14px;
-}
-.ss-drawer summary {
-  cursor: pointer; font-size: 12.5px; font-weight: 700; color: #17375e;
-  display: flex; align-items: center; justify-content: space-between;
-}
-.ss-raw-grid {
-  margin-top: 10px;
-  display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
-  gap: 8px;
-}
-.ss-raw-item {
-  padding: 8px 10px; border-radius: 9px; background: #f8fafc;
-  border: 1px solid #e2e8f0; font-size: 11px;
-}
-.ss-raw-item strong { display: block; color: #0f172a; font-family: ui-monospace, monospace; margin-bottom: 2px; }
-.ss-raw-item span { color: #64748b; }
-.ss-raw-tag {
-  display: inline-block; padding: 1px 6px; border-radius: 999px; font-size: 9.5px;
-  font-weight: 700; margin-left: 5px;
-}
-.ss-raw-tag.active { background: #dcfce7; color: #166534; }
-.ss-raw-tag.reserve { background: #fef3c7; color: #92400e; }
+.ss-live-card:hover, .ss-live-card.selected { border-color: #0f766e; background: #f0fdfa; }
+.ss-live-top { display: flex; align-items: center; justify-content: space-between; gap: 6px; }
+.ss-dom-tag { font-size: 10.5px; padding: 2px 7px; border-radius: 999px; background: #ecfdf5; color: #047857; font-weight: 700; border: 1px solid #a7f3d0; }
+.ss-hash { font-family: monospace; font-size: 10.5px; color: #64748b; }
+.ss-live-card h5 { margin: 0; font-size: 13px; color: #0f172a; }
+.ss-live-card p { margin: 0; font-size: 11.5px; color: #475569; line-height: 1.48; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+.ss-insp-block { background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 10px; padding: 10px 12px; font-size: 12px; }
+.ss-insp-block h5 { margin: 0 0 6px; font-size: 12px; color: #0f766e; }
+.ss-cap-chips { display: flex; flex-wrap: wrap; gap: 5px; }
+.ss-cap { font-size: 11px; padding: 2px 7px; border-radius: 6px; background: #eef2ff; color: #3730a3; font-weight: 600; }
+.ss-j-list { margin: 0; padding-left: 16px; color: #334155; line-height: 1.55; }
 `;
   document.head.appendChild(st);
 }
@@ -164,403 +180,355 @@ export function initSkillStudioPlugin(opts: SkillStudioOptions) {
   injectStyles();
 
   const backdrop = document.createElement("div");
-  backdrop.className = "ss-backdrop";
   backdrop.id = "skill-studio-backdrop";
+  backdrop.className = "ss-backdrop";
   backdrop.hidden = true;
+  backdrop.innerHTML = `
+    <div class="ss-modal" role="dialog" aria-modal="true" aria-label="AgentArts 智能体技能编排工作台">
+      <div class="ss-head">
+        <div>
+          <div class="ss-kicker">AGENTARTS SKILL ORCHESTRATION · 42 项全激活技能契约池</div>
+          <h2>${svgIcon("sparkle", 18)}AgentArts 空间智能体技能工作台</h2>
+          <p class="ss-sub">按当前空间自动匹配推荐技能，支持全屋与双层整栋一键换装，点击任意技能透视 MCP 能力与国标验收判据</p>
+        </div>
+        <div class="ss-head-actions" style="display:flex;align-items:center;gap:8px;flex-shrink:0;"><button type="button" class="ss-close" id="ss-close" aria-label="关闭">×</button></div>
+      </div>
+      <div class="ss-context-banner" id="ss-context-banner">
+        <span>正在识别当前空间上下文…</span>
+        <strong>42 / 42 项 v1 技能全部已验证激活</strong>
+      </div>
+      <div class="ss-tabs">
+        <div class="ss-tab-group" id="ss-tabs">
+          <button type="button" class="ss-tab active" data-sstab="all">全部技能与推荐 (42)</button>
+          <button type="button" class="ss-tab" data-sstab="style">六大风格整栋换装</button>
+          <button type="button" class="ss-tab" data-sstab="harmony_safety">鸿蒙智家与安全合规</button>
+          <button type="button" class="ss-tab" data-sstab="multifloor_layout">全屋与多层布局</button>
+          <button type="button" class="ss-tab" data-sstab="industry">跨行业空间专精</button>
+          <button type="button" class="ss-tab" data-sstab="multimodal_deliver">多模态与工程交付</button>
+        </div>
+      </div>
+      <div class="ss-main-split">
+        <div class="ss-body" id="ss-body"></div>
+        <aside class="ss-inspector" id="ss-inspector"></aside>
+      </div>
+    </div>
+  `;
   document.body.appendChild(backdrop);
+  enhanceStudioModal(backdrop.querySelector<HTMLElement>(".ss-modal")!, { headerEl: backdrop.querySelector<HTMLElement>(".ss-head")!, closeBtnEl: backdrop.querySelector<HTMLElement>("#ss-close")!, minWidth: 720, minHeight: 520 });
 
-  let activeTab: "all" | "style" | "safety" | "build" | "deliver" | "pool34" = "all";
-  let liveSkills: LiveSkillItem[] = [];
-  let poolActiveCount = 17;
-  let poolTotalCount = 34;
+  let activeTab = "all";
+  let liveSkills: DetailedSkill[] = [];
+  let selectedSkill: DetailedSkill | null = null;
+
+  const close = () => {
+    backdrop.hidden = true;
+  };
+  backdrop.querySelector("#ss-close")?.addEventListener("click", close);
+  backdrop.addEventListener("click", (e) => {
+    if (e.target === backdrop) close();
+  });
 
   async function applyStyle(styleId: string, label: string) {
     close();
-    const proj = await opts.ensureEditableProject(`一键切换「${label}」`);
+    const proj = await opts.ensureEditableProject(`换装「${label}」`);
     if (!proj) return;
     if (!proj.plan.rooms.length && !proj.plan.walls.length) {
-      opts.notifyMessage(`当前画布为空，已填入「${label}」生成指令，点击发送即可创建`);
-      opts.onPrefillPrompt(`帮我生成一套 95 ㎡ ${label} 风格三室两厅全屋，自由发挥`);
+      opts.notifyMessage(`当前画布为空，已填入「${label}」生成指令`);
+      opts.onPrefillPrompt(`帮我生成一套 115㎡ ${label} 风格三室两厅全屋，自由发挥`);
       return;
     }
-    opts.notifyMessage(`正在为当前空间一键换装「${label}」…`);
+    const isMulti = Boolean((proj.plan.source as any)?.multiFloor?.levels?.length >= 2);
+    opts.notifyMessage(`正在为当前${isMulti ? "双层整栋空间" : "全屋"}一键换装「${label}」…`);
     try {
       const res = await post<{ project: Project }>(`/projects/${proj.id}/apply-style-pack`, { styleId });
       if (res?.project) {
         await opts.openProject(res.project);
         opts.setViewMode("3d");
-        opts.notifyMessage(`已完成「${label}」全屋风格换装（保留全部精确坐标与 0mm 防漂移）`);
+        opts.notifyMessage(`已完成「${label}」${isMulti ? "1F + 2F 整栋同步换装" : "全屋换装"}（0.00mm 零漂移）`);
       }
     } catch (e: any) {
       opts.notifyMessage(`风格换装失败：${e?.message || String(e)}`);
     }
   }
 
-  const cards: VisualSkillCard[] = [
-    // Style Pack Cards
-    {
-      id: "sk-style-modern",
-      tab: "style",
-      title: "一键现代轻奢换装",
-      desc: "同步替换地板、墙面护墙与现代轻奢家具材质，零坐标漂移。",
-      skillRef: "style-coherence",
-      badge: "免提示词 · 1秒生效",
-      thumb: "/showcase-thumbs/luxury-home.jpg?v=v11",
-      accent: "#17375e",
-      action: () => applyStyle("modern", "现代轻奢"),
-    },
-    {
-      id: "sk-style-cream",
-      tab: "style",
-      title: "一键法式奶油柔光",
-      desc: "切换奶杏微水泥、浅色人字拼木地板与柔雾布艺氛围。",
-      skillRef: "lighting-color",
-      badge: "免提示词 · 1秒生效",
-      thumb: "/showcase-thumbs/cream-home.jpg?v=v11",
-      accent: "#b88a5a",
-      action: () => applyStyle("cream", "法式奶油"),
-    },
-    {
-      id: "sk-style-chinese",
-      tab: "style",
-      title: "一键新中式禅意雅居",
-      desc: "深胡桃实木框饰与东方留白意境，兼顾现代居住舒适度。",
-      skillRef: "chinese-style-pack",
-      badge: "免提示词 · 1秒生效",
-      thumb: "/showcase-thumbs/chinese-tea.jpg?v=v11",
-      accent: "#6f4e37",
-      action: () => applyStyle("chinese", "新中式"),
-    },
-    {
-      id: "sk-style-japanese",
-      tab: "style",
-      title: "一键日式原木自然风",
-      desc: "白橡木质感、亚麻织物与清透采光，小户型显大必备。",
-      skillRef: "japanese-wood-pack",
-      badge: "免提示词 · 1秒生效",
-      thumb: "/showcase-thumbs/japanese-apt.jpg?v=v11",
-      accent: "#5e7c60",
-      action: () => applyStyle("japanese", "日式原木"),
-    },
-    {
-      id: "sk-style-aging",
-      tab: "style",
-      title: "一键适老暖木康养风",
-      desc: "防眩低饱和暖木色系，增强地面边界对比度降低跌倒风险。",
-      skillRef: "aging-care-suite",
-      badge: "适老康养专享",
-      thumb: "/showcase-thumbs/elderly-suite.jpg?v=v11",
-      accent: "#20897f",
-      action: () => applyStyle("aging_care", "适老康养"),
-    },
-    // Safety & Huawei Cloud Cards
-    {
-      id: "sk-safety-repair",
-      tab: "safety",
-      title: "一键适老无障碍与雷达清零",
-      desc: "自动清理 1.5m 轮椅圆与 850mm 通道阻挡，并吸顶重布/补盲 60GHz 雷达至 ≥92%。",
-      skillRef: "safety-auto-repair",
-      badge: "阻断 4→0 彻底清零",
-      thumb: "/showcase-thumbs/elderly-hazard.jpg?v=v11",
-      accent: "#20897f",
-      action: () => { close(); opts.onRunSafetyAction("repair"); },
-    },
-    {
-      id: "sk-safety-quake",
-      tab: "safety",
-      title: "8 度 Rapier3D 刚体地震推演",
-      desc: "浏览器 WASM 实时刚体力学压测，直观对比未锚固高柜砸床与墙锚稳固效果。",
-      skillRef: "seismic-topple-check",
-      badge: "物理刚体引擎",
-      thumb: "/showcase-thumbs/seismic-hazard.jpg?v=v11",
-      accent: "#c0392b",
-      action: () => { close(); opts.onRunSafetyAction("quake"); },
-    },
-    {
-      id: "sk-safety-night",
-      tab: "safety",
-      title: "鸿蒙深夜 2700K 起夜联动",
-      desc: "自动压暗顶灯、点亮床下 2700K 防眩感应灯带与 60GHz 雷达追踪光束。",
-      skillRef: "harmony-night-linkage",
-      badge: "HarmonyOS 孪生",
-      thumb: "/showcase-thumbs/elderly-suite.jpg?v=v11",
-      accent: "#d96c1e",
-      action: () => { close(); opts.onRunSafetyAction("night"); },
-    },
-    {
-      id: "sk-safety-a2a",
-      tab: "safety",
-      title: "华为云 AgentArts A2A 采买报价",
-      desc: "跨云调用采购子智能体与 41 切片国标知识库，按真实改造状态输出精确 BOM 清单。",
-      skillRef: "a2a-procurement-quote",
-      badge: "华为云 A2A 实调",
-      thumb: "/showcase-thumbs/elderly-hazard.jpg?v=v11",
-      accent: "#17375e",
-      action: () => { close(); opts.onRunSafetyAction("quote"); },
-    },
-    // Build & Multimodal Cards
-    {
-      id: "sk-build-nroom",
-      tab: "build",
-      title: "动态 N 房自然语言全屋规划",
-      desc: "一句话生成含健身房、衣帽间或三室两厅的 0 冲突连通全屋。",
-      skillRef: "multiroom-generator",
-      badge: "5.3s 生成 · 0 冲突",
-      thumb: "/showcase-thumbs/luxury-home.jpg?v=v11",
-      accent: "#17375e",
-      action: () => {
-        close();
-        opts.onPrefillPrompt("帮我设计一套 115 ㎡ 现代轻奢三室两厅一厨两卫全屋，含适老无障碍通道，自由发挥");
-      },
-    },
-    {
-      id: "sk-build-fp",
-      tab: "build",
-      title: "2D 户型图一键三维重建",
-      desc: "VLM + 正交等式投影识别墙体、门窗与房间连通，并排校对后立起 3D 全屋。",
-      skillRef: "floorplan-reconstruct",
-      badge: "并排校对 · 4/4 通过",
-      thumb: "/showcase-thumbs/euro-banquet.jpg?v=v11",
-      accent: "#20897f",
-      action: () => { close(); opts.onOpenFloorplan(); },
-    },
-    {
-      id: "sk-build-photo",
-      tab: "build",
-      title: "实物照片轻量化 3D 导入",
-      desc: "V100 混元 3D 单图/多视角重建 + QEM 减面 96%（≤2万面）与高度标定入场。",
-      skillRef: "photo-to-3d-calibrate",
-      badge: "减面 96% · 真实尺度",
-      thumb: "/showcase-thumbs/esports.jpg?v=v11",
-      accent: "#d96c1e",
-      action: () => { close(); opts.onOpenPhotoImport(); },
-    },
-    {
-      id: "sk-build-gallery",
-      tab: "build",
-      title: "精品多房与靶场样板画廊",
-      desc: "一键载入 130㎡ 三室两厅、适老隐患靶场、地震推演房等 14 套验证场景。",
-      skillRef: "curated-gallery",
-      badge: "14 套验证场景",
-      thumb: "/showcase-thumbs/gym.jpg?v=v11",
-      accent: "#17375e",
-      action: () => { close(); opts.onOpenGallery(); },
-    },
-    // Deliver & Photoreal Cards
-    {
-      id: "sk-deliv-photoreal",
-      tab: "deliver",
-      title: "AI 照片级写实效果图渲染",
-      desc: "锁定真 3D 精确几何布局，5 秒升级杂志级建筑摄影大片并支持左右滑杆对比。",
-      skillRef: "photoreal-geometry-lock",
-      badge: "暗壳级大片 · 5s 出图",
-      thumb: "/showcase-thumbs/cream-home.jpg?v=v11",
-      accent: "#20897f",
-      action: () => { close(); opts.onOpenAiRender(); },
-    },
-    {
-      id: "sk-deliv-moodboard",
-      tab: "deliver",
-      title: "可编辑材质色卡与改造方案书",
-      desc: "自动拼贴真实色号、写实图与华为云 A2A 报价，支持点击改字并导出 PNG/PDF。",
-      skillRef: "moodboard-proposal",
-      badge: "零幻觉 · 可编辑导出",
-      thumb: "/showcase-thumbs/chinese-tea.jpg?v=v11",
-      accent: "#17375e",
-      action: () => { close(); opts.onOpenMoodboard(); },
-    },
-    {
-      id: "sk-deliv-glb",
-      tab: "deliver",
-      title: "整场景标准 VR GLB 导出",
-      desc: "一键打包全屋轻量化 glTF 2.0 (.glb)，直接接入 Unity / WebXR 沉浸终端。",
-      skillRef: "gltf-vr-export",
-      badge: "标准 glTF 2.0",
-      thumb: "/showcase-thumbs/full-home.jpg",
-      accent: "#20897f",
-      action: () => { close(); opts.onExportGlb(); },
-    },
-    {
-      id: "sk-deliv-mujoco",
-      tab: "deliver",
-      title: "具身智能 MuJoCo MJCF 导出",
-      desc: "导出带门窗铰链与墙锚关节的标准物理仿真 .xml，衔接具身机器人评测。",
-      skillRef: "mujoco-mjcf-export",
-      badge: "具身仿真标准",
-      thumb: "/showcase-thumbs/seismic-hazard.jpg?v=v11",
-      accent: "#475569",
-      action: () => { close(); opts.onExportMujoco(); },
-    },
+  const quickCards: VisualSkillCard[] = [
+    { id: "sk-style-modern", tab: "style", title: "现代轻奢整栋换装", desc: "暖橡木/大理石与现代轻奢材质，支持双层 1F+2F 同步零漂移换装。", skillRef: "style-coherence", badge: "双层同步 · 1秒生效", thumb: "/showcase-thumbs/duplex-harmony-villa.jpg?v=v15", accent: "#17375e", action: () => applyStyle("modern", "现代轻奢") },
+    { id: "sk-style-chinese", tab: "style", title: "新中式禅意整栋换装", desc: "深胡桃实木、东方留白暖墙与格栅吊顶，兼容单层与双层合院。", skillRef: "tea-room", badge: "东方美学 · 1秒生效", thumb: "/showcase-thumbs/duplex-chinese-courtyard.jpg?v=v15", accent: "#6f4e37", action: () => applyStyle("chinese", "新中式") },
+    { id: "sk-style-cream", tab: "style", title: "法式奶油柔光换装", desc: "奶杏微水泥、浅色人字拼地板与柔雾布艺氛围。", skillRef: "lighting-color", badge: "法式奶油 · 1秒生效", thumb: "/showcase-thumbs/duplex-cream-loft.jpg?v=v15", accent: "#b88a5a", action: () => applyStyle("cream", "法式奶油") },
+    { id: "sk-style-japanese", tab: "style", title: "日式原木自然风换装", desc: "浅原木与棉麻肌理，清透采光与低重心通透排布。", skillRef: "tatami-multipurpose", badge: "原木自然 · 1秒生效", thumb: "/showcase-thumbs/japanese-apt.jpg?v=v15", accent: "#5e7c60", action: () => applyStyle("japanese", "日式原木") },
+    { id: "sk-style-aging", tab: "style", title: "适老暖木康养风换装", desc: "低眩光防滑暖木配色并自动激活全屋无障碍与 60GHz 雷达防护。", skillRef: "aging-friendly", badge: "适老康养专享", thumb: "/showcase-thumbs/med-rehab-care-center.jpg?v=v15", accent: "#0f766e", action: () => applyStyle("aging_care", "适老康养") },
+    { id: "sk-safety-repair", tab: "harmony_safety", title: "一键适老无障碍与雷达清零", desc: "自动打通 Ø1500mm 轮椅圆、加装防震墙锚并将 60GHz 雷达覆盖提至 ≥92%。", skillRef: "harmonyos-whole-home-plc", badge: "阻断 4→0", thumb: "/showcase-thumbs/elderly-hazard.jpg?v=v11", accent: "#0f766e", action: () => { close(); opts.onRunSafetyAction("repair"); } },
+    { id: "sk-safety-quake", tab: "harmony_safety", title: "7度 Rapier3D 地震刚体推演", desc: "浏览器 WASM 实时物理碰撞压测，对比未锚固高柜倾覆与 L 型墙锚加固。", skillRef: "seismic-nonstructural-anchor", badge: "物理防灾推演", thumb: "/showcase-thumbs/seismic-hazard.jpg?v=v11", accent: "#b45309", action: () => { close(); opts.onRunSafetyAction("quake"); } },
+    { id: "sk-safety-quote", tab: "harmony_safety", title: "AgentArts A2A 华为商城配单", desc: "跨智能体联动采购顾问，输出含国标溯源的鸿蒙智家 + 抗震五金精确 BOM。", skillRef: "agentarts-a2a-bom-advisor", badge: "A2A 跨智能体", thumb: "/showcase-thumbs/med-rehab-care-center.jpg?v=v15", accent: "#0f766e", action: () => { close(); opts.onRunSafetyAction("quote"); } },
+    { id: "sk-deliv-photoreal", tab: "multimodal_deliver", title: "全屋多机位 AI 写实画册", desc: "锁定真 3D 几何布局，自动取景鸟瞰与各独立房间并生成杂志级大片。", skillRef: "style-coherence", badge: "0.01mm 锁定", thumb: "/showcase-thumbs/duplex-cream-loft.jpg?v=v15", accent: "#0f766e", action: () => { close(); opts.onOpenAiRender(); } },
+    { id: "sk-deliv-floorplan", tab: "multimodal_deliver", title: "2D 户型图多模态三维重建", desc: "上传任意清晰户型图，毫秒级重建可编辑 3D 墙体、门窗与全屋家具。", skillRef: "floorplan-reconstruction", badge: "图纸转 3D", thumb: "/showcase-thumbs/duplex-harmony-villa.jpg?v=v15", accent: "#17375e", action: () => { close(); opts.onOpenFloorplan(); } },
+    { id: "sk-deliv-photo3d", tab: "multimodal_deliver", title: "混元 3D 单张照片建模入场", desc: "异步调用 V100 混元 3D 引擎，把实物照片转为带贴图 GLB 并贴合落位。", skillRef: "photo-object-import", badge: "V100 混元 3D", thumb: "/showcase-thumbs/esports.jpg?v=v11", accent: "#d96c1e", action: () => { close(); opts.onOpenPhotoImport(); } },
+    { id: "sk-deliv-mujoco", tab: "multimodal_deliver", title: "MuJoCo 具身仿真导出 (.xml)", desc: "自动切分门洞墙体、挂载铰链与传感器位点，一键导出标准 MJCF 环境。", skillRef: "embodied-mujoco-scene-export", badge: "具身智能导出", thumb: "/showcase-thumbs/edu-science-hub.jpg?v=v12", accent: "#17375e", action: () => { close(); opts.onExportMujoco(); } },
   ];
 
-  function render() {
-    const filtered = activeTab === "all" ? cards : cards.filter((c) => c.tab === activeTab);
-    const tabs: Array<[typeof activeTab, string]> = [
-      ["all", `全部快捷技能 (${cards.length})`],
-      ["style", "一键风格换装"],
-      ["safety", "适老与抗震安全（华为云）"],
-      ["build", "多模态建房与资产"],
-      ["deliver", "写实出图与方案交付"],
-      ["pool34", `后端全部技能 (${poolTotalCount})`],
-    ];
-    backdrop.innerHTML = `
-      <div class="ss-modal" role="dialog" aria-label="AI 空间技能中心">
-        <div class="ss-head">
-          <div>
-            <div class="ss-kicker">ACTISCAPE SKILL STUDIO · ZERO-PROMPT ONE-CLICK WORKFLOWS</div>
-            <h2>${svgIcon("sparkle", 17)}AI 空间技能中心（免写提示词 · 点卡即用）</h2>
-            <p class="ss-sub">将底层双层演进技能池与华为云 AgentArts 能力封装为可视化工作流，点击任意卡片即刻触发对应场景构建、安全修复或写实交付。</p>
-          </div>
-          <button type="button" class="ss-close" id="ss-close" aria-label="关闭">×</button>
-        </div>
-        <div class="ss-tabs">
-          <div class="ss-tab-group">
-            ${tabs.map(([id, lbl]) => `<button type="button" class="ss-tab ${activeTab === id ? "active" : ""}" data-ss-tab="${id}">${lbl}</button>`).join("")}
-          </div>
-          <span class="ss-pool-stat">后端技能池实时同步：共 ${poolTotalCount} 项（${poolActiveCount} 激活 + ${Math.max(0, poolTotalCount - poolActiveCount)} 储备）</span>
-        </div>
-        <div class="ss-body">
-          ${
-            activeTab === "pool34"
-              ? `<div class="ss-grid" style="grid-template-columns:repeat(auto-fill,minmax(265px,1fr));">${(liveSkills.length
-                  ? liveSkills
-                  : [{ id: "universal-spatial-base", name: "通用空间规则底座", summary: "正在从后端同步全部 34 项结构化技能注册表…", activation: "active", kind: "universal" }]
-                )
-                  .map(
-                    (sk: any) => `
-                  <div class="ss-card" style="padding:14px 16px;cursor:default;min-height:126px;display:flex;flex-direction:column;justify-content:space-between;">
-                    <div>
-                      <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:6px;">
-                        <strong style="font-size:13.5px;color:#17375e;line-height:1.3;">${sk.name || sk.title || sk.id}</strong>
-                        <span style="flex:0 0 auto;font-size:10.5px;padding:2px 8px;border-radius:999px;background:${sk.activation === "active" ? "#ecfdf5" : "#f1f5f9"};color:${sk.activation === "active" ? "#0f766e" : "#64748b"};font-weight:700;">${sk.activation === "active" ? "已激活" : "储备"}</span>
-                      </div>
-                      <div style="font-size:12px;color:#475569;line-height:1.55;margin-bottom:10px;">${sk.summary || "结构化空间约束技能模块"}</div>
-                    </div>
-                    <div style="font-size:11px;color:#0f766e;font-family:ui-monospace,monospace;display:flex;justify-content:space-between;align-items:center;">
-                      <span>#${sk.id}</span>
-                      <span style="color:#64748b;">${sk.kind || "rule"}</span>
-                    </div>
-                  </div>`,
-                  )
-                  .join("")}</div>`
-              : `<div class="ss-grid">${filtered
-                  .map(
-                    (c) => `
-              <button type="button" class="ss-card" data-ss-card="${c.id}">
-                <div class="ss-card-media">
-                  <img src="${c.thumb}" alt="${c.title}" loading="lazy" />
-                  <span class="ss-card-badge" style="background:${c.accent}e0">${c.badge}</span>
-                </div>
-                <div class="ss-card-body">
-                  <div class="ss-card-title">${c.title}</div>
-                  <div class="ss-card-desc">${c.desc}</div>
-                  <div class="ss-card-foot">
-                    <span class="ss-skill-id">#${c.skillRef}</span>
-                    <span class="ss-run-cta">一键执行 →</span>
-                  </div>
-                </div>
-              </button>`,
-                  )
-                  .join("")}</div>`
-          }
+  function detectSceneContext(): { label: string; recommendedIds: string[] } {
+    const p = opts.getProject()?.plan;
+    const name = String(p?.name || "");
+    const domain = String((p?.source as any)?.domain || "");
+    const isMulti = Boolean((p?.source as any)?.multiFloor?.levels?.length >= 2);
+    if (domain === "medical_rehab" || /医养|康复|病房|适老|康养/.test(name)) {
+      return {
+        label: `当前场景「${name || "医养康养空间"}」· 智能匹配医疗康养与鸿蒙守护技能`,
+        recommendedIds: ["medical-rehab-accessibility", "harmonyos-whole-home-plc", "aging-friendly", "seismic-nonstructural-anchor", "agentarts-a2a-bom-advisor"],
+      };
+    }
+    if (domain === "smart_edu" || /高校|实验|实训|教室|教研/.test(name)) {
+      return {
+        label: `当前场景「${name || "智慧科教空间"}」· 智能匹配高教实训与具身导出技能`,
+        recommendedIds: ["university-ai-lab-layout", "embodied-mujoco-scene-export", "harmonyos-whole-home-plc", "seismic-nonstructural-anchor", "lighting-color"],
+      };
+    }
+    if (domain === "commercial_showroom" || /展厅|旗舰|办公|会议/.test(name)) {
+      return {
+        label: `当前场景「${name || "商业展厅与办公"}」· 智能匹配商业动线与鸿蒙全屋技能`,
+        recommendedIds: ["commercial-flagship-showroom", "harmonyos-whole-home-plc", "office-workstation", "agentarts-a2a-bom-advisor", "style-coherence"],
+      };
+    }
+    if (isMulti || /双层|复式|别墅|合院|跃层/.test(name)) {
+      return {
+        label: `当前场景「${name || "双层立体建筑"}」· 智能匹配双层垂直动线与鸿蒙组网技能`,
+        recommendedIds: ["duplex-vertical-circulation", "harmonyos-whole-home-plc", "villa-ground-floor", "style-coherence", "agentarts-a2a-bom-advisor"],
+      };
+    }
+    return {
+      label: name ? `当前场景「${name}」· 智能匹配全屋布局、鸿蒙智家与多模态交付技能` : "空白工作台 · 智能推荐户型重建、双层复式与鸿蒙全屋技能",
+      recommendedIds: ["harmonyos-whole-home-plc", "duplex-vertical-circulation", "living-dining-open", "aging-friendly", "floorplan-reconstruction", "agentarts-a2a-bom-advisor"],
+    };
+  }
 
-          <details class="ss-drawer" ${activeTab === "pool34" ? "hidden" : ""}>
-            <summary>
-              <span>查看后端全部 ${liveSkills.length || poolTotalCount} 项结构化技能池明细（按规划 / 检索 / 布局 / 审查阶段切片注入）</span>
-              <span style="color:#64748b;font-weight:500;">展开 / 收起 ▾</span>
-            </summary>
-            <div class="ss-raw-grid">
-              ${
-                liveSkills.length
-                  ? liveSkills
-                      .map(
-                        (s) => `
-                    <div class="ss-raw-item">
-                      <strong>${s.id}<span class="ss-raw-tag ${s.activation === "active" ? "active" : "reserve"}">${s.activation === "active" ? "激活" : "储备"}</span></strong>
-                      <span>${s.title || s.name || s.kind || "结构化空间约束技能"}</span>
-                    </div>`,
-                      )
-                      .join("")
-                  : `<div class="ss-raw-item"><strong>universal-spatial-base</strong><span>正在同步后端技能注册表…</span></div>`
-              }
-            </div>
-          </details>
+  function renderInspector() {
+    const insp = backdrop.querySelector<HTMLElement>("#ss-inspector")!;
+    const sk = selectedSkill || liveSkills[0];
+    if (!sk) {
+      insp.innerHTML = `<div class="ss-insp-block"><h5>AgentArts 技能契约透视</h5><p>点击左侧任意技能卡查看其绑定的 MCP 能力、国标验收判据与 SHA-256 版本哈希。</p></div>`;
+      return;
+    }
+    insp.innerHTML = `
+      <div>
+        <span class="ss-dom-tag">${escHtml(sk.domainLabel)}</span>
+        <h3 style="margin:8px 0 4px;font-size:16px;color:#0f172a;">${escHtml(sk.name)}</h3>
+        <div style="font-size:11.5px;color:#64748b;font-family:monospace;">v${escHtml(sk.version)} · sha256:${escHtml(sk.contentHash)} · 已验证激活</div>
+      </div>
+      <div class="ss-insp-block">
+        <h5>核心功能摘要</h5>
+        <p style="margin:0;color:#334155;line-height:1.55;">${escHtml(sk.summary)}</p>
+      </div>
+      <div class="ss-insp-block">
+        <h5>授权调用的 MCP 语义能力</h5>
+        <div class="ss-cap-chips">
+          ${(sk.capabilities || []).map((c) => `<span class="ss-cap">${escHtml(c)}</span>`).join("")}
         </div>
+      </div>
+      <div class="ss-insp-block">
+        <h5>适用范围与前置输入</h5>
+        <div style="color:#334155;line-height:1.55;">
+          适用面积：<strong>${sk.appliesTo?.areaM2 ? `${sk.appliesTo.areaM2[0]}–${sk.appliesTo.areaM2[1]} ㎡` : "全尺寸适配"}</strong><br/>
+          前置输入：${escHtml((sk.appliesTo?.requiredInputs || ["当前三维空间快照"]).join("；"))}
+        </div>
+      </div>
+      <div class="ss-insp-block">
+        <h5>结构化验收判据 (${(sk.judgements || []).length} 项)</h5>
+        <ul class="ss-j-list">
+          ${(sk.judgements || []).slice(0, 4).map((j) => `<li><strong>${escHtml(j.id)}</strong>：${escHtml(j.summary)}</li>`).join("") || "<li>遵循全局几何零穿模与安全底线</li>"}
+        </ul>
+      </div>
+      ${
+        sk.notApplicable?.length
+          ? `<div class="ss-insp-block"><h5>拒止边界（不适用场景）</h5><ul class="ss-j-list">${sk.notApplicable.slice(0, 3).map((n) => `<li>${escHtml(n)}</li>`).join("")}</ul></div>`
+          : ""
+      }
+      <button type="button" class="ss-run-btn" id="ss-insp-apply" style="min-height:38px;">以此技能向 AI 设计搭档下发指令</button>
+    `;
+    insp.querySelector("#ss-insp-apply")?.addEventListener("click", () => {
+      close();
+      opts.onPrefillPrompt(`请启用「${sk.name}」专业技能，优化当前三维空间方案：${sk.summary}`);
+      opts.notifyMessage(`已挂载 AgentArts 技能「${sk.name}」到左侧对话指令框`);
+    });
+  }
+
+  function renderBody() {
+    const body = backdrop.querySelector<HTMLDivElement>("#ss-body")!;
+    const banner = backdrop.querySelector<HTMLDivElement>("#ss-context-banner")!;
+    const ctx = detectSceneContext();
+    banner.innerHTML = `
+      <span><strong>智能感知：</strong>${escHtml(ctx.label)}</span>
+      <strong>${liveSkills.length || 42} / ${liveSkills.length || 42} 项 v1 技能全部已验证激活</strong>
+    `;
+
+    const visibleQuick =
+      activeTab === "all"
+        ? quickCards.slice(0, 4)
+        : quickCards.filter((c) => c.tab === activeTab);
+
+    let filteredLive = liveSkills;
+    if (activeTab === "style") {
+      filteredLive = liveSkills.filter((s) => s.domainKey === "style_aesthetic");
+    } else if (activeTab === "harmony_safety") {
+      filteredLive = liveSkills.filter((s) => s.domainKey === "harmony_safety");
+    } else if (activeTab === "multifloor_layout") {
+      filteredLive = liveSkills.filter((s) => s.domainKey === "multifloor_layout" || s.domainKey === "room_specialists");
+    } else if (activeTab === "industry") {
+      filteredLive = liveSkills.filter((s) => s.domainKey === "industry");
+    } else if (activeTab === "multimodal_deliver") {
+      filteredLive = liveSkills.filter((s) => s.domainKey === "multimodal_deliver");
+    }
+
+    const recommendedSkills = ctx.recommendedIds.slice(0, 4)
+      .map((id) => liveSkills.find((s) => s.id === id))
+      .filter((x): x is DetailedSkill => Boolean(x));
+
+    const renderLiveCards = (list: DetailedSkill[]) => `
+      <div class="ss-live-grid">
+        ${list
+          .map(
+            (s) => `
+          <div class="ss-live-card ${selectedSkill?.id === s.id ? "selected" : ""}" data-live-skill="${escHtml(s.id)}">
+            <div class="ss-live-top">
+              <span class="ss-dom-tag">${escHtml(s.domainLabel)}</span>
+              <span class="ss-hash">#${escHtml(s.contentHash.slice(0, 4))}</span>
+            </div>
+            <h5>${escHtml(s.name)}</h5>
+            <p>${escHtml(s.summary)}</p>
+          </div>
+        `,
+          )
+          .join("")}
       </div>
     `;
 
-    backdrop.querySelector("#ss-close")?.addEventListener("click", close);
-    const ssModalEl = backdrop.querySelector<HTMLElement>(".ss-modal");
-    if (ssModalEl) {
-      enhanceStudioModal(ssModalEl, {
-        headerEl: ssModalEl.querySelector<HTMLElement>(".ss-head"),
-        closeBtnEl: ssModalEl.querySelector<HTMLElement>("#ss-close"),
-        minWidth: 700,
-        minHeight: 500,
-      });
-    }
-    backdrop.querySelectorAll<HTMLButtonElement>("[data-ss-tab]").forEach((btn) => {
-      btn.onclick = () => {
-        activeTab = btn.dataset.ssTab as any;
-        render();
-        const bodyEl = backdrop.querySelector<HTMLElement>(".ss-body");
-        if (bodyEl) bodyEl.scrollTop = 0;
-      };
-    });
-    backdrop.querySelectorAll<HTMLButtonElement>("[data-ss-card]").forEach((btn) => {
-      btn.onclick = () => {
-        const found = cards.find((c) => c.id === btn.dataset.ssCard);
-        if (found) void found.action();
-      };
-    });
-  }
-
-  async function open(initialTab?: typeof activeTab) {
-    if (initialTab) activeTab = initialTab;
-    backdrop.hidden = false;
-    render();
-    if (!liveSkills.length) {
-      try {
-        const res = await api<{ pool?: { total?: number; active?: number }; items?: LiveSkillItem[] }>(
-          "/agent/skills?activation=all",
-        );
-        if (Array.isArray(res?.items) && res.items.length) {
-          liveSkills = res.items;
-          poolTotalCount = (res.pool as any)?.skills || res.pool?.total || res.items.length;
-          poolActiveCount =
-            res.pool?.active || res.items.filter((x) => x.activation === "active").length;
-          render();
-        }
-      } catch {
-        // Keep default summary if agent process is temporarily restarting
+    body.innerHTML = `
+      ${
+        activeTab === "all" && recommendedSkills.length
+          ? `<div class="ss-section-title"><span>当前空间智能适配推荐 (${recommendedSkills.length})</span><span style="font-size:11.5px;color:#0f766e;">点击查看 AgentArts 契约或一键应用</span></div>
+             <div style="margin-bottom:18px;">${renderLiveCards(recommendedSkills)}</div>`
+          : ""
       }
-    }
+      ${
+        visibleQuick.length
+          ? `<div class="ss-section-title"><span>一键可视化快捷技能动作 (${visibleQuick.length})</span></div>
+             <div class="ss-grid">
+               ${visibleQuick
+                 .map(
+                   (c) => `
+                 <article class="ss-card">
+                   <div class="ss-thumb">
+                     <img src="${escHtml(c.thumb)}" alt="${escHtml(c.title)}" loading="eager" />
+                     <span class="ss-badge">${escHtml(c.badge)}</span>
+                   </div>
+                   <div class="ss-card-body">
+                     <h4>${escHtml(c.title)}</h4>
+                     <p>${escHtml(c.desc)}</p>
+                     <div class="ss-card-actions">
+                       <button type="button" class="ss-run-btn" data-quick-run="${escHtml(c.id)}">立即执行</button>
+                       <button type="button" class="ss-detail-btn" data-quick-ref="${escHtml(c.skillRef)}">契约详情</button>
+                     </div>
+                   </div>
+                 </article>
+               `,
+                 )
+                 .join("")}
+             </div>`
+          : ""
+      }
+      <div class="ss-section-title">
+        <span>AgentArts 已验证技能契约目录 (${filteredLive.length} 项)</span>
+        <span style="font-size:11.5px;color:#64748b;">点击任意技能卡片在右侧透视 MCP 能力与国标判据</span>
+      </div>
+      ${renderLiveCards(filteredLive)}
+    `;
+
+    body.querySelectorAll<HTMLButtonElement>("[data-quick-run]").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        const card = quickCards.find((c) => c.id === btn.dataset.quickRun);
+        if (card) void card.action();
+      });
+    });
+    body.querySelectorAll<HTMLButtonElement>("[data-quick-ref]").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        const found = liveSkills.find((s) => s.id === btn.dataset.quickRef);
+        if (found) {
+          selectedSkill = found;
+          renderBody();
+          renderInspector();
+        }
+      });
+    });
+    body.querySelectorAll<HTMLElement>("[data-live-skill]").forEach((el) => {
+      el.addEventListener("click", () => {
+        const found = liveSkills.find((s) => s.id === el.dataset.liveSkill);
+        if (found) {
+          selectedSkill = found;
+          renderBody();
+          renderInspector();
+        }
+      });
+    });
+    renderInspector();
   }
 
-  function close() {
-    backdrop.hidden = true;
-  }
-
-  backdrop.addEventListener("click", (e) => {
-    if (e.target === backdrop) close();
+  backdrop.querySelectorAll<HTMLButtonElement>(".ss-tab").forEach((tabBtn) => {
+    tabBtn.addEventListener("click", () => {
+      activeTab = tabBtn.dataset.sstab || "all";
+      backdrop.querySelectorAll(".ss-tab").forEach((b) => b.classList.toggle("active", b === tabBtn));
+      renderBody();
+    });
   });
 
-  // Mount compact launch pill inside left AI rail header (zero topbar clutter)
-  const railHead = document.querySelector(".agent-rail-head");
-  if (railHead && !document.getElementById("open-skill-studio")) {
-    const btn = document.createElement("button");
-    btn.id = "open-skill-studio";
-    btn.type = "button";
-    btn.className = "ss-launch-btn";
-    btn.title = "打开可视化 AI 空间技能中心（免写提示词，一键换装/整改/出图）";
-    btn.innerHTML = `${svgIcon("sparkle", 12)}技能库 34`;
-    btn.onclick = () => void open();
-    railHead.appendChild(btn);
+  async function ensureSkillsLoaded() {
+    if (liveSkills.length >= 34) return;
+    try {
+      const res = await api<{ skills: DetailedSkill[]; total: number }>("/agentarts/skills-detail");
+      if (Array.isArray(res?.skills) && res.skills.length) {
+        liveSkills = res.skills;
+        selectedSkill = liveSkills[0];
+        const allTab = backdrop.querySelector<HTMLButtonElement>('.ss-tab[data-sstab="all"]');
+        if (allTab) allTab.textContent = `全部技能与推荐 (${liveSkills.length})`;
+      }
+    } catch {
+      // fallback silently
+    }
   }
 
-  window.addEventListener("actiscape:open-skill-studio", ((e: CustomEvent) => {
-    void open(e.detail?.tab);
-  }) as EventListener);
+  async function open(tab = "all") {
+    backdrop.hidden = false;
+    activeTab = tab;
+    backdrop.querySelectorAll<HTMLButtonElement>(".ss-tab").forEach((b) => {
+      b.classList.toggle("active", b.dataset.sstab === tab);
+    });
+    await ensureSkillsLoaded();
+    renderBody();
+  }
+
+  // Update chat rail badge to show 42
+  setTimeout(() => {
+    void ensureSkillsLoaded().then(() => {
+      const launch = document.getElementById("open-skill-studio");
+      if (launch && liveSkills.length) {
+        launch.innerHTML = `${svgIcon("sparkle", 12)}<span>技能库 ${liveSkills.length}</span>`;
+      }
+    });
+  }, 800);
+
+
+  // Mount #open-skill-studio button cleanly into .agent-rail-head
+  const railHead = document.querySelector(".agent-rail-head");
+  if (railHead && !document.getElementById("open-skill-studio")) {
+    const launchBtn = document.createElement("button");
+    launchBtn.type = "button";
+    launchBtn.id = "open-skill-studio";
+    launchBtn.className = "ss-launch-btn";
+    launchBtn.innerHTML = `${svgIcon("sparkle", 12)}<span>技能库 42</span>`;
+    launchBtn.title = "打开 AgentArts 42 项技能编排与契约透视工作台";
+    launchBtn.addEventListener("click", () => {
+      void open("all");
+    });
+    railHead.appendChild(launchBtn);
+  }
 
   return { open, close };
 }

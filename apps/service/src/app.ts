@@ -33,6 +33,7 @@ import { RoutedFloorplanStore } from "./scene-floorplan-drafts.js";
 import { agentProxy } from "./agent-proxy.js";
 import { agentArtsProxy } from "./agentarts-proxy.js";
 import { safetyRoutes } from "./safety-routes.js";
+import { agentartsHubRoutes } from "./agentarts-hub-routes.js";
 import { aiRenderRoutes } from "./ai-render-routes.js";
 import { registerAssetDemo } from "./asset-demo.js";
 
@@ -282,6 +283,7 @@ export async function createApp(options: {
   agentProxy(app, store);
   agentArtsProxy(app);
   safetyRoutes(app, store, notify);
+  agentartsHubRoutes(app, store, assetProvider);
   aiRenderRoutes(app, store, options.dataDir, (options as any).customAiRenderer);
   app.get(
     "/api/catalog",

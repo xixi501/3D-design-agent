@@ -1,0 +1,79 @@
+{
+  "schemaVersion": "actiscape.skill.v1",
+  "id": "commercial-flagship-showroom",
+  "name": "鸿蒙商业体验展厅与智慧办公动线",
+  "version": "1.0.0",
+  "kind": "layout",
+  "status": "verified",
+  "activation": "active",
+  "summary": "面向品牌智能家居旗舰体验店与现代智慧办公空间：构建「主入口迎宾—沉浸体验舱—智慧会议协作—开放工位」环形高转化展陈动线。",
+  "appliesTo": {
+    "modes": [
+      "generate_rectangular"
+    ],
+    "roomKinds": [
+      "living_dining",
+      "office",
+      "hallway"
+    ],
+    "areaM2": [
+      50,
+      450
+    ],
+    "projectState": "any",
+    "requiredInputs": [
+      "商业展厅与办公区面积",
+      "核心展陈体验区与会议室数量"
+    ]
+  },
+  "notApplicable": [
+    "商场大型中庭消防喷淋暖通深化",
+    "餐饮明火后厨排烟设计"
+  ],
+  "capabilities": [
+    "scene.read",
+    "catalog.search",
+    "candidate.propose",
+    "candidate.preflight",
+    "candidate.review",
+    "candidate.render"
+  ],
+  "judgements": [
+    "J-CIR-01",
+    "J-CIR-02",
+    "J-DOOR-01",
+    "J-LIGHT-03",
+    "J-WALL-01"
+  ],
+  "composition": {
+    "maxPerTask": 1,
+    "conflictsWith": []
+  },
+  "license": {
+    "spdx": "MIT",
+    "attribution": "repository:ATTRIBUTIONS.md"
+  },
+  "validation": {
+    "structure": true,
+    "dryRun": true,
+    "realCore": true
+  },
+  "stageHints": {
+    "intake": [
+      "什么时候用"
+    ],
+    "asset": [
+      "第 1 步 "
+    ],
+    "layout": [
+      "第 2 步 "
+    ],
+    "check": [
+      "怎么验证"
+    ],
+    "repair": [
+      "第 7 步 ",
+      "怎么验证"
+    ]
+  }
+}

@@ -29,7 +29,7 @@ MEMBER3_ACTIVE = {
 def test_pool_is_strict_v1_and_active_allowlist_is_exact():
     registry = SkillRegistry(ROOT)
     snapshots = registry.all()
-    assert len(snapshots) == 34
+    assert len(snapshots) == 42
     assert all(item["schemaVersion"] == "actiscape.skill.v1" for item in snapshots)
     assert all(set(item["capabilities"]).issubset(ALLOWED_CAPABILITIES) for item in snapshots)
     active = {
@@ -52,6 +52,15 @@ def test_pool_is_strict_v1_and_active_allowlist_is_exact():
         "studio-micro",
         "tatami-multipurpose",
         "villa-ground-floor",
+        "harmonyos-whole-home-plc",
+        "duplex-vertical-circulation",
+        "medical-rehab-accessibility",
+        "university-ai-lab-layout",
+        "commercial-flagship-showroom",
+        "seismic-nonstructural-anchor",
+        "agentarts-a2a-bom-advisor",
+        "embodied-mujoco-scene-export",
+
         "gaming-room",
         "home-gym",
         "office-workstation",
@@ -77,8 +86,8 @@ def test_pool_is_strict_v1_and_active_allowlist_is_exact():
     assert len(reserved) == 0
     assert "photo-object-import" in active
     summary = registry.pool_summary()
-    assert summary["skills"] == 34
-    assert summary["active"] == 34
+    assert summary["skills"] == 42
+    assert summary["active"] == 42
     assert summary["reserved"] == 0
     judgements = json.loads((ROOT / "_framework" / "judgements.v1.json").read_text())
     assert judgements["schemaVersion"] == "actiscape.judgements.v1"
@@ -102,7 +111,7 @@ def test_all_member3_cases_use_real_catalogue_keys():
             key = (edit.get("object") or {}).get("key")
             if key is not None and key not in known:
                 unknown.append((path, key))
-    assert cases == 60
+    assert cases == 68
     assert unknown == []
 
 

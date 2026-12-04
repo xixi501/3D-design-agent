@@ -76,13 +76,13 @@ export function openHybridFloorplanReview(
   wInput.step = "100";
   wInput.min = "2500";
   wInput.max = "35000";
-  wInput.value = String(Math.round(vlm.scaleInfo.outerWidthMm || meta.totalWidthMm || 10000));
+  wInput.value = String(Math.round(meta.totalWidthMm || vlm.scaleInfo.outerWidthMm || 10000));
   const dInput = el("input");
   dInput.type = "number";
   dInput.step = "100";
   dInput.min = "2500";
   dInput.max = "35000";
-  dInput.value = String(Math.round(vlm.scaleInfo.outerDepthMm || meta.totalDepthMm || 10000));
+  dInput.value = String(Math.round(meta.totalDepthMm || vlm.scaleInfo.outerDepthMm || 10000));
   const applyDimsBtn = el("button", "应用尺寸");
   applyDimsBtn.type = "button";
   dimsGroup.append(
@@ -187,11 +187,19 @@ export function openHybridFloorplanReview(
   };
 
   const drawOverlay = () => {
-    const w = img.clientWidth || 460;
-    const h = img.clientHeight || 460;
+    if (!img.complete || img.naturalWidth <= 0) return;
+    const w = Math.round(img.clientWidth);
+    const h = Math.round(img.clientHeight);
     if (w < 10 || h < 10) return;
     overlayCanvas.width = w;
     overlayCanvas.height = h;
+    overlayCanvas.style.width = `${w}px`;
+    overlayCanvas.style.height = `${h}px`;
+    overlayCanvas.style.left = `${img.offsetLeft}px`;
+    overlayCanvas.style.top = `${img.offsetTop}px`;
+    overlayCanvas.style.right = "auto";
+    overlayCanvas.style.bottom = "auto";
+    overlayCanvas.style.margin = "0";
     const ctx = overlayCanvas.getContext("2d")!;
     ctx.clearRect(0, 0, w, h);
     for (const r of vlm.rooms) {
@@ -288,16 +296,45 @@ export function openHybridFloorplanReview(
 
       const dx = w.b[0] - w.a[0];
       const dy = w.b[1] - w.a[1];
+      const isH = Math.abs(dy) < 1;
+      const isV = Math.abs(dx) < 1;
       const len = Math.max(1, Math.hypot(dx, dy));
       const ux = dx / len;
       const uy = dy / len;
       for (const op of w.openings || []) {
-        const ox0 = tx(w.a[0] + ux * op.from);
-        const oy0 = ty(w.a[1] + uy * op.from);
-        const ox1 = tx(w.a[0] + ux * op.to);
-        const oy1 = ty(w.a[1] + uy * op.to);
+        let axMm: number;
+        let ayMm: number;
+        let bxMm: number;
+        let byMm: number;
+        if (isH) {
+          const minW = Math.min(w.a[0], w.b[0]);
+          const maxW = Math.max(w.a[0], w.b[0]);
+          const useWorld = op.from >= minW - 1 && op.to <= maxW + 1;
+          axMm = Math.max(minW, Math.min(maxW, useWorld ? op.from : minW + op.from));
+          bxMm = Math.max(minW, Math.min(maxW, useWorld ? op.to : minW + op.to));
+          ayMm = w.a[1];
+          byMm = w.a[1];
+        } else if (isV) {
+          const minW = Math.min(w.a[1], w.b[1]);
+          const maxW = Math.max(w.a[1], w.b[1]);
+          const useWorld = op.from >= minW - 1 && op.to <= maxW + 1;
+          ayMm = Math.max(minW, Math.min(maxW, useWorld ? op.from : minW + op.from));
+          byMm = Math.max(minW, Math.min(maxW, useWorld ? op.to : minW + op.to));
+          axMm = w.a[0];
+          bxMm = w.a[0];
+        } else {
+          axMm = w.a[0] + ux * op.from;
+          ayMm = w.a[1] + uy * op.from;
+          bxMm = w.a[0] + ux * op.to;
+          byMm = w.a[1] + uy * op.to;
+        }
+        const ox0 = tx(axMm);
+        const oy0 = ty(ayMm);
+        const ox1 = tx(bxMm);
+        const oy1 = ty(byMm);
         ctx.strokeStyle = op.type === "window" ? "#0284c7" : op.type === "sliding" ? "#0d9488" : "#d97706";
-        ctx.lineWidth = Math.max(4, (w.t || 180) * scale + 2);
+        ctx.lineWidth = Math.max(5, (w.t || 180) * scale + 2);
+        ctx.lineCap = "butt";
         ctx.beginPath();
         ctx.moveTo(ox0, oy0);
         ctx.lineTo(ox1, oy1);
@@ -315,6 +352,25 @@ export function openHybridFloorplanReview(
     ctx.rotate(-Math.PI / 2);
     ctx.fillText(`总深 ${Math.round(spanY)} mm`, 0, 0);
     ctx.restore();
+
+    // Compact legend for door / sliding / window colors
+    const legendItems: Array<[string, string]> = [
+      ["#d97706", "入户/房门"],
+      ["#0d9488", "推拉/室内门"],
+      ["#0284c7", "窗户"],
+    ];
+    ctx.font = '500 11px "PingFang SC","Microsoft YaHei",sans-serif';
+    ctx.textAlign = "left";
+    ctx.textBaseline = "middle";
+    let lx = W - 240;
+    const ly = H - 14;
+    for (const [color, lbl] of legendItems) {
+      ctx.fillStyle = color;
+      ctx.fillRect(lx, ly - 3, 12, 6);
+      ctx.fillStyle = "#475569";
+      ctx.fillText(lbl, lx + 16, ly);
+      lx += 16 + ctx.measureText(lbl).width + 14;
+    }
   };
 
   const renderRoomList = () => {
@@ -370,6 +426,8 @@ export function openHybridFloorplanReview(
       });
       spec = res.spec;
       meta = res.meta || {};
+      if (meta.totalWidthMm) wInput.value = String(Math.round(meta.totalWidthMm));
+      if (meta.totalDepthMm) dInput.value = String(Math.round(meta.totalDepthMm));
       updateConnBadge();
       drawOverlay();
       drawDraft();
@@ -444,10 +502,34 @@ export function openHybridFloorplanReview(
         }
       }
     }
+    let snapMmX = mmX;
+    let snapMmY = mmY;
+    if (bestD < Infinity) {
+      for (const w of spec?.walls || []) {
+        const isH = Math.abs(w.a[1] - w.b[1]) < 10;
+        if (isH && orient === "h") {
+          const x0 = Math.min(w.a[0], w.b[0]), x1 = Math.max(w.a[0], w.b[0]);
+          if (mmX >= x0 - 250 && mmX <= x1 + 250 && Math.abs(Math.abs(mmY - w.a[1]) - bestD) < 2) {
+            snapMmX = Math.max(x0, Math.min(x1, mmX));
+            snapMmY = w.a[1];
+            break;
+          }
+        } else if (!isH && orient === "v") {
+          const y0 = Math.min(w.a[1], w.b[1]), y1 = Math.max(w.a[1], w.b[1]);
+          if (mmY >= y0 - 250 && mmY <= y1 + 250 && Math.abs(Math.abs(mmX - w.a[0]) - bestD) < 2) {
+            snapMmX = w.a[0];
+            snapMmY = Math.max(y0, Math.min(y1, mmY));
+            break;
+          }
+        }
+      }
+    }
+    const snapUx = minRx + ((snapMmX - transform.minX) / Math.max(1, transform.spanX)) * Math.max(1, maxRx - minRx);
+    const snapUy = minRy + ((snapMmY - transform.minY) / Math.max(1, transform.spanY)) * Math.max(1, maxRy - minRy);
     vlm.openings.push({
       type: tool,
-      x: Math.round(Math.max(0, Math.min(1000, ux))),
-      y: Math.round(Math.max(0, Math.min(1000, uy))),
+      x: Math.round(Math.max(0, Math.min(1000, snapUx))),
+      y: Math.round(Math.max(0, Math.min(1000, snapUy))),
       span: tool === "window" ? 130 : 85,
       orient,
     });

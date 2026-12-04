@@ -333,7 +333,7 @@ root.innerHTML = `<header class="app-bar">
       <div class="view-caption">单层设计 · mm</div>
     </div>
     <div class="stage-footer">
-      <div class="tools"><button data-tool="select" class="active">选择</button><button id="structural-toggle" title="墙体、门窗、柱梁等结构工具">结构工具</button><span id="structural-tools"><button data-tool="wall">自由画墙</button><button id="preset-l-room" type="button" title="一键生成标准可编辑 L 型大空间草图">＋L型户型</button><button data-tool="opening:door">加门</button><button data-tool="opening:window">加窗</button><button data-tool="struct:column">柱</button><button data-tool="beam">梁</button><button data-tool="room">标注房间</button><button data-tool="measure">标尺</button></span></div>
+      <div class="tools"><button data-tool="select" class="active">选择</button><button id="structural-toggle" title="墙体、门窗、柱梁等结构工具">结构工具</button><span id="structural-tools"><button data-tool="select">选择</button><button data-tool="wall">自由画墙</button><button id="preset-l-room" type="button" title="一键生成标准可编辑 L 型大空间草图">＋L型户型</button><button data-tool="opening:door">加门</button><button data-tool="opening:window">加窗</button><button data-tool="struct:column">柱</button><button data-tool="beam">梁</button><button data-tool="room">标注房间</button><button data-tool="measure">标尺</button><button id="close-structural-tools" type="button" title="收起建墙工具栏">收起</button></span></div>
       <select id="openable-jump" title="定位可开启家具" aria-label="定位可开启家具"><option value="">可开启家具…</option></select>
       <button id="open-catalog" class="catalog-trigger">＋ 添加家具</button>
       <span class="stage-help">空格拖动画布 · 滚轮缩放 · E 开关柜门</span>
@@ -2897,20 +2897,38 @@ $("#frame").onclick = () => {
   planView.frame();
   three.frame();
 };
+const syncActiveToolButtons = (toolName: string) => {
+  document
+    .querySelectorAll<HTMLButtonElement>("[data-tool]")
+    .forEach((t) => t.classList.toggle("active", t.dataset.tool === toolName));
+};
 const toggleStructureBar = () => {
   const open = document.body.classList.toggle("structure-open");
-  const openStructEl = document.querySelector("#open-structure"); if (openStructEl) openStructEl.textContent = open ? "收起建墙工具" : "结构编辑（2D 建墙）";
+  const openStructEl = document.querySelector("#open-structure");
+  if (openStructEl) openStructEl.textContent = open ? "收起建墙工具" : "结构编辑（2D 建墙）";
   document.querySelector("#quick-structure-btn")?.classList.toggle("active", open);
   if (open) {
     if (document.body.classList.contains("is-empty-stage")) {
       setView("2d", true);
+    } else if ($("#viewport").dataset.mode === "3d") {
+      setView("split", false);
     }
-    message("已展开户型建墙子坞：点选「自由画墙 / 加门 / 加窗」即可绘制墙体，或点「＋L型户型」即刻生成异形空间");
+    planView.setTool("wall");
+    syncActiveToolButtons("wall");
+    setTimeout(() => {
+      planView.resize?.();
+      three.resize();
+    }, 40);
+    message("已开启户型建墙（当前：自由画墙）：在 2D 平面点击起点和终点即可画墙，按住 Shift 正交对齐");
   } else {
     planView.setTool("select");
+    syncActiveToolButtons("select");
   }
 };
 document.querySelector<HTMLButtonElement>("#open-structure")?.addEventListener("click", toggleStructureBar);
+document.querySelector<HTMLButtonElement>("#close-structural-tools")?.addEventListener("click", () => {
+  if (document.body.classList.contains("structure-open")) toggleStructureBar();
+});
 $("#quick-structure-btn").onclick = toggleStructureBar;
 $("#quick-catalog-btn").onclick = openCatalog;
 document.addEventListener("click", (e) => {
@@ -3467,6 +3485,7 @@ window.addEventListener("keydown", async (e) => {
   }
   if (e.code === "Escape") {
     planView.setTool("select");
+    syncActiveToolButtons("select");
     setSelection();
     return;
   }

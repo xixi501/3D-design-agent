@@ -4118,3 +4118,65 @@ body:has(.workbench.left-collapsed.right-collapsed) .multifloor-bar { left: 50% 
   color: #0f766e;
   background: #f0fdfa;
 }
+
+
+/* === Fix #structural-tools floating dock: unobstructed bottom-center dock above toast === */
+body.structure-open #structural-tools {
+  display: inline-flex !important;
+  position: fixed !important;
+  top: auto !important;
+  bottom: 58px !important;
+  left: 50% !important;
+  right: auto !important;
+  transform: translateX(-50%) !important;
+  z-index: 82 !important;
+  flex-wrap: wrap !important;
+  justify-content: center !important;
+  align-items: center !important;
+  gap: 5px !important;
+  max-width: calc(100vw - 32px) !important;
+  padding: 7px 10px !important;
+  border-radius: 14px !important;
+  background: rgba(255, 253, 248, 0.96) !important;
+  backdrop-filter: blur(22px) !important;
+  border: 1.5px solid rgba(15, 118, 110, 0.36) !important;
+  box-shadow: 0 12px 32px rgba(15, 23, 42, 0.18) !important;
+}
+body.structure-open #structural-tools::before {
+  content: "建墙工具";
+  color: #0f766e !important;
+  font-size: 11px !important;
+  font-weight: 700 !important;
+  letter-spacing: 0.04em !important;
+  margin: 0 6px 0 2px !important;
+  white-space: nowrap !important;
+}
+body.structure-open #structural-tools button {
+  display: inline-flex !important;
+  align-items: center !important;
+  height: 30px !important;
+  padding: 0 10px !important;
+  border-radius: 8px !important;
+  font-size: 12px !important;
+  font-weight: 600 !important;
+  color: #1e293b !important;
+  background: transparent !important;
+  border: 1px solid transparent !important;
+  white-space: nowrap !important;
+  cursor: pointer !important;
+}
+body.structure-open #structural-tools button:hover {
+  background: #f1f5f9 !important;
+  border-color: #cbd5e1 !important;
+  color: #0f172a !important;
+}
+body.structure-open #structural-tools button.active {
+  background: #0f766e !important;
+  border-color: #0f766e !important;
+  color: #ffffff !important;
+}
+#quick-structure-btn.active {
+  background: #0f766e !important;
+  border-color: #0f766e !important;
+  color: #ffffff !important;
+}

@@ -75,6 +75,43 @@ function requestWorkspace(req: any): string | undefined {
   return WORKSPACE_ID_RE.test(clean) ? clean : undefined;
 }
 
+
+const SUBPATH_PROXY_RE = /^\/(aiforward[0-9A-Za-z_-]+)(?=\/|\?|$)/;
+
+function buildSubpathShim(basePrefix: string): string {
+  const b = JSON.stringify(basePrefix);
+  return `<script>(function(){var B=${b};window.__ACTISCAPE_BASE__=B;var AP=/^\\/(api|assets|favicon\\.svg|fonts|hero-assets|landing-showcase|models|showcase-thumbs|textures|uploads)(\\/|\\?|$)/;var ORIG=window.location.origin;function p(u){if(typeof u!=="string")return u;if(u.indexOf(ORIG+"/")===0){var rel=u.slice(ORIG.length);if(rel.indexOf(B+"/")!==0&&rel!==B&&AP.test(rel))return ORIG+B+rel;return u;}if(u.indexOf(B+"/")===0||u===B)return u;if(AP.test(u))return B+u;return u;}function rwHtml(s){if(typeof s!=="string"||s.indexOf("/")<0)return s;s=s.replace(/((?:src|href)\\s*=\\s*["'])\\/(api|assets|favicon\\.svg|fonts|hero-assets|landing-showcase|models|showcase-thumbs|textures|uploads)(?=\\/|\\?|["'])/g,"$1"+B+"/$2");s=s.replace(/(url\\(\\s*['"]?)\\/(api|assets|favicon\\.svg|fonts|hero-assets|landing-showcase|models|showcase-thumbs|textures|uploads)(?=\\/)/g,"$1"+B+"/$2");return s;}try{var ofetch=window.fetch.bind(window);window.fetch=function(input,init){if(typeof input==="string"){input=p(input);}else if(input instanceof URL){input=new URL(p(input.href));}else if(input&&typeof input==="object"&&typeof input.url==="string"){var nu=p(input.url);if(nu!==input.url)input=new Request(nu,input);}return ofetch(input,init);};}catch(e){}try{var OES=window.EventSource;if(OES){var WES=function(u,cfg){var nu=typeof u==="string"?p(u):(u instanceof URL?p(u.href):u);return cfg!==undefined?new OES(nu,cfg):new OES(nu);};WES.prototype=OES.prototype;WES.CONNECTING=OES.CONNECTING;WES.OPEN=OES.OPEN;WES.CLOSED=OES.CLOSED;window.EventSource=WES;}}catch(e){}try{var oxhr=XMLHttpRequest.prototype.open;XMLHttpRequest.prototype.open=function(m,u){var a=Array.prototype.slice.call(arguments);if(typeof u==="string")a[1]=p(u);else if(u instanceof URL)a[1]=p(u.href);return oxhr.apply(this,a);};}catch(e){}try{var oopen=window.open;window.open=function(u){var a=Array.prototype.slice.call(arguments);if(typeof u==="string")a[0]=p(u);return oopen.apply(this,a);};}catch(e){}function patchProp(proto,prop){try{var d=Object.getOwnPropertyDescriptor(proto,prop);if(d&&d.set){Object.defineProperty(proto,prop,{configurable:true,enumerable:d.enumerable,get:d.get,set:function(v){return d.set.call(this,p(v));}});}}catch(e){}}patchProp(HTMLImageElement.prototype,"src");patchProp(HTMLAnchorElement.prototype,"href");patchProp(HTMLLinkElement.prototype,"href");patchProp(HTMLScriptElement.prototype,"src");try{var oset=Element.prototype.setAttribute;Element.prototype.setAttribute=function(k,v){if((k==="src"||k==="href")&&typeof v==="string")v=p(v);return oset.call(this,k,v);};}catch(e){}try{var ih=Object.getOwnPropertyDescriptor(Element.prototype,"innerHTML");if(ih&&ih.set){Object.defineProperty(Element.prototype,"innerHTML",{configurable:true,enumerable:ih.enumerable,get:ih.get,set:function(v){return ih.set.call(this,rwHtml(v));}});}}catch(e){}try{var oiah=Element.prototype.insertAdjacentHTML;Element.prototype.insertAdjacentHTML=function(pos,html){return oiah.call(this,pos,rwHtml(html));};}catch(e){}try{["replaceState","pushState"].forEach(function(fn){var orig=history[fn];if(!orig)return;history[fn]=function(st,ti,u){if(typeof u==="string"&&u.charAt(0)==="/"&&u.charAt(1)!=="/"&&u.indexOf(B+"/")!==0&&u!==B)u=B+u;return orig.call(this,st,ti,u);};});}catch(e){}})();</script>`;
+}
+
+function rewriteHtmlForSubpath(html: string, basePrefix: string): string {
+  const rewritten = html.replace(
+    /((?:src|href)=["'])\/(?!\/)/g,
+    `$1${basePrefix}/`,
+  );
+  const shim = buildSubpathShim(basePrefix);
+  if (/<head[^>]*>/i.test(rewritten)) {
+    return rewritten.replace(/<head[^>]*>/i, (m) => `${m}${shim}`);
+  }
+  return `${shim}${rewritten}`;
+}
+
+function rewriteCssForSubpath(css: string, basePrefix: string): string {
+  return css.replace(/(url\(\s*['"]?)\/(?!\/)/g, `$1${basePrefix}/`);
+}
+
+async function readPayloadUtf8(payload: unknown): Promise<string | null> {
+  if (typeof payload === "string") return payload;
+  if (Buffer.isBuffer(payload)) return payload.toString("utf8");
+  if (payload && typeof (payload as any)[Symbol.asyncIterator] === "function") {
+    const chunks: Buffer[] = [];
+    for await (const chunk of payload as AsyncIterable<Buffer | string>) {
+      chunks.push(Buffer.isBuffer(chunk) ? chunk : Buffer.from(chunk));
+    }
+    return Buffer.concat(chunks).toString("utf8");
+  }
+  return null;
+}
+
 export async function createApp(options: {
   dataDir: string;
   staticDir?: string;
@@ -91,6 +128,18 @@ export async function createApp(options: {
     logger: options.logger ?? true,
     bodyLimit: 20 * 1024 * 1024,
     ajv: { customOptions: { removeAdditional: false } },
+    rewriteUrl(req) {
+      const raw = req.url || "/";
+      const m = SUBPATH_PROXY_RE.exec(raw);
+      if (!m) return raw;
+      const prefix = `/${m[1]}`;
+      (req as any).__actiscapeBasePrefix = prefix;
+      const rest = raw.slice(prefix.length);
+      (req as any).__actiscapeNeedsTrailingSlash =
+        rest === "" || rest.startsWith("?");
+      if (!rest || rest.startsWith("?")) return `/${rest}`;
+      return rest;
+    },
   });
   const store = new ProjectStore(options.dataDir),
     streams = new Map<string, Set<ServerResponse>>();
@@ -130,9 +179,19 @@ export async function createApp(options: {
     if (status >= 500) app.log.error(error);
   });
   app.addHook("onRequest", async (request, reply) => {
+    const basePrefix = (request.raw as any).__actiscapeBasePrefix as
+      | string
+      | undefined;
+    if (basePrefix && (request.raw as any).__actiscapeNeedsTrailingSlash) {
+      const rawUrl = request.raw.url || "";
+      const qIdx = rawUrl.indexOf("?");
+      const qs = qIdx >= 0 ? rawUrl.slice(qIdx) : "";
+      reply.code(302).header("location", `${basePrefix}/${qs}`).send();
+      return reply;
+    }
     const token = process.env.ACTISCAPE_TOOL_TOKEN?.trim();
     if (!token) return;
-    const pathname = (request.raw.url || "").split("?")[0];
+    const pathname = (request.url || request.raw.url || "").split("?")[0];
     if (!pathname.startsWith("/api/") || pathname === "/api/health") {
       const qTok = new URL(request.url, "http://service").searchParams.get("token");
       if (qTok === token) {
@@ -671,6 +730,26 @@ export async function createApp(options: {
         }
       },
     });
+  app.addHook("onSend", async (request, reply, payload) => {
+    const basePrefix = (request.raw as any).__actiscapeBasePrefix as
+      | string
+      | undefined;
+    if (!basePrefix || payload == null) return payload;
+    const ct = String(reply.getHeader("content-type") || "").toLowerCase();
+    if (ct.includes("text/html")) {
+      const html = await readPayloadUtf8(payload);
+      if (html === null) return payload;
+      reply.removeHeader("content-length");
+      return rewriteHtmlForSubpath(html, basePrefix);
+    }
+    if (ct.includes("text/css")) {
+      const css = await readPayloadUtf8(payload);
+      if (css === null) return payload;
+      reply.removeHeader("content-length");
+      return rewriteCssForSubpath(css, basePrefix);
+    }
+    return payload;
+  });
   app.addHook("preClose", async () => {
     for (const set of streams.values()) for (const stream of set) stream.end();
   });

@@ -67,7 +67,7 @@ export function woodGrainTexture(baseHex: string): THREE.CanvasTexture {
   return tex;
 }
 
-function sinteredStoneTexture(baseHex: string): THREE.CanvasTexture {
+export function sinteredStoneTexture(baseHex: string): THREE.CanvasTexture {
   const key = `stone:${baseHex.toLowerCase()}`;
   const cached = proceduralTextureCache.get(key);
   if (cached) return cached;

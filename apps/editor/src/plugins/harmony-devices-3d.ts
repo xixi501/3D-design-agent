@@ -221,9 +221,10 @@ export class HarmonyDevices3DController {
     this.clear();
     const rawDevices = ((plan.source as any)?.harmonyDevices || []) as HarmonyDevice3DSpec[];
     const mf = (plan.source as any)?.multiFloor;
-    const activeFloor = Number(mf?.activeLevel || 1);
+    const l2 = mf?.levels?.find((l: any) => l.level === 2) || mf?.levels?.[1];
+    const elevM = ((l2?.elevationMm || 3200) as number) / 1000;
     const devices: HarmonyDevice3DSpec[] = rawDevices.length
-      ? rawDevices.filter((d) => !d.floor || d.floor === activeFloor)
+      ? rawDevices
       : this.inferDefaultDevices(plan);
 
     this.activeDevices = devices;
@@ -236,7 +237,8 @@ export class HarmonyDevices3DController {
 
     for (const dev of devices) {
       const px = dev.x / 1000;
-      const py = dev.z / 1000;
+      const floorOffsetM = (dev.floor || 1) === 2 ? elevM : 0;
+      const py = floorOffsetM + dev.z / 1000;
       const pz = dev.y / 1000;
       const rotY = -((dev.rot || 0) * Math.PI) / 180;
       const pos = new THREE.Vector3(px, Math.max(0.2, py), pz);
@@ -342,7 +344,7 @@ export class HarmonyDevices3DController {
           });
           const ring = new THREE.Mesh(ringGeo, ringMat);
           ring.rotation.x = -Math.PI / 2;
-          const ry = 0.035 + i * 0.01;
+          const ry = floorOffsetM + 0.04 + i * 0.015;
           ring.position.set(px, ry, pz);
           ring.userData = { devFloor: dev.floor || 1, baseY: ry, isSoundRing: true };
           ring.visible = modeCfg.soundWaves;
@@ -379,7 +381,7 @@ export class HarmonyDevices3DController {
       }
     }
     this.plcLinesGroup.visible = this.plcVisible;
-    this.applyCurtainAndLightState(this.currentMode);
+    this.applyCurtainAndLightState(this.currentMode, false);
     // animation triggered only on user setSceneMode
     this.three.invalidate();
   }
@@ -414,7 +416,6 @@ export class HarmonyDevices3DController {
 
   public setFloorViewMode(mode: "all" | "exploded" | "1" | "2" | 1 | 2, elevM = 3.0) {
     this.currentFloorMode = mode;
-    this.currentFloorElevM = elevM;
     const m = String(mode);
     const cfg = HARMONY_SCENE_MODES[this.currentMode];
     for (const child of this.group.children) {
@@ -475,25 +476,99 @@ export class HarmonyDevices3DController {
       const m = r.mesh.material as THREE.MeshBasicMaterial;
       m.color.set(mode === "cinema" ? "#f59e0b" : "#14b8a6");
     }
-    this.applyCurtainAndLightState(mode);
-    this.startSoundAnimationPulse(2200);
+    this.applyCurtainAndLightState(mode, true);
+    this.startSoundAnimationPulse(6500);
     this.three.invalidate();
   }
 
-  private applyCurtainAndLightState(mode: HarmonySceneMode) {
-    const cfg = HARMONY_SCENE_MODES[mode];
-    this.three.setLightingMood(cfg.lightingMood);
-    // Physically retract or close motorized curtains in ThreeView
-    const curtainScaleX = 1.0 - cfg.curtainOpenRatio * 0.58;
+  private curtainTweenRaf = 0;
+
+  private collectAllCurtainGroups(): THREE.Object3D[] {
+    const out: THREE.Object3D[] = [];
     for (const [id, grp] of this.three.furniture.entries()) {
       const f = this.three.plan?.furniture.find((x) => x.id === id);
-      if (f && String(f.key || "").toLowerCase().includes("curtain")) {
-        grp.scale.x = Math.max(0.32, curtainScaleX);
+      if (f && /curtain|sheer/i.test(`${f.key} ${f.type}`)) {
+        out.push(grp);
       }
     }
+    const mfCtrl = (window as any).__actiscapeMultiFloor3D;
+    const upperPlan = mfCtrl?.getUpperPlan?.() as Plan | undefined;
+    const upperMap = mfCtrl?.getUpperFurnitureMap?.() as Map<string, THREE.Object3D> | undefined;
+    if (upperPlan && upperMap) {
+      for (const f2 of upperPlan.furniture || []) {
+        if (/curtain|sheer/i.test(`${f2.key} ${f2.type}`)) {
+          const g2 = upperMap.get(f2.id);
+          if (g2) out.push(g2);
+        }
+      }
+    }
+    return out;
   }
 
-  private startSoundAnimationPulse(durationMs = 2200) {
+  private applyCurtainAndLightState(mode: HarmonySceneMode, animate = true) {
+    const cfg = HARMONY_SCENE_MODES[mode];
+    const tv = this.three as any;
+    const prevSunInt = Number(tv.sunLight?.intensity ?? 1.2);
+    const prevSunCol = tv.sunLight?.color ? tv.sunLight.color.clone() : new THREE.Color("#ffffff");
+    const prevHemiInt = Number(tv.hemiLight?.intensity ?? 0.8);
+    this.three.setLightingMood(cfg.lightingMood);
+    const targetSunInt = Number(tv.sunLight?.intensity ?? 1.2);
+    const targetSunCol = tv.sunLight?.color ? tv.sunLight.color.clone() : new THREE.Color("#ffffff");
+    const targetHemiInt = Number(tv.hemiLight?.intensity ?? 0.8);
+
+    const targetScaleX = Math.max(0.26, 1.0 - cfg.curtainOpenRatio * 0.68);
+    const curtains = this.collectAllCurtainGroups();
+    if (!animate || !curtains.length) {
+      for (const grp of curtains) grp.scale.x = targetScaleX;
+      this.three.invalidate();
+      return;
+    }
+
+    if (this.curtainTweenRaf) {
+      cancelAnimationFrame(this.curtainTweenRaf);
+      this.curtainTweenRaf = 0;
+    }
+    const startScales = curtains.map((g) => g.scale.x || 1);
+    if (tv.sunLight) {
+      tv.sunLight.intensity = prevSunInt;
+      tv.sunLight.color.copy(prevSunCol);
+    }
+    if (tv.hemiLight) tv.hemiLight.intensity = prevHemiInt;
+
+    const t0 = performance.now();
+    const durCurtain = 900;
+    const durLight = 650;
+    const step = (now: number) => {
+      const elapsed = now - t0;
+      const rc = Math.min(1, elapsed / durCurtain);
+      const easeC = 1 - Math.pow(1 - rc, 3);
+      curtains.forEach((grp, idx) => {
+        grp.scale.x = startScales[idx] + (targetScaleX - startScales[idx]) * easeC;
+      });
+
+      const rl = Math.min(1, elapsed / durLight);
+      const easeL = 1 - Math.pow(1 - rl, 2);
+      if (tv.sunLight) {
+        tv.sunLight.intensity = prevSunInt + (targetSunInt - prevSunInt) * easeL;
+        tv.sunLight.color.copy(prevSunCol).lerp(targetSunCol, easeL);
+      }
+      if (tv.hemiLight) {
+        tv.hemiLight.intensity = prevHemiInt + (targetHemiInt - prevHemiInt) * easeL;
+      }
+      this.three.invalidate();
+
+      if (rc < 1) {
+        this.curtainTweenRaf = requestAnimationFrame(step);
+      } else {
+        this.curtainTweenRaf = 0;
+        this.three.renderer.shadowMap.needsUpdate = true;
+        this.three.invalidate();
+      }
+    };
+    this.curtainTweenRaf = requestAnimationFrame(step);
+  }
+
+  private startSoundAnimationPulse(durationMs = 6500) {
     if (this.rafId) {
       cancelAnimationFrame(this.rafId);
       this.rafId = 0;
@@ -501,19 +576,21 @@ export class HarmonyDevices3DController {
     const cfg = HARMONY_SCENE_MODES[this.currentMode];
     if (!cfg.soundWaves || !this.soundWaveRings.length) return;
     const t0 = performance.now();
-    let frame = 0;
-    const tick = () => {
-      frame++;
-      const now = performance.now();
+    let lastDraw = 0;
+    const tick = (now: number) => {
       const elapsed = now - t0;
-      const t = now * 0.0022;
-      for (const item of this.soundWaveRings) {
-        const pulse = 0.88 + 0.28 * Math.sin(t + item.phase);
-        item.mesh.scale.set(pulse, pulse, 1);
-        const mat = item.mesh.material as THREE.MeshBasicMaterial;
-        mat.opacity = Math.max(0.16, 0.50 * (1.22 - pulse * 0.58));
+      if (now - lastDraw >= 32) {
+        lastDraw = now;
+        const tSec = now * 0.001;
+        for (const item of this.soundWaveRings) {
+          const cyc = (tSec * 0.65 + item.phase * 0.31) % 1;
+          const sc = 0.65 + cyc * 2.45;
+          item.mesh.scale.set(sc, sc, 1);
+          const mat = item.mesh.material as THREE.MeshBasicMaterial;
+          mat.opacity = Math.max(0.05, (1 - cyc) * 0.56);
+        }
+        this.three.invalidate();
       }
-      if (frame % 2 === 0) this.three.invalidate();
       if (elapsed < durationMs) {
         this.rafId = requestAnimationFrame(tick);
       } else {

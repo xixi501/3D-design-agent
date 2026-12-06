@@ -36,6 +36,7 @@ import { initSafetyTwinPlugin } from "./plugins/safety-twin-plugin.js";
 import { initAgentArtsCockpitPlugin } from "./plugins/agentarts-cockpit-plugin.js";
 import { MultiFloor3DController, type MultiFloorViewMode } from "./views/multi-floor-3d.js";
 import { XauActivityOverlayController } from "./plugins/xau-activity-overlay.js";
+import { initTwinStageDock } from "./plugins/twin-stage-dock.js";
 import { initSceneGalleryPlugin } from "./plugins/scene-gallery-plugin.js";
 import { initAiRenderPlugin } from "./plugins/ai-render-plugin.js";
 import { initSkillStudioPlugin } from "./plugins/skill-studio-plugin.js";
@@ -1451,6 +1452,7 @@ async function repairScene(roomId?: string) {
         if (res.project) {
           await display(res.project);
           safetyTwinPlugin?.onProjectChanged();
+  (window as any).__actiscapeTwinStageDock?.onProjectChanged?.();
   if (project) multiFloor3d.syncFromPlan(project.plan);
         }
         message(
@@ -3644,12 +3646,30 @@ const updateXauHudStats = (st: { xauCount: number; flowCount: number; envelopeCo
 
 const xauOverlay = new XauActivityOverlayController(three, updateXauHudStats);
 
+const twinStageDock = initTwinStageDock({
+  xauOverlay,
+  getSafetyPlugin: () => safetyTwinPlugin,
+  getProject: () => project,
+  ensure3DView: () => {
+    if ($("#viewport").dataset.mode === "2d") setView("3d", false);
+  },
+  toggleOpenAllDoors: () => {
+    document.getElementById("open-all")?.click();
+    setTimeout(() => {
+      if (project?.plan && xauOverlay.isEnabled()) xauOverlay.rebuild(project.plan);
+    }, 150);
+    return Boolean(document.getElementById("open-all")?.textContent?.includes("复位"));
+  },
+});
+
 const setXauOverlayActive = (on: boolean) => {
   if (on && $("#viewport").dataset.mode === "2d") {
     setView("3d", false);
   }
   xauOverlay.setEnabled(on, project?.plan);
-  xauHudBar.hidden = !on;
+  xauHudBar.hidden = true;
+  if (on) void twinStageDock.openTab("xau");
+  else twinStageDock.setCollapsed(true);
   document.getElementById("topbar-xau-btn")?.classList.toggle("active", on);
 };
 

@@ -614,7 +614,8 @@
       "catalogKeys": [
         "armchair",
         "readingChair",
-        "singleSofa"
+        "singleSofa",
+        "lounge"
       ],
       "faces": 6148,
       "styles": [
@@ -1415,7 +1416,7 @@
       "file": "/hero-assets/modern-coffee-machine-01.glb",
       "bytes": 141492,
       "catalogKeys": [
-        "coffeeMachine"
+        "espressoMachineHero"
       ],
       "faces": 13160,
       "styles": [
@@ -1426,7 +1427,7 @@
         "cream",
         "chinese"
       ],
-      "preferredDefault": true,
+      "preferredDefault": false,
       "preserveNativeColors": true,
       "maxAspectDrift": 0.75,
       "aestheticScore": 8.7,
@@ -1746,7 +1747,9 @@
       "bytes": 137556,
       "catalogKeys": [
         "collectibleCabinet",
-        "displayCabinet"
+        "displayCabinet",
+        "wineCabinet",
+        "fileCabinet"
       ],
       "faces": 12690,
       "styles": [
@@ -2054,7 +2057,8 @@
         "wardrobe2",
         "wardrobe3",
         "cabWardrobe",
-        "cabTall"
+        "cabTall",
+        "cabSlide"
       ],
       "faces": 12690,
       "styles": [

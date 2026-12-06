@@ -232,11 +232,11 @@ export async function ensureHeroAssetsProgressive(
       }
       loaded++;
       onProgress?.(loaded, total);
-      if (loaded === 1 || batch.length >= 2) flushBatch();
+      if (total > 12 && batch.length >= 4) flushBatch();
     }
   };
 
-  const concurrency = Math.min(6, missing.length);
+  const concurrency = Math.min(4, missing.length);
   await Promise.all(Array.from({ length: concurrency }, () => worker()));
   flushBatch();
   return true;

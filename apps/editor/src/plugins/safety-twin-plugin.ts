@@ -1621,6 +1621,57 @@ export function initSafetyTwinPlugin(host: SafetyTwinHostBridge) {
     overlay,
     drill,
     runAudit,
+    getLastAudit: () => lastAudit,
+    startSeismicFromDock: async (intensity: 6 | 7 | 8, timeScale: number, onStatus: (s: SeismicDrillStatus) => void) => {
+      const proj = host.getProject();
+      if (!proj) return;
+      selectedIntensity = intensity;
+      host.setViewMode("3d");
+      if (!lastAudit || lastAudit.projectId !== proj.id) {
+        await runAudit();
+      }
+      await drill.start(proj.plan, {
+        intensity,
+        timeScale,
+        toppleZones: lastAudit?.safetyAudit?.toppleZones || [],
+        onUpdate: (st) => {
+          renderDrillStatus(st);
+          onStatus(st);
+        },
+      });
+    },
+    resetSeismicFromDock: () => {
+      drill.reset();
+      waveHistory = [];
+      const qHud = rootEl.querySelector<HTMLElement>("#st-quake-hud");
+      if (qHud) qHud.hidden = true;
+      if (lastAudit) renderAuditResult(lastAudit);
+    },
+    triggerAutoRepairFromDock: async () => {
+      const proj = host.getProject();
+      if (!proj) return;
+      drill.reset();
+      const profRes = await post<any>(`/projects/${proj.id}/safety-profile`, {
+        enabled: true,
+        elderlyWheelchair: true,
+        seismicIntensity: selectedIntensity,
+        radarCheck: true,
+        baseRevision: proj.revision,
+      });
+      const baseRev = profRes?.project?.revision ?? proj.revision;
+      const repairRes = await post<any>(`/projects/${proj.id}/auto-repair`, {
+        includeSafety: true,
+        baseRevision: baseRev,
+      });
+      const nextProj = repairRes?.project || profRes?.project;
+      if (nextProj) {
+        await host.openProject(nextProj);
+        await runAudit();
+      }
+    },
+    toggleNightRiseFromDock: () => {
+      nightBtn.click();
+    },
     openTwinInspectorTab,
     setBadgesVisible: (on: boolean) => {
       overlay.setBadgesVisible(on);

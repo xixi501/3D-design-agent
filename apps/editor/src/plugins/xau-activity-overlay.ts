@@ -7,6 +7,20 @@ import {
   type Plan,
 } from "../../../../packages/scene-core/src/index.js";
 import type { ThreeView } from "../views/three-view.js";
+import { ensureHeroAssets, heroAssetFor } from "../modeling/hero-assets.js";
+
+export interface XauPatrolLiveStatus {
+  playing: boolean;
+  progress: number;
+  speed: 1 | 2;
+  followCamera: boolean;
+  roleKind: "human" | "wheelchair" | "robot";
+  roleLabel: string;
+  currentFloor: 1 | 2;
+  blocked: boolean;
+  blockedMessage?: string;
+  doorsOpenedCount: number;
+}
 
 export interface ExecutableActivityUnitSpec {
   id: string;
@@ -569,6 +583,9 @@ export class XauActivityOverlayController {
   }
 
   public rebuild(plan: Plan) {
+    this.pausePatrol();
+    this.avatarRig = undefined;
+    this.caliperGroup.clear();
     this.clear();
     const mf = (plan.source as any)?.multiFloor;
     let totalXau = 0;
@@ -603,7 +620,613 @@ export class XauActivityOverlayController {
       envelopeCount: totalEnv,
       blockedCount: totalBlocked,
     };
+    this.buildPatrolPathFromPlan(plan);
     this.onStatsChange?.(this.lastStats);
+    this.onPatrolStatusChange?.(this.getPatrolStatus());
     this.three.invalidate();
+  }
+
+  // =========================================================================
+  // V17 Live Multi-Role 3D Patrol Engine (Human / 3D Wheelchair / Embodied Robot)
+  // =========================================================================
+  private patrolGroup = new THREE.Group();
+  private avatarRig?: {
+    root: THREE.Group;
+    roleKind: "human" | "wheelchair" | "robot";
+    leftArm?: THREE.Object3D;
+    rightArm?: THREE.Object3D;
+    leftLeg?: THREE.Object3D;
+    rightLeg?: THREE.Object3D;
+    lidarSpinner?: THREE.Object3D;
+    haloRing?: THREE.Mesh;
+  };
+  private caliperGroup = new THREE.Group();
+  private patrolWaypoints: Array<{ pos: THREE.Vector3; floor: 1 | 2; spinCheck?: boolean }> = [];
+  private patrolCumulativeLengths: number[] = [];
+  private patrolTotalLen = 0;
+  private patrolDist = 0;
+  private patrolPlaying = false;
+  private patrolSpeed: 1 | 2 = 1;
+  private patrolFollowCam = false;
+  private patrolRaf = 0;
+  private patrolLastMs = 0;
+  private patrolPauseUntilMs = 0;
+  private patrolCurrentBlocked = false;
+  private patrolBlockedMsg = "";
+  private patrolTriggeredHazards = new Set<string>();
+  private patrolHazardZones: Array<{ x: number; z: number; floor: 1 | 2; id: string; caliperLabel: string }> = [];
+  private onPatrolStatusChange?: (status: XauPatrolLiveStatus) => void;
+  private savedPreFollowPose?: any;
+
+  public setPatrolStatusListener(fn: (status: XauPatrolLiveStatus) => void) {
+    this.onPatrolStatusChange = fn;
+    fn(this.getPatrolStatus());
+  }
+
+  private detectRoleKind(plan?: Plan): { kind: "human" | "wheelchair" | "robot"; label: string } {
+    const p = plan || this.lastPlan;
+    const src = (p?.source || {}) as any;
+    const tpl = String(src.templateId || "");
+    const dom = String(src.domain || "");
+    if (dom === "smart_edu" || tpl.startsWith("edu-")) {
+      return { kind: "robot", label: "具身智能机器人巡航" };
+    }
+    if (
+      dom === "medical_rehab" ||
+      tpl.includes("elderly") ||
+      tpl.includes("med-") ||
+      Boolean(src.safetyProfile?.elderlyWheelchair && !tpl.includes("villa") && !tpl.includes("flagship"))
+    ) {
+      return { kind: "wheelchair", label: "3D 无障碍轮椅长者巡检" };
+    }
+    return { kind: "human", label: "人体工学数字人走位" };
+  }
+
+  public getPatrolStatus(): XauPatrolLiveStatus {
+    const role = this.detectRoleKind();
+    const curSample = this.samplePatrolAt(this.patrolDist);
+    return {
+      playing: this.patrolPlaying,
+      progress: this.patrolTotalLen > 0.01 ? Math.min(1, Math.max(0, this.patrolDist / this.patrolTotalLen)) : 0,
+      speed: this.patrolSpeed,
+      followCamera: this.patrolFollowCam,
+      roleKind: role.kind,
+      roleLabel: role.label,
+      currentFloor: curSample.floor,
+      blocked: this.patrolCurrentBlocked,
+      blockedMessage: this.patrolBlockedMsg || undefined,
+      doorsOpenedCount: this.lastOpenedDoorCount,
+    };
+  }
+
+  private lastOpenedDoorCount = 0;
+
+  private buildPatrolAvatar(kind: "human" | "wheelchair" | "robot"): NonNullable<typeof this.avatarRig> {
+    const root = new THREE.Group();
+    const haloMat = this.tm(
+      new THREE.MeshBasicMaterial({
+        color: kind === "wheelchair" ? "#10b981" : "#14b8a6",
+        transparent: true,
+        opacity: 0.42,
+        side: THREE.DoubleSide,
+        depthWrite: false,
+      }),
+    );
+    const haloR = kind === "wheelchair" ? 0.75 : 0.34;
+    const haloRing = new THREE.Mesh(this.tg(new THREE.RingGeometry(haloR - 0.035, haloR, 40)), haloMat);
+    haloRing.rotation.x = -Math.PI / 2;
+    haloRing.position.y = 0.038;
+    root.add(haloRing);
+
+    if (kind === "wheelchair") {
+      // Load real Hero wheelchair-01 GLB + seated elder figure
+      const wcHolder = new THREE.Group();
+      root.add(wcHolder);
+      const buildFallbackWheelchair = () => {
+        const frameM = this.tm(new THREE.MeshStandardMaterial({ color: "#334155", metalness: 0.75, roughness: 0.3 }));
+        const seatM = this.tm(new THREE.MeshStandardMaterial({ color: "#1e293b", roughness: 0.7 }));
+        const seat = new THREE.Mesh(this.tg(new THREE.BoxGeometry(0.48, 0.06, 0.46)), seatM);
+        seat.position.set(0, 0.48, 0);
+        const back = new THREE.Mesh(this.tg(new THREE.BoxGeometry(0.48, 0.46, 0.05)), seatM);
+        back.position.set(0, 0.72, -0.22);
+        wcHolder.add(seat, back);
+        for (const sx of [-0.28, 0.28]) {
+          const wheel = new THREE.Mesh(this.tg(new THREE.TorusGeometry(0.28, 0.026, 12, 28)), frameM);
+          wheel.rotation.y = Math.PI / 2;
+          wheel.position.set(sx, 0.3, -0.05);
+          wcHolder.add(wheel);
+        }
+      };
+      const heroWc = heroAssetFor(
+        { id: "xau-wc", key: "wheelchair", type: "chair", name: "轮椅", x: 0, y: 0, z: 0, rot: 0, w: 680, d: 980, h: 920, opt: { heroId: "wheelchair-01" } } as any,
+        (m) => this.tm(m),
+      );
+      if (heroWc) {
+        wcHolder.add(heroWc);
+      } else {
+        buildFallbackWheelchair();
+        void ensureHeroAssets(["wheelchair"], ["wheelchair-01"]).then((loaded) => {
+          if (!loaded) return;
+          const h2 = heroAssetFor(
+            { id: "xau-wc", key: "wheelchair", type: "chair", name: "轮椅", x: 0, y: 0, z: 0, rot: 0, w: 680, d: 980, h: 920, opt: { heroId: "wheelchair-01" } } as any,
+            (m) => this.tm(m),
+          );
+          if (h2) {
+            wcHolder.clear();
+            wcHolder.add(h2);
+            this.three.invalidate();
+          }
+        });
+      }
+      // Seated translucent amber-cyan elder figure
+      const bodyM = this.tm(
+        new THREE.MeshStandardMaterial({
+          color: "#38bdf8",
+          emissive: "#0284c7",
+          emissiveIntensity: 0.42,
+          transparent: true,
+          opacity: 0.84,
+          roughness: 0.28,
+        }),
+      );
+      const torso = new THREE.Mesh(this.tg(new THREE.CapsuleGeometry(0.13, 0.36, 8, 16)), bodyM);
+      torso.position.set(0, 0.78, -0.04);
+      const head = new THREE.Mesh(this.tg(new THREE.SphereGeometry(0.115, 18, 14)), bodyM);
+      head.position.set(0, 1.15, -0.02);
+      const thighs = new THREE.Mesh(this.tg(new THREE.BoxGeometry(0.28, 0.11, 0.36)), bodyM);
+      thighs.position.set(0, 0.56, 0.12);
+      const calves = new THREE.Mesh(this.tg(new THREE.BoxGeometry(0.24, 0.34, 0.11)), bodyM);
+      calves.position.set(0, 0.34, 0.28);
+      root.add(torso, head, thighs, calves);
+      return { root, roleKind: "wheelchair", haloRing };
+    }
+
+    if (kind === "robot") {
+      // Embodied AI wheeled/bipedal humanoid robot with spinning 360-deg LiDAR dome!
+      const shellM = this.tm(new THREE.MeshStandardMaterial({ color: "#f8fafc", roughness: 0.22, metalness: 0.65 }));
+      const jointM = this.tm(new THREE.MeshStandardMaterial({ color: "#1e293b", roughness: 0.35, metalness: 0.8 }));
+      const visorM = this.tm(new THREE.MeshStandardMaterial({ color: "#38bdf8", emissive: "#0ea5e9", emissiveIntensity: 1.3 }));
+
+      const base = new THREE.Mesh(this.tg(new THREE.CylinderGeometry(0.22, 0.25, 0.16, 24)), jointM);
+      base.position.y = 0.09;
+      const column = new THREE.Mesh(this.tg(new THREE.CapsuleGeometry(0.14, 0.62, 8, 16)), shellM);
+      column.position.y = 0.62;
+      const chest = new THREE.Mesh(this.tg(new THREE.BoxGeometry(0.36, 0.38, 0.24)), shellM);
+      chest.position.y = 0.96;
+      const head = new THREE.Mesh(this.tg(new THREE.BoxGeometry(0.24, 0.2, 0.22)), shellM);
+      head.position.y = 1.32;
+      const visor = new THREE.Mesh(this.tg(new THREE.BoxGeometry(0.2, 0.065, 0.02)), visorM);
+      visor.position.set(0, 1.33, 0.112);
+
+      const leftArm = new THREE.Mesh(this.tg(new THREE.CapsuleGeometry(0.045, 0.42, 6, 12)), jointM);
+      leftArm.position.set(-0.24, 0.86, 0.05);
+      const rightArm = new THREE.Mesh(this.tg(new THREE.CapsuleGeometry(0.045, 0.42, 6, 12)), jointM);
+      rightArm.position.set(0.24, 0.86, 0.05);
+
+      const lidarSpinner = new THREE.Group();
+      lidarSpinner.position.set(0, 1.46, 0);
+      const puck = new THREE.Mesh(this.tg(new THREE.CylinderGeometry(0.075, 0.08, 0.05, 20)), jointM);
+      const scanFan = new THREE.Mesh(
+        this.tg(new THREE.ConeGeometry(0.95, 1.35, 16, 1, true, 0, Math.PI * 0.35)),
+        this.tm(new THREE.MeshBasicMaterial({ color: "#38bdf8", transparent: true, opacity: 0.22, side: THREE.DoubleSide, depthWrite: false })),
+      );
+      scanFan.position.y = -0.68;
+      lidarSpinner.add(puck, scanFan);
+
+      root.add(base, column, chest, head, visor, leftArm, rightArm, lidarSpinner);
+      return { root, roleKind: "robot", leftArm, rightArm, lidarSpinner, haloRing };
+    }
+
+    // Translucent emerald-cyan ergonomic articulated human avatar
+    const humanM = this.tm(
+      new THREE.MeshStandardMaterial({
+        color: "#2dd4bf",
+        emissive: "#0d9488",
+        emissiveIntensity: 0.48,
+        transparent: true,
+        opacity: 0.85,
+        roughness: 0.25,
+      }),
+    );
+    const head = new THREE.Mesh(this.tg(new THREE.SphereGeometry(0.115, 18, 14)), humanM);
+    head.position.set(0, 1.58, 0);
+    const torso = new THREE.Mesh(this.tg(new THREE.CapsuleGeometry(0.135, 0.48, 8, 16)), humanM);
+    torso.position.set(0, 1.12, 0);
+
+    const makeLimb = (r: number, len: number, x: number, y: number) => {
+      const piv = new THREE.Group();
+      piv.position.set(x, y, 0);
+      const m = new THREE.Mesh(this.tg(new THREE.CapsuleGeometry(r, len, 6, 12)), humanM);
+      m.position.y = -len / 2 - r;
+      piv.add(m);
+      root.add(piv);
+      return piv;
+    };
+    const leftArm = makeLimb(0.044, 0.42, -0.2, 1.34);
+    const rightArm = makeLimb(0.044, 0.42, 0.2, 1.34);
+    const leftLeg = makeLimb(0.058, 0.56, -0.095, 0.78);
+    const rightLeg = makeLimb(0.058, 0.56, 0.095, 0.78);
+    root.add(head, torso);
+    return { root, roleKind: "human", leftArm, rightArm, leftLeg, rightLeg, haloRing };
+  }
+
+  private makeLaserCaliperBadge(text: string): THREE.Sprite {
+    const c = document.createElement("canvas");
+    c.width = 680;
+    c.height = 110;
+    const ctx = c.getContext("2d")!;
+    ctx.fillStyle = "rgba(153, 27, 27, 0.96)";
+    ctx.beginPath();
+    ctx.roundRect(14, 14, 652, 82, 18);
+    ctx.fill();
+    ctx.strokeStyle = "#fca5a5";
+    ctx.lineWidth = 3.5;
+    ctx.stroke();
+    ctx.fillStyle = "#ffffff";
+    ctx.font = "700 26px 'Noto Sans SC', sans-serif";
+    ctx.textAlign = "center";
+    ctx.textBaseline = "middle";
+    ctx.fillText(text, 340, 56, 620);
+    const tex = this.tt(new THREE.CanvasTexture(c));
+    tex.colorSpace = THREE.SRGBColorSpace;
+    const mat = this.tm(new THREE.SpriteMaterial({ map: tex, transparent: true, depthTest: false, depthWrite: false }));
+    const sp = new THREE.Sprite(mat);
+    sp.scale.set(2.45, 0.4, 1);
+    sp.renderOrder = 45;
+    return sp;
+  }
+
+  private buildPatrolPathFromPlan(plan: Plan) {
+    this.patrolWaypoints = [];
+    this.patrolCumulativeLengths = [0];
+    this.patrolTotalLen = 0;
+    this.patrolHazardZones = [];
+
+    const mf = (plan.source as any)?.multiFloor;
+    const l1Plan: Plan = mf?.levels?.find((l: any) => l.level === 1)?.plan || plan;
+    const l2Entry = mf?.levels?.find((l: any) => l.level === 2) || mf?.levels?.[1];
+    const l2Plan: Plan | undefined = l2Entry?.plan;
+    const elevM = ((l2Entry?.elevationMm || 3200) as number) / 1000;
+    this.currentFloorElevM = elevM;
+
+    const f1 = this.inferUnitsAndFlows(l1Plan, 1).flows;
+    for (const fl of f1) {
+      for (const [px, py] of fl.points || []) {
+        this.patrolWaypoints.push({ pos: new THREE.Vector3(px / 1000, 0, py / 1000), floor: 1 });
+      }
+    }
+
+    if (l2Plan && mf?.stairwell) {
+      const st = mf.stairwell;
+      const sxFoot = (st.x + st.w * 0.42) / 1000;
+      const sxTop = (st.x - st.w * 0.42) / 1000;
+      const szMid = st.y / 1000;
+      this.patrolWaypoints.push({ pos: new THREE.Vector3(sxFoot, 0, szMid), floor: 1 });
+      this.patrolWaypoints.push({ pos: new THREE.Vector3((sxFoot + sxTop) / 2, elevM * 0.5, szMid), floor: 1 });
+      this.patrolWaypoints.push({ pos: new THREE.Vector3(sxTop, elevM, szMid), floor: 2 });
+      const f2 = this.inferUnitsAndFlows(l2Plan, 2).flows;
+      for (const fl2 of f2) {
+        for (const [px, py] of fl2.points || []) {
+          this.patrolWaypoints.push({ pos: new THREE.Vector3(px / 1000, elevM, py / 1000), floor: 2 });
+        }
+      }
+    }
+
+    // Mark wheelchair spin-check nodes & collect real blocking hazard callouts for 3D millimeter laser caliper!
+    const rep = checkScene(l1Plan);
+    for (const iss of rep.issues || []) {
+      if (iss.level !== "error") continue;
+      if (!["OPENABLE_FRONT_BLOCKED", "WHEELCHAIR_TURNING_BLOCKED", "DOORWAY_BLOCKED", "PASSAGE_TOO_NARROW"].includes(iss.code)) continue;
+      for (const oid of iss.objectIds || []) {
+        const fObj = l1Plan.furniture.find((it) => it.id === oid);
+        if (!fObj) continue;
+        const metricMm = typeof (iss as any).metric === "number" ? Math.round((iss as any).metric) : 150;
+        const caliperLabel =
+          iss.code === "WHEELCHAIR_TURNING_BLOCKED"
+            ? `⚠ 实测轮椅回转净圆 Ø${metricMm}mm < 国标 Ø1500mm`
+            : iss.code === "OPENABLE_FRONT_BLOCKED"
+              ? `⚠ 实测柜门开启受阻（差值 ${metricMm}mm，需 ≥600mm）`
+              : `⚠ 门洞无障碍净空受阻（被 ${fObj.name.slice(0, 8)} 侵占）`;
+        this.patrolHazardZones.push({
+          x: fObj.x / 1000,
+          z: fObj.y / 1000,
+          floor: 1,
+          id: `${iss.code}:${oid}`,
+          caliperLabel,
+        });
+      }
+    }
+
+    for (let i = 1; i < this.patrolWaypoints.length; i++) {
+      const seg = this.patrolWaypoints[i].pos.distanceTo(this.patrolWaypoints[i - 1].pos);
+      this.patrolTotalLen += seg;
+      this.patrolCumulativeLengths.push(this.patrolTotalLen);
+    }
+  }
+
+  private samplePatrolAt(dist: number): { pos: THREE.Vector3; dir: THREE.Vector3; floor: 1 | 2 } {
+    if (this.patrolWaypoints.length === 0) {
+      return { pos: new THREE.Vector3(2, 0, 2), dir: new THREE.Vector3(0, 0, 1), floor: 1 };
+    }
+    if (this.patrolWaypoints.length === 1 || this.patrolTotalLen <= 0.001) {
+      return { pos: this.patrolWaypoints[0].pos.clone(), dir: new THREE.Vector3(0, 0, 1), floor: this.patrolWaypoints[0].floor };
+    }
+    const clamped = Math.max(0, Math.min(this.patrolTotalLen, dist));
+    let idx = 0;
+    while (idx < this.patrolCumulativeLengths.length - 2 && this.patrolCumulativeLengths[idx + 1] < clamped) {
+      idx++;
+    }
+    const s0 = this.patrolCumulativeLengths[idx];
+    const s1 = this.patrolCumulativeLengths[idx + 1];
+    const t = s1 > s0 ? (clamped - s0) / (s1 - s0) : 0;
+    const w0 = this.patrolWaypoints[idx];
+    const w1 = this.patrolWaypoints[idx + 1];
+    const pos = w0.pos.clone().lerp(w1.pos, t);
+    const m = String(this.currentFloorMode);
+    const fl: 1 | 2 = pos.y >= this.currentFloorElevM * 0.65 ? 2 : w0.floor;
+    if (fl === 2 && m === "exploded") pos.y += 2.55;
+    else if (fl === 2 && m === "2") pos.y -= this.currentFloorElevM;
+    const dir = w1.pos.clone().sub(w0.pos);
+    dir.y = 0;
+    if (dir.lengthSq() < 1e-5) dir.set(0, 0, 1);
+    else dir.normalize();
+    return { pos, dir, floor: fl };
+  }
+
+  private updateLiveProximityActuation(avatarPos: THREE.Vector3, curFloor: 1 | 2) {
+    let openedDoors = 0;
+    this.three.scene.traverse((obj) => {
+      if (obj.userData?.isDoorPivot) {
+        const dFloor = Number(obj.userData.floor || 1);
+        const dx = avatarPos.x - Number(obj.userData.doorCenterX || 0);
+        const dz = avatarPos.z - Number(obj.userData.doorCenterZ || 0);
+        const dist = Math.hypot(dx, dz);
+        const near = dFloor === curFloor && dist < 1.55;
+        if (near) openedDoors++;
+        const goalY = near ? Number(obj.userData.openRotY || Math.PI / 2) : Number(obj.userData.baseTargetY || 0);
+        obj.rotation.y += (goalY - obj.rotation.y) * 0.22;
+      } else if (obj.userData?.isCabinetDoorPivot) {
+        const wp = new THREE.Vector3();
+        obj.getWorldPosition(wp);
+        const dist = Math.hypot(wp.x - avatarPos.x, wp.z - avatarPos.z);
+        const sameFl = Math.abs(wp.y - avatarPos.y) < 2.2;
+        const near = sameFl && dist < 1.55;
+        const goalY = near ? Number(obj.userData.openRotY || 1.1) : Number(obj.userData.closedRotY || 0);
+        obj.rotation.y += (goalY - obj.rotation.y) * 0.18;
+      } else if (obj.userData?.isChairSlide) {
+        const wp = new THREE.Vector3();
+        obj.getWorldPosition(wp);
+        if (obj.userData._basePosX === undefined) {
+          obj.userData._basePosX = obj.position.x;
+          obj.userData._basePosZ = obj.position.z;
+        }
+        const dist = Math.hypot(wp.x - avatarPos.x, wp.z - avatarPos.z);
+        const sameFl = Math.abs(wp.y - avatarPos.y) < 1.8;
+        const pull = sameFl && dist < 1.35 ? -0.22 : 0;
+        const fwdX = -Math.sin(obj.rotation.y) * pull;
+        const fwdZ = -Math.cos(obj.rotation.y) * pull;
+        obj.position.x += (obj.userData._basePosX + fwdX - obj.position.x) * 0.2;
+        obj.position.z += (obj.userData._basePosZ + fwdZ - obj.position.z) * 0.2;
+      }
+    });
+    this.lastOpenedDoorCount = openedDoors;
+  }
+
+  private renderCollisionCaliper(avatarPos: THREE.Vector3, hz: { x: number; z: number; caliperLabel: string }) {
+    this.caliperGroup.clear();
+    const pA = new THREE.Vector3(avatarPos.x, avatarPos.y + 0.36, avatarPos.z);
+    const pB = new THREE.Vector3(hz.x, avatarPos.y + 0.36, hz.z);
+    const lineGeo = this.tg(new THREE.BufferGeometry().setFromPoints([pA, pB]));
+    const lineMat = this.tm(new THREE.LineBasicMaterial({ color: "#ef4444", linewidth: 3 }));
+    this.caliperGroup.add(new THREE.Line(lineGeo, lineMat));
+
+    for (const ep of [pA, pB]) {
+      const dot = new THREE.Mesh(
+        this.tg(new THREE.SphereGeometry(0.065, 14, 12)),
+        this.tm(new THREE.MeshBasicMaterial({ color: "#ef4444" })),
+      );
+      dot.position.copy(ep);
+      this.caliperGroup.add(dot);
+    }
+    const shock = new THREE.Mesh(
+      this.tg(new THREE.RingGeometry(0.45, 0.56, 36)),
+      this.tm(new THREE.MeshBasicMaterial({ color: "#ef4444", transparent: true, opacity: 0.78, side: THREE.DoubleSide, depthWrite: false })),
+    );
+    shock.rotation.x = -Math.PI / 2;
+    shock.position.set(avatarPos.x, avatarPos.y + 0.045, avatarPos.z);
+    this.caliperGroup.add(shock);
+
+    const mid = pA.clone().lerp(pB, 0.5);
+    const badge = this.makeLaserCaliperBadge(hz.caliperLabel);
+    badge.position.set(mid.x, avatarPos.y + 1.42, mid.z);
+    this.caliperGroup.add(badge);
+  }
+
+  private ensurePatrolMounted() {
+    if (!this.lastPlan) return;
+    if (!this.enabled) {
+      this.setEnabled(true, this.lastPlan);
+    }
+    if (!this.patrolWaypoints.length) {
+      this.buildPatrolPathFromPlan(this.lastPlan);
+    }
+    const role = this.detectRoleKind(this.lastPlan);
+    if (!this.avatarRig || this.avatarRig.roleKind !== role.kind) {
+      this.patrolGroup.clear();
+      this.avatarRig = this.buildPatrolAvatar(role.kind);
+      this.patrolGroup.add(this.avatarRig.root);
+    }
+    if (!this.patrolGroup.parent) this.group.add(this.patrolGroup);
+    if (!this.caliperGroup.parent) this.group.add(this.caliperGroup);
+  }
+
+  private applyAvatarPoseAtCurrentDist(nowMs: number, moving: boolean) {
+    this.ensurePatrolMounted();
+    if (!this.avatarRig) return;
+    const sample = this.samplePatrolAt(this.patrolDist);
+    this.avatarRig.root.position.copy(sample.pos);
+    const targetYaw = Math.atan2(sample.dir.x, sample.dir.z);
+    // Smooth shortest-arc yaw interpolation
+    let diff = targetYaw - this.avatarRig.root.rotation.y;
+    while (diff > Math.PI) diff -= Math.PI * 2;
+    while (diff < -Math.PI) diff += Math.PI * 2;
+    this.avatarRig.root.rotation.y += diff * 0.24;
+
+    const gait = moving ? Math.sin(nowMs * 0.0085 * this.patrolSpeed) * 0.48 : 0;
+    if (this.avatarRig.leftArm) this.avatarRig.leftArm.rotation.x = gait;
+    if (this.avatarRig.rightArm) this.avatarRig.rightArm.rotation.x = -gait;
+    if (this.avatarRig.leftLeg) this.avatarRig.leftLeg.rotation.x = -gait * 0.85;
+    if (this.avatarRig.rightLeg) this.avatarRig.rightLeg.rotation.x = gait * 0.85;
+    if (this.avatarRig.lidarSpinner) this.avatarRig.lidarSpinner.rotation.y = (nowMs * 0.0045) % (Math.PI * 2);
+
+    this.updateLiveProximityActuation(sample.pos, sample.floor);
+
+    if (this.patrolFollowCam) {
+      const eyeH = this.avatarRig.roleKind === "wheelchair" ? 1.18 : 1.52;
+      const camGoal = sample.pos.clone().add(new THREE.Vector3(0, eyeH, 0)).addScaledVector(sample.dir, -0.35);
+      const lookGoal = sample.pos.clone().add(new THREE.Vector3(0, eyeH * 0.92, 0)).addScaledVector(sample.dir, 2.35);
+      this.three.camera.position.lerp(camGoal, 0.22);
+      this.three.controls.target.lerp(lookGoal, 0.25);
+      this.three.camera.lookAt(this.three.controls.target);
+      const mfCtrl = (window as any).__actiscapeMultiFloor3D;
+      if (sample.floor === 2) {
+        mfCtrl?.setFullInteriorWalls?.(true);
+      } else {
+        mfCtrl?.setFullInteriorWalls?.(false);
+        this.three.setWallCutaway(false);
+      }
+    }
+    this.three.invalidate();
+  }
+
+  public playPatrol() {
+    this.ensurePatrolMounted();
+    if (this.patrolDist >= this.patrolTotalLen - 0.05) {
+      this.patrolDist = 0;
+      this.patrolTriggeredHazards.clear();
+      this.caliperGroup.clear();
+      this.patrolCurrentBlocked = false;
+      this.patrolBlockedMsg = "";
+    }
+    this.patrolPlaying = true;
+    this.patrolLastMs = performance.now();
+    if (!this.patrolRaf) {
+      const step = (now: number) => {
+        if (!this.patrolPlaying) {
+          this.patrolRaf = 0;
+          return;
+        }
+        const dt = Math.min(0.05, Math.max(0.004, (now - this.patrolLastMs) / 1000));
+        this.patrolLastMs = now;
+
+        if (now < this.patrolPauseUntilMs) {
+          // Spin wheelchair 360 deg or pulse halo while showcasing laser caliper!
+          if (this.avatarRig?.roleKind === "wheelchair") {
+            this.avatarRig.root.rotation.y += dt * 2.6;
+          }
+          this.three.invalidate();
+          this.onPatrolStatusChange?.(this.getPatrolStatus());
+          this.patrolRaf = requestAnimationFrame(step);
+          return;
+        } else if (this.patrolCurrentBlocked) {
+          this.patrolCurrentBlocked = false;
+        }
+
+        const baseSpeedMps = 1.45 * this.patrolSpeed;
+        this.patrolDist = Math.min(this.patrolTotalLen, this.patrolDist + baseSpeedMps * dt);
+        const sample = this.samplePatrolAt(this.patrolDist);
+
+        // Check if avatar hit a real blocking hazard zone!
+        for (const hz of this.patrolHazardZones) {
+          if (hz.floor === sample.floor && !this.patrolTriggeredHazards.has(hz.id)) {
+            const d = Math.hypot(sample.pos.x - hz.x, sample.pos.z - hz.z);
+            if (d < 1.38) {
+              this.patrolTriggeredHazards.add(hz.id);
+              this.patrolCurrentBlocked = true;
+              this.patrolBlockedMsg = hz.caliperLabel;
+              this.patrolPauseUntilMs = now + 2100;
+              if (this.avatarRig?.haloRing) {
+                (this.avatarRig.haloRing.material as THREE.MeshBasicMaterial).color.set("#ef4444");
+              }
+              this.renderCollisionCaliper(sample.pos, hz);
+              break;
+            }
+          }
+        }
+
+        this.applyAvatarPoseAtCurrentDist(now, true);
+        if (this.patrolDist >= this.patrolTotalLen - 0.01) {
+          this.patrolPlaying = false;
+          this.patrolRaf = 0;
+          this.onPatrolStatusChange?.(this.getPatrolStatus());
+          return;
+        }
+        this.onPatrolStatusChange?.(this.getPatrolStatus());
+        this.patrolRaf = requestAnimationFrame(step);
+      };
+      this.patrolRaf = requestAnimationFrame(step);
+    }
+    this.onPatrolStatusChange?.(this.getPatrolStatus());
+  }
+
+  public pausePatrol() {
+    this.patrolPlaying = false;
+    if (this.patrolRaf) {
+      cancelAnimationFrame(this.patrolRaf);
+      this.patrolRaf = 0;
+    }
+    this.onPatrolStatusChange?.(this.getPatrolStatus());
+  }
+
+  public resetPatrol() {
+    this.pausePatrol();
+    this.patrolDist = 0;
+    this.patrolCurrentBlocked = false;
+    this.patrolBlockedMsg = "";
+    this.patrolTriggeredHazards.clear();
+    this.caliperGroup.clear();
+    if (this.patrolFollowCam) this.setFollowCamera(false);
+    // Reset proximity doors
+    this.three.scene.traverse((obj) => {
+      if (obj.userData?.isDoorPivot) obj.rotation.y = Number(obj.userData.baseTargetY || 0);
+      else if (obj.userData?.isCabinetDoorPivot) obj.rotation.y = Number(obj.userData.closedRotY || 0);
+    });
+    if (this.enabled && this.lastPlan) {
+      this.applyAvatarPoseAtCurrentDist(performance.now(), false);
+    }
+    this.onPatrolStatusChange?.(this.getPatrolStatus());
+  }
+
+  public seekPatrol(ratio: number) {
+    this.ensurePatrolMounted();
+    this.patrolDist = Math.max(0, Math.min(1, ratio)) * this.patrolTotalLen;
+    this.applyAvatarPoseAtCurrentDist(performance.now(), false);
+    this.onPatrolStatusChange?.(this.getPatrolStatus());
+  }
+
+  public setPatrolSpeed(speed: 1 | 2) {
+    this.patrolSpeed = speed;
+    this.onPatrolStatusChange?.(this.getPatrolStatus());
+  }
+
+  public setFollowCamera(on: boolean) {
+    if (on === this.patrolFollowCam) return;
+    this.patrolFollowCam = on;
+    const mfCtrl = (window as any).__actiscapeMultiFloor3D;
+    if (on) {
+      this.savedPreFollowPose = this.three.getCameraPose();
+      this.three.camera.fov = 60;
+      this.three.camera.updateProjectionMatrix();
+      this.applyAvatarPoseAtCurrentDist(performance.now(), this.patrolPlaying);
+    } else {
+      mfCtrl?.setFullInteriorWalls?.(false);
+      if (this.savedPreFollowPose) {
+        this.three.applyCameraPose(this.savedPreFollowPose);
+        this.savedPreFollowPose = undefined;
+      } else {
+        this.three.setWallCutaway(true);
+      }
+    }
+    this.onPatrolStatusChange?.(this.getPatrolStatus());
   }
 }

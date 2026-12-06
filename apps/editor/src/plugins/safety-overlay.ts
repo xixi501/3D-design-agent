@@ -222,6 +222,7 @@ export class SafetyTwinOverlay {
   };
   private lastData?: SafetyOverlayData;
   private pulseRings: Array<{ mesh: THREE.Mesh; baseRadius: number; phase: number }> = [];
+  private sweepCones: Array<{ obj: THREE.Object3D; speed: number }> = [];
   private pulseRaf = 0;
   private nightGroup = Object.assign(new THREE.Group(), { name: "actiscape-safety-night", userData: { isSafetyOverlay: true } });
   private nightRaf = 0;
@@ -276,13 +277,14 @@ export class SafetyTwinOverlay {
       this.pulseRaf = 0;
     }
     this.pulseRings = [];
+    this.sweepCones = [];
   }
 
   private startPulse() {
-    if (this.pulseRaf || !this.pulseRings.length) return;
+    if (this.pulseRaf || (!this.pulseRings.length && !this.sweepCones.length)) return;
     let lastTick = 0;
     const tick = (now: number) => {
-      if (!this.pulseRings.length) {
+      if (!this.pulseRings.length && !this.sweepCones.length) {
         this.pulseRaf = 0;
         return;
       }
@@ -296,6 +298,9 @@ export class SafetyTwinOverlay {
           item.mesh.scale.set(sc, sc, 1);
           const mat = item.mesh.material as THREE.MeshBasicMaterial;
           mat.opacity = Math.max(0, (1 - cycle) * 0.52);
+        }
+        for (const sw of this.sweepCones) {
+          sw.obj.rotation.y = (tSec * sw.speed) % (Math.PI * 2);
         }
         this.onInvalidate?.();
       }
@@ -727,6 +732,23 @@ export class SafetyTwinOverlay {
       });
       meshBlind.instanceMatrix.needsUpdate = true;
       this.group.add(meshBlind);
+
+      // 3D volumetric crimson-amber blind-spot shadow prisms for occluded cells
+      const prismGeom = new THREE.BoxGeometry(cellSizeM * 0.84, 0.24, cellSizeM * 0.84);
+      const prismMat = new THREE.MeshBasicMaterial({
+        color: "#f97316",
+        transparent: true,
+        opacity: 0.16,
+        depthWrite: false,
+      });
+      const meshPrism = new THREE.InstancedMesh(prismGeom, prismMat, blind.length);
+      blind.forEach((c, i) => {
+        dummy.position.set(c.x * 0.001, 0.13, c.y * 0.001);
+        dummy.updateMatrix();
+        meshPrism.setMatrixAt(i, dummy.matrix);
+      });
+      meshPrism.instanceMatrix.needsUpdate = true;
+      this.group.add(meshPrism);
     }
     tileGeom.dispose();
 
@@ -831,6 +853,51 @@ export class SafetyTwinOverlay {
         }),
       );
       this.group.add(frustumLines);
+
+      // Holographic 3D volumetric 60GHz mmWave scan cone + rotating radar sweep sector
+      const coneH = Math.max(1.2, sy - 0.05);
+      const coneR = Math.min(2.65, reachM * 0.78);
+      const volCone = new THREE.Mesh(
+        new THREE.ConeGeometry(coneR, coneH, 36, 1, true),
+        new THREE.MeshBasicMaterial({
+          color: waveColor,
+          transparent: true,
+          opacity: 0.065,
+          side: THREE.DoubleSide,
+          depthWrite: false,
+        }),
+      );
+      volCone.position.set(sx, sy - coneH / 2 - 0.02, sz);
+      this.group.add(volCone);
+
+      const sweepPivot = new THREE.Group();
+      sweepPivot.position.set(sx, 0, sz);
+      const sweepSector = new THREE.Mesh(
+        new THREE.ConeGeometry(coneR * 0.98, coneH, 16, 1, true, 0, Math.PI * 0.28),
+        new THREE.MeshBasicMaterial({
+          color: "#5eead4",
+          transparent: true,
+          opacity: 0.15,
+          side: THREE.DoubleSide,
+          depthWrite: false,
+        }),
+      );
+      sweepSector.position.set(0, sy - coneH / 2 - 0.02, 0);
+      const floorSweep = new THREE.Mesh(
+        new THREE.CircleGeometry(coneR * 0.98, 18, 0, Math.PI * 0.28),
+        new THREE.MeshBasicMaterial({
+          color: "#2dd4bf",
+          transparent: true,
+          opacity: 0.18,
+          side: THREE.DoubleSide,
+          depthWrite: false,
+        }),
+      );
+      floorSweep.rotation.x = -Math.PI / 2;
+      floorSweep.position.set(0, 0.022, 0);
+      sweepPivot.add(sweepSector, floorSweep);
+      this.group.add(sweepPivot);
+      this.sweepCones.push({ obj: sweepPivot, speed: 1.15 + (idx % 3) * 0.18 });
 
       // In default "hazards" mode show at most 1 summary badge; in "all" mode show per-sensor if <= 2
       if (idx === 0 || (this.badgeMode === "all" && radar.sensors.length <= 2)) {

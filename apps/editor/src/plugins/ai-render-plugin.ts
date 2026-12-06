@@ -1034,7 +1034,7 @@ export function initAiRenderPlugin(opts: AiRenderPluginOptions) {
     renderUI();
 
     // Concurrency pool = 3 so 6-room full-home album renders smoothly in ~16-22s
-    const concurrency = 4;
+    const concurrency = 5;
     let cursor = 0;
     const worker = async () => {
       while (cursor < targets.length) {

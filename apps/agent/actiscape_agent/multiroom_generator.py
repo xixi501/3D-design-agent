@@ -452,6 +452,47 @@ def _compose_all_rooms_into_spec(
             aging_care=aging_care,
         )
         furniture.extend(items)
+    # Auto-inject architectural ceiling chandeliers for living/dining rooms & bedroom headboard wall accents
+    existing_wall_accents = list(spec.get("wallAccents") or [])
+    bed_accent = "sagePanel" if style_id in ("cream", "european") else "walnutSlats"
+    room_height = int(spec.get("height") or 2850)
+    for idx_rb, (r_name, box, _insets, explicit_role) in enumerate(room_boxes):
+        role = explicit_role or infer_room_role(r_name)
+        bx0, by0, bx1, by1 = box
+        cx = int(round((bx0 + bx1) / 2.0))
+        cy = int(round((by0 + by1) / 2.0))
+        if role in ("living", "living_dining", "dining") and (bx1 - bx0) >= 2800 and (by1 - by0) >= 2600:
+            has_chand = any(
+                it.get("key") == "chandelier" and bx0 <= float(it.get("at", [0, 0])[0]) <= bx1 and by0 <= float(it.get("at", [0, 0])[1]) <= by1
+                for it in furniture
+            )
+            if not has_chand:
+                furniture.append(
+                    {
+                        "key": "chandelier",
+                        "name": f"{r_name}主吊灯",
+                        "at": [cx, cy],
+                        "z": max(2050, room_height - 620),
+                        "rot": 0,
+                        "w": 920,
+                        "d": 920,
+                        "h": 520,
+                        "placement": "ceiling",
+                    }
+                )
+        if role in ("master_bedroom", "bedroom") and idx_rb <= 2:
+            # Accent the headboard wall if a bed sits near north or south wall of this room
+            for it in furniture:
+                if str(it.get("key") or "").startswith("bed") and bx0 <= float(it["at"][0]) <= bx1 and by0 <= float(it["at"][1]) <= by1:
+                    rot = int(it.get("rot") or 0) % 360
+                    if rot == 0:
+                        existing_wall_accents.append({"a": [int(bx0), int(by0)], "b": [int(bx1), int(by0)], "accent": bed_accent})
+                    elif rot == 180:
+                        existing_wall_accents.append({"a": [int(bx0), int(by1)], "b": [int(bx1), int(by1)], "accent": bed_accent})
+                    break
+    if existing_wall_accents:
+        spec["wallAccents"] = existing_wall_accents
+
     spec["furniture"] = furniture
     harmonize_spec_palette(spec, style_id=style_id)
     return enrich_spec_with_hero_assets(spec, style_id=style_id)

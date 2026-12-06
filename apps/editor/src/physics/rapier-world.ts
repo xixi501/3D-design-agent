@@ -294,9 +294,20 @@ export class RapierSeismicDrillController {
   private startTimeMs = 0;
   private lastFrameMs = 0;
   private simTimeSec = 0;
+  private wallClockElapsedSec = 0;
+  private timeScale = 1.0;
   private readonly durationSec = 8.0;
   private intensity: 6 | 7 | 8 = 7;
   private savedRootPos = new THREE.Vector3();
+  private savedMfPos = new THREE.Vector3();
+  private anchorBracketGroup = new THREE.Group();
+
+  public setTimeScale(scale: number) {
+    this.timeScale = Math.max(0.25, Math.min(2.0, scale));
+  }
+  public getTimeScale(): number {
+    return this.timeScale;
+  }
   private savedTransforms = new Map<string, SavedTransform>();
   private tracked: RapierTrackedBody[] = [];
   private world?: import("@dimforge/rapier3d-compat").World;
@@ -313,6 +324,7 @@ export class RapierSeismicDrillController {
     plan: Plan,
     options: {
       intensity?: 6 | 7 | 8;
+      timeScale?: number;
       toppleZones?: Array<{
         furnitureId: string;
         anchored: boolean;
@@ -329,10 +341,16 @@ export class RapierSeismicDrillController {
     if (token !== this.startSeed) return;
 
     this.intensity = options.intensity ?? 7;
+    if (typeof options.timeScale === "number") this.timeScale = options.timeScale;
     this.onUpdate = options.onUpdate;
     this.events = [];
     this.simTimeSec = 0;
+    this.wallClockElapsedSec = 0;
     this.savedRootPos.copy(this.three.root.position);
+    const mfCtrl = (window as any).__actiscapeMultiFloor3D;
+    if (mfCtrl?.group) this.savedMfPos.copy(mfCtrl.group.position);
+    this.anchorBracketGroup.name = "actiscape-seismic-l-anchors";
+    this.three.scene.add(this.anchorBracketGroup);
 
     const world = new RAPIER.World({ x: 0, y: -9.81, z: 0 });
     world.timestep = 1 / 60;
@@ -477,6 +495,104 @@ export class RapierSeismicDrillController {
       }
     }
 
+    // Couple 2F Multi-Floor furniture rigid bodies so upper-floor wardrobes/bookcases also rock or hold firm!
+    if (mfCtrl?.isActiveMultiFloor?.()) {
+      const upperPlan = mfCtrl.getUpperPlan?.() as Plan | undefined;
+      const upperMap = mfCtrl.getUpperFurnitureMap?.() as Map<string, THREE.Object3D> | undefined;
+      const elevM = Number(mfCtrl.getElevationMeters?.() || 3.2);
+      if (upperPlan && upperMap && upperMap.size > 0) {
+        const fixedUpper = world.createRigidBody(RAPIER.RigidBodyDesc.fixed());
+        world.createCollider(
+          RAPIER.ColliderDesc.cuboid(30, 0.25, 30)
+            .setTranslation(0, elevM - 0.25, 0)
+            .setFriction(1.35)
+            .setRestitution(0.08),
+          fixedUpper,
+        );
+        for (const f2 of upperPlan.furniture || []) {
+          const obj2 = upperMap.get(f2.id);
+          if (!obj2) continue;
+          this.savedTransforms.set(`2f:${f2.id}`, {
+            pos: obj2.position.clone(),
+            quat: obj2.quaternion.clone(),
+          });
+          if (SOFT_FLAT_KEYS.has(f2.key)) continue;
+          if (f2.placement === "wall" || f2.placement === "ceiling" || /chandelier|wallArt|mirror/i.test(f2.key)) continue;
+          const wM2 = Math.max(0.08, f2.w / 1000);
+          const hM2 = Math.max(0.08, f2.h / 1000);
+          const dM2 = Math.max(0.08, f2.d / 1000);
+          const sl2 = f2.h / Math.max(80, Math.min(f2.w, f2.d));
+          const minSl2 = this.intensity >= 8 ? 1.9 : this.intensity === 7 ? 2.2 : 2.6;
+          const slender2 = f2.h >= 1350 && sl2 >= minSl2 && (f2.z || 0) < 300;
+          const anchored2 = Boolean(f2.opt?.wallAnchored);
+          const heavy2 = !slender2 && /bed|sofa|island|bathtub|shower|toilet/i.test(`${f2.key} ${f2.type}`);
+          const rb2 = world.createRigidBody(
+            RAPIER.RigidBodyDesc.dynamic()
+              .setTranslation(obj2.position.x, obj2.position.y + 0.002, obj2.position.z)
+              .setRotation({ x: obj2.quaternion.x, y: obj2.quaternion.y, z: obj2.quaternion.z, w: obj2.quaternion.w })
+              .setLinearDamping(heavy2 ? 4.0 : slender2 ? 0.05 : 0.65)
+              .setAngularDamping(heavy2 ? 4.5 : slender2 ? 0.07 : 0.55)
+              .setCanSleep(false),
+          );
+          world.createCollider(
+            RAPIER.ColliderDesc.cuboid(Math.max(0.06, wM2 / 2 - 0.02), hM2 / 2, Math.max(0.06, dM2 / 2 - 0.02))
+              .setTranslation(0, hM2 / 2, 0)
+              .setFriction(heavy2 ? 1.15 : slender2 ? 1.32 : 0.72)
+              .setDensity(heavy2 ? 420 : slender2 ? 120 : 220),
+            rb2,
+          );
+          if (anchored2) {
+            const aw2 = new THREE.Vector3(0, hM2 * 0.88, -dM2 / 2).applyQuaternion(obj2.quaternion).add(obj2.position);
+            world.createImpulseJoint(
+              RAPIER.JointData.fixed(
+                { x: aw2.x, y: aw2.y, z: aw2.z },
+                { x: 0, y: 0, z: 0, w: 1 },
+                { x: 0, y: hM2 * 0.88, z: -dM2 / 2 },
+                { x: -obj2.quaternion.x, y: -obj2.quaternion.y, z: -obj2.quaternion.z, w: obj2.quaternion.w },
+              ),
+              fixedUpper,
+              rb2,
+              true,
+            );
+          }
+          this.tracked.push({
+            f: { ...f2, name: `2F ${f2.name}` },
+            obj: obj2,
+            rb: rb2,
+            anchored: anchored2,
+            slender: slender2,
+            baseQuat: obj2.quaternion.clone(),
+            hazardKind: "floor",
+            reportedRocking: false,
+            reportedTopple: false,
+            tintedMaterials: [],
+          });
+        }
+      }
+    }
+
+    // Mount visible cyan-emerald L-shaped steel seismic brackets on all anchored slender cabinets!
+    const bracketMat = new THREE.MeshStandardMaterial({ color: "#38bdf8", emissive: "#0284c7", emissiveIntensity: 0.55, roughness: 0.25, metalness: 0.82 });
+    for (const b of this.tracked) {
+      if (b.anchored && b.slender) {
+        const wM = Math.max(0.2, b.f.w / 1000);
+        const hM = Math.max(0.4, b.f.h / 1000);
+        const dM = Math.max(0.2, b.f.d / 1000);
+        for (const sx of [-wM * 0.3, wM * 0.3]) {
+          const brk = new THREE.Group();
+          const hPlate = new THREE.Mesh(new THREE.BoxGeometry(0.06, 0.016, 0.12), bracketMat);
+          hPlate.position.set(0, 0.008, 0.04);
+          const vPlate = new THREE.Mesh(new THREE.BoxGeometry(0.06, 0.12, 0.016), bracketMat);
+          vPlate.position.set(0, 0.06, -0.012);
+          brk.add(hPlate, vPlate);
+          const worldP = new THREE.Vector3(sx, hM, -dM / 2).applyQuaternion(b.obj.quaternion).add(b.obj.position);
+          brk.position.copy(worldP);
+          brk.quaternion.copy(b.obj.quaternion);
+          this.anchorBracketGroup.add(brk);
+        }
+      }
+    }
+
     this.running = true;
     this.finished = false;
     this.startTimeMs = performance.now();
@@ -537,11 +653,10 @@ export class RapierSeismicDrillController {
 
   private step(nowMs: number) {
     if (!this.running || !this.world) return;
-    const elapsedSec = Math.min(
-      this.durationSec,
-      (nowMs - this.startTimeMs) / 1000,
-    );
+    const rawDt = Math.min(0.06, Math.max(0.001, (nowMs - (this.lastFrameMs || nowMs)) / 1000));
     this.lastFrameMs = nowMs;
+    this.wallClockElapsedSec = Math.min(this.durationSec, this.wallClockElapsedSec + rawDt * this.timeScale);
+    const elapsedSec = this.wallClockElapsedSec;
 
     // GB 50011 rare earthquake PGA: 6度 ~0.18g, 7度 ~0.34g, 8度 ~0.48g
     // Multi-story residential floor response amplification factor beta_s ~ 2.65 (GB 50011 §13.2.3)
@@ -587,6 +702,14 @@ export class RapierSeismicDrillController {
       this.savedRootPos.y,
       this.savedRootPos.z + uz,
     );
+    const mfCtrlStep = (window as any).__actiscapeMultiFloor3D;
+    if (mfCtrlStep?.group) {
+      mfCtrlStep.group.position.set(
+        this.savedMfPos.x + ux * 1.18,
+        this.savedMfPos.y,
+        this.savedMfPos.z + uz * 1.18,
+      );
+    }
 
     const upVec = new THREE.Vector3();
     const curQuat = new THREE.Quaternion();
@@ -647,6 +770,7 @@ export class RapierSeismicDrillController {
       this.running = false;
       this.finished = true;
       this.three.root.position.copy(this.savedRootPos);
+      if (mfCtrlStep?.group) mfCtrlStep.group.position.copy(this.savedMfPos);
       this.emitStatus(this.durationSec, 0);
       return;
     }
@@ -697,8 +821,21 @@ export class RapierSeismicDrillController {
           tm.mat.emissiveIntensity = tm.origIntensity;
         }
       }
+      const mfCtrlReset = (window as any).__actiscapeMultiFloor3D;
+      if (mfCtrlReset?.group) mfCtrlReset.group.position.copy(this.savedMfPos);
+      const upperMapReset = mfCtrlReset?.getUpperFurnitureMap?.() as Map<string, THREE.Object3D> | undefined;
+      while (this.anchorBracketGroup.children.length) {
+        const ch = this.anchorBracketGroup.children.pop() as any;
+        ch.traverse?.((n: any) => {
+          n.geometry?.dispose?.();
+          n.material?.dispose?.();
+        });
+      }
+      this.anchorBracketGroup.removeFromParent();
       for (const [id, tr] of this.savedTransforms.entries()) {
-        const obj = this.three.furniture.get(id);
+        const obj = id.startsWith("2f:")
+          ? upperMapReset?.get(id.slice(3))
+          : this.three.furniture.get(id);
         if (obj) {
           obj.position.copy(tr.pos);
           obj.quaternion.copy(tr.quat);

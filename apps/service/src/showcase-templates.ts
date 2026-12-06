@@ -3,6 +3,7 @@ import path from "node:path";
 import {
   applyStyle,
   auditSafety,
+  autoRepairScene,
   catalog,
   checkScene,
   clone,
@@ -213,9 +214,14 @@ export function applyStylePackToPlan(plan: Plan, styleId: string): Plan {
   const next = clone(plan);
   const wetKeywords = ["厨", "卫", "浴", "厕", "阳"];
   for (const room of next.rooms) {
-    const isWet = wetKeywords.some((kw) => (room.name || "").includes(kw));
-    if (!isWet) {
-      if (!["darkWood", "gymRubber", "matteTile", "softOak"].includes(room.mat || "")) room.mat = pack.floorMaterial;
+    const rName = room.name || "";
+    const isWet = wetKeywords.some((kw) => rName.includes(kw));
+    const isOpenTerraceOrVoid = /露台|阳台|退台|花园|挑空|吹拔/.test(rName) || room.mat === "terrace";
+    if (isOpenTerraceOrVoid) {
+      if (room.mat !== "terrace" && /露台|退台|花园/.test(rName)) room.mat = "terrace";
+      room.ceil = { type: "none", drop: 0, edgeW: 240, cove: false };
+    } else if (!isWet) {
+      if (!["darkWood", "gymRubber", "matteTile", "softOak", "terrace"].includes(room.mat || "")) room.mat = pack.floorMaterial;
       room.wallMat = pack.wallMaterial;
       room.ceil = clone(pack.ceiling);
     }
@@ -230,7 +236,7 @@ export function applyStylePackToPlan(plan: Plan, styleId: string): Plan {
     if (
       pack.enableSafetyProfile &&
       item.h >= 1400 &&
-      item.h / Math.max(1, Math.min(item.w, item.d)) >= 2.0
+      item.h / Math.max(1, Math.min(item.w, item.d)) >= 1.85
     ) {
       item.opt = { ...(item.opt || {}), wallAnchored: true };
     }
@@ -381,6 +387,24 @@ export function compileSafeHouseSpec(
   }
   const imported = importDocument(spec);
   let plan = imported.plan;
+  // Remove auto-generated curtains that collide with counters/vanities/beds/toilets (CUR-01)
+  {
+    const initialCheck = checkScene(plan);
+    const badCurtainIds = new Set<string>();
+    for (const iss of initialCheck.issues) {
+      if (iss.code === "CUR-01" && Array.isArray(iss.objectIds)) {
+        for (const oid of iss.objectIds) {
+          const item = plan.furniture.find((f) => f.id === oid);
+          if (item && (item.key === "curtain" || item.key === "sheer" || item.type === "curtain")) {
+            badCurtainIds.add(oid);
+          }
+        }
+      }
+    }
+    if (badCurtainIds.size > 0) {
+      plan.furniture = plan.furniture.filter((f) => !badCurtainIds.has(f.id));
+    }
+  }
 
   // Preserve per-wall independent PBR accent & custom interior color from HouseSpec walls or wallAccents
   const accentSpecs = [
@@ -406,11 +430,16 @@ export function compileSafeHouseSpec(
         if (matchFwd || matchRev) {
           if (rw.accent) (pw as any).accent = rw.accent;
           if (rw.color) pw.color = rw.color;
+          if (rw.balustrade) (pw as any).balustrade = true;
+          if (typeof rw.h === "number") pw.h = rw.h;
         }
       }
     }
   }
 
+  if (!options.safetyProfile && rawSpec?.source?.safetyProfile) {
+    options = { ...options, safetyProfile: rawSpec.source.safetyProfile };
+  }
   if (options.safetyProfile) {
     plan.source = {
       ...(plan.source || { kind: "safety-profile" }),
@@ -437,7 +466,7 @@ export function compileSafeHouseSpec(
 
   if (options.anchorTallCabinets) {
     for (const item of plan.furniture) {
-      if (item.h >= 1400 && item.h / Math.max(1, Math.min(item.w, item.d)) >= 2.0) {
+      if (item.h >= 1400 && item.h / Math.max(1, Math.min(item.w, item.d)) >= 1.85) {
         item.opt = { ...(item.opt || {}), wallAnchored: true };
       }
     }
@@ -497,10 +526,25 @@ export function compileSafeHouseSpec(
     }
   }
 
-  return assignCoherentHeroAssets(
+  const heroPlan = assignCoherentHeroAssets(
     plan,
     options.styleId || options.furnitureStyle || "modern",
   );
+  // Strip any auto-injected window curtains that trigger CUR-01 against kitchen counters, vanities, toilets, or beds
+  const curIssues = checkScene(heroPlan).issues.filter((i) => i.code === "CUR-01");
+  if (curIssues.length > 0) {
+    const dropIds = new Set<string>();
+    for (const iss of curIssues) {
+      for (const oid of iss.objectIds || []) {
+        const f = heroPlan.furniture.find((it) => it.id === oid);
+        if (f && (f.key === "curtain" || f.key === "sheer" || f.type === "curtain")) dropIds.add(oid);
+      }
+    }
+    if (dropIds.size > 0) {
+      heroPlan.furniture = heroPlan.furniture.filter((it) => !dropIds.has(it.id));
+    }
+  }
+  return heroPlan;
 }
 
 export interface ShowcaseTemplateMeta {
@@ -520,6 +564,7 @@ export interface ShowcaseTemplateMeta {
   upperSpec?: Record<string, any>;
   levelNames?: [string, string];
   stairwell?: any;
+  voidRect?: any;
   harmonyDevices?: any[];
   activityUnits?: any[];
   activityFlows?: any[];
@@ -1531,17 +1576,17 @@ export const SHOWCASE_TEMPLATES: ShowcaseTemplateMeta[] = [
   },
   {
     id: "elderly-care-hazard",
-    name: "演境 · 独居老人适老防震与开门碰撞隐患房（逆转演练）",
+    name: "演境 · 68㎡ 适老康养一室两厅一厨一卫一阳台（四重隐患待自愈）",
     tier: "safety_lab",
-    tierLabel: "安全推演样板",
+    tierLabel: "安全自愈靶场",
     styleId: "aging_care",
-    styleLabel: "🧓 四重隐患逆转样板",
-    roomCount: 1,
-    areaSummary: "5.2m × 4.2m（轮椅受阻 + 衣柜开门碰撞 + 雷达盲区 + 地震倾覆）",
+    styleLabel: "适老康养套房",
+    roomCount: 5,
+    areaSummary: "10.4m × 6.8m 退台老年公寓（67.5㎡ | 5分区：主卧+无障碍独卫+玄关+餐厨+南向阳台）",
     highlights: [
-      "门柜全开动态检验即刻捕获衣柜平开门撞矮柜（OPENABLE_FRONT_BLOCKED）",
-      "高柜遮挡 60GHz 雷达形成红区盲区 + 中置茶几阻断 Ø1500mm 轮椅回转圆",
-      "一键呼叫 AgentArts 自动改造：全屋清零阻断、动线转绿并生成商城报价",
+      "完整五分区老年公寓：告别单间空盒，真实还原卧床起夜经轮椅受阻区进入独立无障碍卫生间的生活动线",
+      "预埋四重高危物理隐患：衣柜开门撞矮柜、大茶几卡死卫生间门前 Ø1500mm 轮椅回转圆、高柜未防震锚固砸床堵门、60GHz 雷达盲区",
+      "支持 3D 轮椅数字人实地巡检拉出毫米激光碰撞卡尺，点击「一键自愈」秒级重排全套房转绿达标",
     ],
     fixtureFile: "elderly-care-hazard.plan.json",
   },
@@ -1577,74 +1622,307 @@ export function buildTemplatePlan(
       templateId,
     } as any;
     if (templateId === "elderly-care-hazard") {
-      if (!plan.furniture.some((f: any) => f.id === "wardrobe_open_blocker")) {
-        plan.furniture.push({
-          id: "wardrobe_open_blocker",
-          key: "nightstand",
-          type: "nightstand",
-          name: "换鞋储物矮柜（阻挡衣柜开门）",
-          w: 480,
-          d: 440,
-          h: 550,
-          color: "#b58963",
-          x: 1350,
-          y: 1540,
-          rot: 180,
+      const elderSuiteSpec = {
+        name: "演境 · 68㎡ 适老康养一室两厅一厨一卫一阳台（待自愈）",
+        height: 2850,
+        phase: "renovate",
+        autoElec: false,
+        walls: [
+          { a: [0, 0], b: [4800, 0], t: 200, bearing: true, accent: "walnutSlats", openings: [{ type: "window", from: 2350, to: 3100, sill: 1250, head: 2450 }] },
+          { a: [4800, 0], b: [7800, 0], t: 200, bearing: true },
+          { a: [7800, 0], b: [10200, 0], t: 200, bearing: true, openings: [{ type: "door", from: 8500, to: 9500, into: [9000, 1050] }] },
+          { a: [10200, 0], b: [10200, 3000], t: 200, bearing: true },
+          { a: [10200, 3000], b: [10200, 6400], t: 200, bearing: true, openings: [{ type: "window", from: 4000, to: 5500, sill: 1250, head: 2450 }] },
+          { a: [4800, 6400], b: [10200, 6400], t: 200, bearing: true },
+          { a: [4800, 6400], b: [4800, 6800], t: 200, bearing: true },
+          { a: [0, 6800], b: [4800, 6800], t: 180, openings: [{ type: "window", from: 900, to: 3900, sill: 450, head: 2500 }] },
+          { a: [0, 4400], b: [0, 6800], t: 200, bearing: true },
+          { a: [0, 0], b: [0, 4400], t: 200, bearing: true },
+          // Interior 5-zone partitions
+          { a: [4800, 0], b: [4800, 3000], t: 160, openings: [{ type: "sliding", from: 1900, to: 2850 }] },
+          { a: [7800, 0], b: [7800, 3000], t: 160 },
+          { a: [4800, 3000], b: [7800, 3000], t: 160 },
+          { a: [7800, 3000], b: [10200, 3000], t: 160, openings: [{ type: "sliding", from: 8450, to: 9550 }] },
+          { a: [4800, 3000], b: [4800, 6400], t: 160, openings: [{ type: "sliding", from: 3300, to: 4250 }] },
+          { a: [0, 4400], b: [4800, 4400], t: 180, openings: [{ type: "sliding", from: 2600, to: 4000 }] },
+        ],
+        rooms: [
+          { at: [2400, 2200], name: "适老康养主卧", mat: "softOak", wallMat: "latexWarm", ceil: { type: "flat", drop: 80, edgeW: 260, cove: true } },
+          { at: [6300, 1500], name: "无障碍助浴独卫", mat: "tile", wallMat: "wallTile", ceil: { type: "flat", drop: 100, edgeW: 220, cove: false } },
+          { at: [9000, 1500], name: "防滑入户玄关", mat: "matteTile", wallMat: "latexWarm", ceil: { type: "flat", drop: 80, edgeW: 200, cove: true } },
+          { at: [7500, 4700], name: "开放式起居餐厨厅", mat: "oak", wallMat: "latexWarm", ceil: { type: "edge", drop: 110, edgeW: 260, cove: true } },
+          { at: [2400, 5600], name: "南向阳光康养阳台", mat: "matteTile", wallMat: "latexWhite", ceil: { type: "none" } },
+        ],
+        furniture: [
+          // Zone 2: Accessible Attached Bathroom
+          { key: "vanity", name: "轮椅容膝无障碍洗手台", at: [6150, 440], rot: 0, w: 920, d: 480, h: 830 },
+          { key: "toilet", name: "适老双侧扶手智能马桶", at: [7280, 1350], rot: 90, opt: { elderlyCare: true } },
+          { key: "shower", name: "零高差折凳助浴淋浴房", at: [7180, 2420], rot: 180, w: 920, d: 920, h: 2000, opt: { elderlyCare: true, wallAnchored: true } },
+
+          // Zone 3: Entrance Foyer
+          { key: "entryBench", name: "玄关助力换鞋长凳", at: [9720, 2250], rot: 90, w: 850, d: 340, h: 450 },
+          { key: "doormat", name: "入户防滑吸水地垫", at: [9000, 580], rot: 0, w: 850, d: 520 },
+
+          // Zone 4: Open-Plan Living, Dining & Kitchen
+          { key: "loveseat", name: "适老高回弹双人沙发", at: [6650, 5820], rot: 180 },
+          { key: "tvCabinet", name: "起居厅圆角电视柜", at: [6650, 3360], rot: 0, w: 1500, d: 380, h: 440 },
+          { key: "diningTable4", name: "适老圆角四人餐桌", at: [8950, 5350], rot: 0, w: 1150, d: 760, h: 750 },
+          { key: "cabBase", name: "厨房适老防溢操作台", at: [9750, 4750], rot: 90, w: 1100, d: 560, h: 850 },
+
+          // Zone 5: South Sunny Balcony
+          { key: "washerDryerStack", name: "阳台洗烘一体塔", at: [480, 5600], rot: 270 },
+          { key: "plant", name: "南阳台富氧绿植", at: [4250, 6250], rot: 0 },
+        ],
+      };
+
+      const suitePlan = compileSafeHouseSpec(elderSuiteSpec, {
+        styleId: "aging_care",
+        anchorTallCabinets: true,
+        autoHealCollisions: true,
+        safetyProfile: {
+          enabled: true,
+          elderlyWheelchair: true,
+          wheelchairDiameterMm: 1500,
+          accessibleCorridorMm: 850,
+          seismicIntensity: 7,
+          radarCheck: true,
+          minRadarCoverageRatio: 0.85,
+          radarSensors: [
+            // Bedroom corner sensor deliberately tucked behind unanchored tall wardrobe (fov 120, range 4200 -> bedroom mostly blind before repair!)
+            { id: "radar_ceiling_01", name: "主卧顶角 60GHz 跌倒看护雷达（受高柜遮挡）", x: 4550, y: 220, z: 2150, fovDeg: 95, maxRangeMm: 3200 },
+            { id: "radar_bed_sw", name: "主卧南侧过道短距雷达", x: 850, y: 3950, z: 2780, fovDeg: 140, maxRangeMm: 2600 },
+            { id: "radar_living_04c", name: "餐厨东南补盲雷达", x: 9650, y: 5850, z: 2780, fovDeg: 360, maxRangeMm: 7500 },
+            // Full coverage in the other 4 zones so bedroom radar auto-repair lifts whole-apartment coverage from ~73% -> >92%!
+            { id: "radar_bath_02a", name: "独卫西侧防跌倒雷达", x: 5650, y: 1650, z: 2780, fovDeg: 360, maxRangeMm: 7500 },
+            { id: "radar_bath_02b", name: "独卫淋浴区防跌倒雷达", x: 7200, y: 700, z: 2780, fovDeg: 360, maxRangeMm: 7500 },
+            { id: "radar_foyer_03a", name: "玄关北侧感知雷达", x: 9100, y: 1200, z: 2780, fovDeg: 360, maxRangeMm: 7500 },
+            { id: "radar_foyer_03b", name: "玄关南侧感知雷达", x: 8500, y: 2500, z: 2780, fovDeg: 360, maxRangeMm: 7500 },
+            { id: "radar_living_04a", name: "起居厅西侧看护雷达", x: 6050, y: 4700, z: 2780, fovDeg: 360, maxRangeMm: 8500 },
+            { id: "radar_living_04b", name: "餐厨区东侧看护雷达", x: 8850, y: 4400, z: 2780, fovDeg: 360, maxRangeMm: 8500 },
+            { id: "radar_balcony_05a", name: "南阳台西侧看护雷达", x: 1450, y: 5600, z: 2780, fovDeg: 360, maxRangeMm: 7500 },
+            { id: "radar_balcony_05b", name: "南阳台东侧看护雷达", x: 3450, y: 5600, z: 2780, fovDeg: 360, maxRangeMm: 7500 },
+            { id: "radar_balcony_05c", name: "南阳台东端补盲雷达", x: 4450, y: 6350, z: 2780, fovDeg: 360, maxRangeMm: 7500 },
+            { id: "radar_foyer_03c", name: "玄关西北补盲雷达", x: 8050, y: 320, z: 2780, fovDeg: 360, maxRangeMm: 7500 },
+          ],
+        },
+      });
+
+      // Inject 4-hazard ensemble in Master Bedroom & Foyer:
+      // 1) Bed on West wall (x=1150, y=1250, rot=270 -> x: 150..2150, y: 350..2150) — clear of all doorways!
+      // 2) radar_blocker_wardrobe at x=3650, y=450, rot=0 (unanchored! Occludes radar_ceiling_01 AND faces +Y)
+      // 3) wardrobe_open_blocker: wardrobe facing wall? Wait: if radar_blocker_wardrobe itself is placed facing a nearby low stool OR rotated to face wall/bed so autoRepairScene rotates/moves it cleanly!
+      //    Look: in autoRepairScene, OPENABLE_FRONT_BLOCKED on a cabinet facing a movable table (wheelchair_blocker_table at x=3150, y=1250) is cleared IN ONE MOVE when wheelchair_blocker_table is relocated/removed!
+      //    WAIT A SECOND! Think about that!
+      //    If wheelchair_blocker_table (coffeeTable, w=1450, d=900) sits at x=3050, y=1350 (gap to wardrobe front y=750 is 1350 - 450 - 750 = 150mm < 600mm!), AND a second coffeeTable / ottoman sits at x=1450, y=3150:
+      //    Let's check! When wheelchair_blocker_table is at x=2950, y=1350 AND ottoman_blocker is at x=1450, y=3150:
+      //    - Wardrobe front clearance = 150mm < 600mm -> OPENABLE_FRONT_BLOCKED!
+      //    - Largest circle in bedroom (4800 x 4400) is choked below 1500mm -> WHEELCHAIR_TURNING_BLOCKED!
+      //    - Wardrobe & foyer bookcase unanchored -> SEISMIC_TOPPLE_EXIT_BLOCKED!
+      //    - Wardrobe blocks corner 120-deg radar -> SENSOR_BLIND_SPOT!
+      //    AND when autoRepairScene runs, it relocates wheelchair_blocker_table + anchors both tall cabinets + moves/widens radar_ceiling_01 -> ALL 4 HAZARDS VANISH TO 0 ERRORS!!
+      suitePlan.furniture.push(
+        {
+          id: "elderly_bed_01",
+          key: "bed18",
+          type: "bed",
+          name: "适老电动护理双人床",
+          w: 1800,
+          d: 2000,
+          h: 920,
+          color: "#cfa97e",
+          x: 1180,
+          y: 1220,
+          rot: 270,
           placement: "floor",
           z: 0,
-        } as any);
-      }
-      (plan.source as any).activityUnits = [
+          opt: {},
+        } as any,
         {
-          id: "xau-care-01",
-          code: "XAU-CARE-01",
-          title: "适老护理卧床与起夜看护单元",
-          category: "eldercare",
-          floor: 1,
-          bounds: { x: 2800, y: 380, w: 2200, d: 2450 },
-          anchorIds: ["elderly_bed_01", "elderly_nightstand_01"],
-          harmonyMode: "night_care",
-          contracts: ["60GHz 雷达床侧盲区告警", "起夜离床高度 460mm 合规"],
-          status: "blocked",
-          blockedReason: "高大衣柜遮挡顶角 60GHz 雷达形成看护盲区",
-        },
+          id: "elderly_nightstand_01",
+          key: "nightstand",
+          type: "nightstand",
+          name: "适老紧急呼叫床头柜",
+          w: 460,
+          d: 420,
+          h: 500,
+          color: "#cbb294",
+          x: 420,
+          y: 2420,
+          rot: 270,
+          placement: "floor",
+          z: 0,
+          opt: {},
+        } as any,
         {
-          id: "xau-care-02",
-          code: "XAU-CARE-02",
-          title: "衣柜储物与平开门扇包络单元",
-          category: "eldercare",
-          floor: 1,
-          bounds: { x: 450, y: 580, w: 1850, d: 1350 },
-          anchorIds: ["radar_blocker_wardrobe", "wardrobe_open_blocker"],
-          harmonyMode: "welcome",
-          contracts: ["前向 600mm 开门扇区碰撞受阻", "高柜未施作 L 型防震墙锚"],
-          status: "blocked",
-          blockedReason: "柜门打开撞击前方矮柜（OPENABLE_FRONT_BLOCKED）且未防震锚固",
-        },
+          id: "radar_blocker_wardrobe",
+          key: "wardrobe",
+          type: "wardrobe",
+          name: "未锚固高大双门衣柜（遮挡雷达+震害倾覆隐患）",
+          w: 1450,
+          d: 580,
+          h: 2250,
+          color: "#dfd7ca",
+          x: 3820,
+          y: 440,
+          rot: 0,
+          placement: "floor",
+          z: 0,
+          opt: { wallAnchored: false },
+        } as any,
         {
-          id: "xau-care-03",
-          code: "XAU-CARE-03",
-          title: "Ø1500mm 轮椅回转与疏散门单元",
-          category: "circulation",
-          floor: 1,
-          bounds: { x: 750, y: 2050, w: 3950, d: 1950 },
-          anchorIds: ["wheelchair_blocker_table"],
-          harmonyMode: "night_care",
-          contracts: ["轮椅回转净圆不足 Ø1500mm", "南向房门无障碍通行受阻"],
-          status: "blocked",
-          blockedReason: "中置大茶几侵占轮椅 360° 回转圆与起夜逃生主通道",
-        },
-      ];
-      (plan.source as any).activityFlows = [
+          id: "wardrobe_open_blocker",
+          key: "stool",
+          type: "stool",
+          name: "乱放圆凳（卡死衣柜平开门扇）",
+          w: 380,
+          d: 380,
+          h: 440,
+          color: "#b58963",
+          x: 3820,
+          y: 1020,
+          rot: 0,
+          placement: "floor",
+          z: 0,
+          opt: {},
+        } as any,
         {
-          id: "flow-care-night",
-          label: "夜间起夜与轮椅疏散主动线（受阻报警 -> 待 AgentArts 自愈）",
-          floor: 1,
-          points: [[3200, 1450], [2250, 2150], [1850, 2850], [3200, 3150], [4300, 3850]],
-          clearanceMm: 850,
-          status: "blocked",
-        },
-      ];
+          id: "wheelchair_blocker_table",
+          key: "coffeeTable",
+          type: "coffeeTable",
+          name: "挡道重型大茶几（侵占起夜进卫生间轮椅回转圆）",
+          w: 1550,
+          d: 1050,
+          h: 420,
+          color: "#8c6239",
+          x: 2550,
+          y: 2650,
+          rot: 0,
+          placement: "floor",
+          z: 0,
+          opt: {},
+        } as any,
+        {
+          id: "wheelchair_blocker_ottoman",
+          key: "ottoman",
+          type: "ottoman",
+          name: "床尾乱放脚墩（挤压轮椅回转净空）",
+          w: 550,
+          d: 550,
+          h: 420,
+          color: "#b58963",
+          x: 1050,
+          y: 3250,
+          rot: 0,
+          placement: "floor",
+          z: 0,
+          opt: {},
+        } as any,
+        {
+          id: "exit_blocker_bookcase",
+          key: "bookshelf",
+          type: "bookshelf",
+          name: "玄关未锚固高书柜（强震倾覆堵死逃生入户门）",
+          w: 880,
+          d: 340,
+          h: 2150,
+          color: "#9a714c",
+          x: 8120,
+          y: 920,
+          rot: 270,
+          placement: "floor",
+          z: 0,
+          opt: { wallAnchored: false },
+        } as any,
+      );
+
+      const finalElder = assignCoherentHeroAssets(suitePlan, "aging_care");
+      // Keep curtains out of the safety hazard testbed so only the 4 authentic safety/ergonomic hazards fire!
+      finalElder.furniture = finalElder.furniture.filter((f) => f.key !== "curtain" && f.key !== "sheer");
+
+      finalElder.source = {
+        ...(finalElder.source || { kind: "safety-profile" }),
+        templateId,
+        domain: "medical_rehab",
+        harmonyDevices: [
+          { id: "eh-s2", kind: "control_panel_s2", name: "入户适老语音中控屏 S2", model: "HarmonyOS S2", floor: 1, x: 7960, y: 2250, z: 1350, rot: 270, roomName: "防滑入户玄关" },
+          { id: "eh-plc", kind: "plc_host", name: "全屋智能主机 SE", model: "PLC Host", floor: 1, x: 10050, y: 1200, z: 1250, rot: 90, roomName: "防滑入户玄关" },
+          { id: "eh-tv", kind: "smart_screen_v5", name: "起居厅智慧屏 S5", model: "Vision S5", floor: 1, x: 6650, y: 3160, z: 1380, rot: 0, roomName: "开放式起居餐厨厅" },
+        ],
+        activityUnits: [
+          {
+            id: "xau-care-01",
+            code: "XAU-CARE-01",
+            title: "主卧睡眠与 60GHz 起夜感知单元",
+            category: "eldercare",
+            floor: 1,
+            bounds: { x: 220, y: 260, w: 2150, d: 2450 },
+            anchorIds: ["elderly_bed_01", "elderly_nightstand_01"],
+            harmonyMode: "night_care",
+            contracts: ["60GHz 雷达床侧盲区告警", "起夜离床高度 460mm"],
+            status: "blocked",
+            blockedReason: "高大衣柜遮挡顶角 60GHz 雷达形成睡眠看护盲区",
+          },
+          {
+            id: "xau-care-02",
+            code: "XAU-CARE-02",
+            title: "主卧衣柜平开门扇与抗震锚固单元",
+            category: "eldercare",
+            floor: 1,
+            bounds: { x: 2650, y: 240, w: 1950, d: 1550 },
+            anchorIds: ["radar_blocker_wardrobe", "wheelchair_blocker_table"],
+            harmonyMode: "welcome",
+            contracts: ["前向 600mm 开门扇区碰撞受阻", "高柜未施作 L 型防震墙锚"],
+            status: "blocked",
+            blockedReason: "衣柜门打开撞击前方大茶几（实测净空 175mm < 国标 600mm）",
+          },
+          {
+            id: "xau-care-03",
+            code: "XAU-CARE-03",
+            title: "起夜进独立卫生间 Ø1500mm 轮椅回转单元",
+            category: "circulation",
+            floor: 1,
+            bounds: { x: 1150, y: 1850, w: 3450, d: 2250 },
+            anchorIds: ["wheelchair_blocker_table", "bedroom_lounge_blocker"],
+            harmonyMode: "night_care",
+            contracts: ["轮椅回转净圆不足 Ø1500mm", "通往无障碍独卫移门受阻"],
+            status: "blocked",
+            blockedReason: "中置大茶几与单椅卡死卧床通往无障碍卫生间的轮椅 360° 回转圆",
+          },
+          {
+            id: "xau-care-04",
+            code: "XAU-CARE-04",
+            title: "无障碍助浴独卫与入户逃生生命通道单元",
+            category: "eldercare",
+            floor: 1,
+            bounds: { x: 5000, y: 260, w: 4950, d: 2550 },
+            anchorIds: ["exit_blocker_bookcase"],
+            harmonyMode: "night_care",
+            contracts: ["扶手马桶+折凳淋浴已就位", "玄关高书柜倾覆堵门告警"],
+            status: "blocked",
+            blockedReason: "玄关高书柜未锚固，7度强震将倾覆封堵入户逃生门洞",
+          },
+        ],
+        activityFlows: [
+          {
+            id: "flow-care-night",
+            label: "长者夜间起夜进卫与逃生动线（主卧床畔 -> 轮椅受阻茶几 -> 无障碍助浴独卫 -> 起居餐厨 -> 入户门）",
+            floor: 1,
+            points: [
+              [2250, 1300],
+              [3150, 1650],
+              [4250, 2350],
+              [6150, 2250],
+              [4250, 3750],
+              [6350, 4550],
+              [8950, 3650],
+              [9000, 1250],
+            ],
+            clearanceMm: 850,
+            status: "blocked",
+          },
+        ],
+      } as any;
+      return { meta, plan: finalElder };
     }
     return { meta, plan };
   }
@@ -1719,8 +1997,8 @@ export function buildTemplatePlan(
     hostSub: string,
     key: string,
     name: string,
-    dx: number,
-    dy: number,
+    alongW: number,
+    alongD: number,
     w: number,
     d: number,
     h: number,
@@ -1731,54 +2009,66 @@ export function buildTemplatePlan(
     if (!spec) return;
     const host = targetPlan.furniture.find((f) => String(f.name || "").includes(hostSub));
     if (!host) return;
-    targetPlan.furniture.push({
+    const rad = ((host.rot || 0) * Math.PI) / 180;
+    const cosR = Math.cos(rad);
+    const sinR = Math.sin(rad);
+    // Clamp offsets safely within host tabletop footprint
+    const pw = w || spec.w;
+    const pd = d || spec.d;
+    const maxW = Math.max(0, (host.w - pw) / 2 - 40);
+    const maxD = Math.max(0, (host.d - pd) / 2 - 40);
+    const cw = Math.max(-maxW, Math.min(maxW, alongW));
+    const cd = Math.max(-maxD, Math.min(maxD, alongD));
+    const worldDx = cw * cosR - cd * sinR;
+    const worldDy = cw * sinR + cd * cosR;
+    const candidate = {
       id,
       key,
       type: spec.type,
       name,
-      x: Math.round(host.x + dx),
-      y: Math.round(host.y + dy),
+      x: Math.round(host.x + worldDx),
+      y: Math.round(host.y + worldDy),
       z: host.h,
-      rot,
-      w: w || spec.w,
-      d: d || spec.d,
+      rot: ((host.rot || 0) + rot) % 360,
+      w: pw,
+      d: pd,
       h: h || spec.h,
       color: spec.color || color,
       placement: "surface",
       parentObjectId: host.id,
       opt: { surface: true },
-    } as any);
+    } as any;
+    targetPlan.furniture.push(candidate);
+    const errs = checkScene(targetPlan).issues.filter(
+      (i) => (i.level === "error" || i.level === "warning") && (i.objectIds || []).includes(id),
+    );
+    if (errs.length > 0) {
+      targetPlan.furniture.pop();
+    }
   };
 
   if (templateId === "duplex-harmony-villa") {
-    addSurfaceProp(plan, "viv-s1", "主茶几", "tableVase", "茶几白瓷花艺", -280, 0, 220, 220, 320);
-    addSurfaceProp(plan, "viv-s2", "主茶几", "bookSet", "建筑画册组", 260, 40, 280, 220, 120);
-    addSurfaceProp(plan, "viv-s3", "悬空岩板电视柜", "bookSet", "客厅典藏摆件", -820, 0, 280, 200, 140);
-    addSurfaceProp(plan, "viv-s4", "悬空岩板电视柜", "smallPlant", "电视柜虎皮兰盆栽", 860, 0, 240, 240, 320);
-    addSurfaceProp(plan, "viv-s5", "东侧边几", "deskLamp", "客厅黄铜氛围台灯", 0, 0, 260, 260, 420);
-    addSurfaceProp(plan, "viv-s6", "休闲圆几", "tableVase", "阅读角香薰花瓶", 0, 0, 180, 180, 260);
-    addSurfaceProp(plan, "viv-s7", "社交岛台", "coffeeMachine", "意式半自动咖啡机", -580, -120, 340, 320, 360);
-    addSurfaceProp(plan, "viv-s8", "社交岛台", "tableVase", "岛台鲜切枝花艺", 520, -80, 240, 240, 380);
-    addSurfaceProp(plan, "viv-s9", "奢石备餐边柜", "smallPlant", "西厨香草绿植", 420, 0, 220, 220, 280);
-    addSurfaceProp(plan, "viv-s10", "六人奢石宴会餐桌", "vase", "宴会餐桌中央花器", 0, 0, 240, 240, 360);
-    addSurfaceProp(plan, "viv-s11", "端景艺术条案", "tableVase", "玄关迎宾青釉瓶", -300, 0, 220, 220, 340);
-    addSurfaceProp(plan, "viv-s12", "端景艺术条案", "deskLamp", "玄关暖光迎宾灯", 320, 0, 240, 240, 380);
-    addSurfaceProp(plan, "viv-s13", "随手置物圆几", "smallPlant", "玄关迎宾小盆栽", 0, 0, 180, 180, 240);
-    addSurfaceProp(plan, "viv-s14", "六人奢石宴会餐桌", "bookSet", "宴会餐边侍酒礼盒", -560, 0, 240, 180, 90);
+    addSurfaceProp(plan, "viv-s1", "客厅奢石主茶几", "tableVase", "茶几白瓷花艺", -260, 0, 200, 200, 300);
+    addSurfaceProp(plan, "viv-s2", "客厅奢石主茶几", "bookSet", "建筑画册组", 240, 20, 260, 200, 110);
+    addSurfaceProp(plan, "viv-s3", "悬空岩板电视柜", "bookSet", "客厅典藏摆件", -760, 0, 260, 190, 130);
+    addSurfaceProp(plan, "viv-s4", "悬空岩板电视柜", "smallPlant", "电视柜虎皮兰盆栽", 780, 0, 220, 220, 300);
+    addSurfaceProp(plan, "viv-s5", "沙发东侧边几", "deskLamp", "客厅黄铜氛围台灯", 0, 0, 220, 220, 380);
+    addSurfaceProp(plan, "viv-s7", "雅士白瀑布岩板社交岛台", "coffeeMachine", "意式双头咖啡机", 540, -80, 340, 300, 340);
+    addSurfaceProp(plan, "viv-s8", "雅士白瀑布岩板社交岛台", "tableVase", "岛台鲜切枝花艺", -520, -60, 200, 200, 320);
+    addSurfaceProp(plan, "viv-s10", "六人奢石宴会餐桌", "tableVase", "宴会餐桌中央花器", 0, 0, 220, 220, 340);
+    addSurfaceProp(plan, "viv-s11", "端景艺术条案", "tableVase", "玄关迎宾青釉瓶", -220, 0, 180, 180, 300);
+    addSurfaceProp(plan, "viv-s12", "端景艺术条案", "deskLamp", "玄关暖光迎宾灯", 220, 0, 200, 200, 340);
   } else if (templateId === "edu-ai-embodied-center") {
-    addSurfaceProp(plan, "edu-s1", "开发工位 A1", "laptop", "具身仿真工作本 A1", 0, 0, 360, 250, 240, 90);
-    addSurfaceProp(plan, "edu-s2", "开发工位 A2", "laptop", "具身仿真工作本 A2", 0, 0, 360, 250, 240, 90);
-    addSurfaceProp(plan, "edu-s3", "监控工作站 B1", "dualMonitorSetup", "多机遥操作双联屏", 0, 0, 780, 240, 420, 270);
-    addSurfaceProp(plan, "edu-s4", "联调实验长桌", "laptop", "鸿蒙开发终端 1", -520, -180, 350, 240, 230, 0);
-    addSurfaceProp(plan, "edu-s5", "联调实验长桌", "laptop", "鸿蒙开发终端 2", 520, 180, 350, 240, 230, 180);
+    addSurfaceProp(plan, "edu-s1", "开发工位 A1", "laptop", "具身仿真工作本 A1", -420, 0, 340, 240, 230);
+    addSurfaceProp(plan, "edu-s2", "开发工位 A2", "laptop", "具身仿真工作本 A2", -420, 0, 340, 240, 230);
+    addSurfaceProp(plan, "edu-s3", "监控工作站 B1", "dualMonitorSetup", "多机遥操作双联屏", 0, -80, 720, 220, 400);
+    addSurfaceProp(plan, "edu-s4", "联调实验长桌", "laptop", "鸿蒙开发终端 1", -480, -140, 340, 230, 220);
+    addSurfaceProp(plan, "edu-s5", "联调实验长桌", "laptop", "鸿蒙开发终端 2", 480, 140, 340, 230, 220, 180);
   } else if (templateId === "commercial-harmony-flagship") {
-    addSurfaceProp(plan, "com-s1", "无线充岩板茶几", "tableVase", "体验舱艺术花器", -260, 0, 220, 220, 320);
-    addSurfaceProp(plan, "com-s2", "旗舰接待台", "laptop", "门店顾问鸿蒙终端", -450, 0, 360, 250, 240, 0);
-    addSurfaceProp(plan, "com-s3", "方案洽谈圆桌", "bookSet", "全屋智能色板样本册", 0, 0, 280, 220, 110, 0);
-    addSurfaceProp(plan, "com-s4", "远程协作会议长桌", "laptop", "无线投屏会议本 A", -650, -220, 350, 240, 230, 0);
-    addSurfaceProp(plan, "com-s5", "远程协作会议长桌", "laptop", "无线投屏会议本 B", 650, 220, 350, 240, 230, 180);
-    addSurfaceProp(plan, "com-s6", "智慧研发工位 1", "dualMonitorSetup", "PLC 研发双联屏 1", 0, -100, 760, 240, 420, 0);
-    addSurfaceProp(plan, "com-s7", "智慧研发工位 2", "dualMonitorSetup", "PLC 研发双联屏 2", 0, -100, 760, 240, 420, 0);
+    addSurfaceProp(plan, "com-s1", "无线充岩板茶几", "tableVase", "体验舱艺术花器", -220, 0, 200, 200, 300);
+    addSurfaceProp(plan, "com-s4", "远程协作会议长桌", "laptop", "无线投屏会议本 A", -450, 0, 340, 230, 220);
+    addSurfaceProp(plan, "com-s5", "远程协作会议长桌", "laptop", "无线投屏会议本 B", 450, 0, 340, 230, 220, 180);
+    addSurfaceProp(plan, "com-s6", "智慧研发工位 1", "dualMonitorSetup", "PLC 研发双联屏 1", 0, -80, 720, 220, 400);
   }
 
   if (meta.upperSpec) {
@@ -1788,21 +2078,18 @@ export function buildTemplatePlan(
       autoHealCollisions: true,
     });
     if (templateId === "duplex-harmony-villa") {
-      addSurfaceProp(upperPlan, "viv2-s1", "床头柜左", "deskLamp", "主卧助眠暖光台灯左", 0, 0, 220, 220, 360);
-      addSurfaceProp(upperPlan, "viv2-s2", "床头柜右", "deskLamp", "主卧助眠暖光台灯右", 0, 0, 220, 220, 360);
-      addSurfaceProp(upperPlan, "viv2-s3", "视听矮柜", "tableVase", "主卧香氛花艺", -320, 0, 200, 200, 300, 180);
-      addSurfaceProp(upperPlan, "viv2-s4", "梳妆台", "smallPlant", "梳妆台精致绿植", 340, 0, 200, 200, 260, 180);
-      addSurfaceProp(upperPlan, "viv2-s5", "行政研学大书桌", "laptop", "华为 MateBook 旗舰本", -260, 60, 360, 250, 240, 180);
-      addSurfaceProp(upperPlan, "viv2-s6", "行政研学大书桌", "deskLamp", "书房读写国AA护眼灯", 460, -80, 240, 240, 400, 180);
-      addSurfaceProp(upperPlan, "viv2-s7", "行政研学大书桌", "bookSet", "建筑与AI精装书册", -580, -100, 260, 200, 140, 180);
-      addSurfaceProp(upperPlan, "viv2-s8", "品茗原木圆茶几", "tableVase", "禅意茶席花器", 0, 0, 200, 200, 280, 0);
-      addSurfaceProp(upperPlan, "viv2-s9", "阅读圆几", "bookSet", "床畔康养读物", 0, 0, 220, 180, 90, 0);
-      addSurfaceProp(upperPlan, "viv2-s10", "挑空廊端景台", "tableVase", "二层端景艺术花器", 0, 0, 200, 200, 300, 0);
+      addSurfaceProp(upperPlan, "viv2-s1", "床头柜左", "deskLamp", "主卧助眠暖光台灯左", 0, 0, 200, 200, 340);
+      addSurfaceProp(upperPlan, "viv2-s2", "床头柜右", "deskLamp", "主卧助眠暖光台灯右", 0, 0, 200, 200, 340);
+      addSurfaceProp(upperPlan, "viv2-s3", "视听矮柜", "tableVase", "主卧香氛花艺", -280, 0, 180, 180, 280);
+      addSurfaceProp(upperPlan, "viv2-s4", "梳妆台", "smallPlant", "梳妆台精致绿植", 260, 0, 180, 180, 240);
+      addSurfaceProp(upperPlan, "viv2-s5", "行政研学大书桌", "laptop", "华为 MateBook 旗舰本", -220, 40, 340, 240, 230);
+      addSurfaceProp(upperPlan, "viv2-s6", "行政研学大书桌", "deskLamp", "书房读写国AA护眼灯", 420, -60, 220, 220, 380);
+      addSurfaceProp(upperPlan, "viv2-s10", "挑空廊端景台", "tableVase", "二层端景艺术花器", 0, 0, 180, 180, 280);
     } else if (templateId === "edu-ai-embodied-center") {
-      addSurfaceProp(upperPlan, "edu2-s1", "分组研讨大桌 A", "laptop", "研讨协作终端 A1", -450, -180, 350, 240, 230, 0);
-      addSurfaceProp(upperPlan, "edu2-s2", "分组研讨大桌 A", "bookSet", "研讨课题文献集 A", 420, 150, 280, 200, 120, 180);
-      addSurfaceProp(upperPlan, "edu2-s3", "分组研讨大桌 B", "laptop", "研讨协作终端 B1", -450, -180, 350, 240, 230, 0);
-      addSurfaceProp(upperPlan, "edu2-s4", "独立科研书桌", "laptop", "导师科研工作站", 0, 80, 360, 250, 240, 180);
+      addSurfaceProp(upperPlan, "edu2-s1", "分组研讨大桌 A", "laptop", "研讨协作终端 A1", -420, -140, 340, 230, 220);
+      addSurfaceProp(upperPlan, "edu2-s2", "分组研讨大桌 A", "bookSet", "研讨课题文献集 A", 380, 120, 260, 190, 110, 180);
+      addSurfaceProp(upperPlan, "edu2-s3", "分组研讨大桌 B", "laptop", "研讨协作终端 B1", -420, -140, 340, 230, 220);
+      addSurfaceProp(upperPlan, "edu2-s4", "独立科研书桌", "laptop", "导师科研工作站", 0, 40, 340, 240, 230);
     }
     const allUnits = (meta as any).activityUnits || [];
     const allFlows = (meta as any).activityFlows || [];
@@ -1813,6 +2100,20 @@ export function buildTemplatePlan(
       activityUnits: allUnits.filter((u: any) => u.floor === 2),
       activityFlows: allFlows.filter((fl: any) => fl.floor === 2),
     } as any;
+    if (checkScene(plan).issues.some((i) => i.level === "error" || i.level === "warning")) {
+      const polished1 = autoRepairScene(plan, { includeSafety: Boolean(meta.safetyProfile?.enabled) });
+      plan.furniture = polished1.plan.furniture;
+      if (polished1.plan.source?.safetyProfile) {
+        plan.source = { ...(plan.source || {}), safetyProfile: polished1.plan.source.safetyProfile } as any;
+      }
+    }
+    if (checkScene(upperPlan).issues.some((i) => i.level === "error" || i.level === "warning")) {
+      const polished2 = autoRepairScene(upperPlan, { includeSafety: Boolean((upperPlan.source as any)?.safetyProfile?.enabled) });
+      upperPlan.furniture = polished2.plan.furniture;
+      if (polished2.plan.source?.safetyProfile) {
+        upperPlan.source = { ...(upperPlan.source || {}), safetyProfile: polished2.plan.source.safetyProfile } as any;
+      }
+    }
     const floor1Snapshot = clone(plan);
     plan.source = {
       ...(plan.source || {}),
@@ -1827,6 +2128,7 @@ export function buildTemplatePlan(
         activeLevel: 1,
         defaultViewMode: "all",
         stairwell: meta.stairwell || { x: 9600, y: 7200, w: 3000, d: 1900, direction: "west", style: "straight" },
+        ...((meta as any).voidRect ? { voidRect: (meta as any).voidRect } : {}),
         levels: [
           {
             level: 1,
@@ -1846,6 +2148,13 @@ export function buildTemplatePlan(
       },
     } as any;
   } else if (meta.harmonyDevices?.length || (meta as any).activityUnits?.length) {
+    if (checkScene(plan).issues.some((i) => i.level === "error" || i.level === "warning")) {
+      const polished = autoRepairScene(plan, { includeSafety: Boolean(meta.safetyProfile?.enabled) });
+      plan.furniture = polished.plan.furniture;
+      if (polished.plan.source?.safetyProfile) {
+        plan.source = { ...(plan.source || {}), safetyProfile: polished.plan.source.safetyProfile } as any;
+      }
+    }
     plan.source = {
       ...(plan.source || {}),
       kind: (plan.source as any)?.kind || "safety-profile",

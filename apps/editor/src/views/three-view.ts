@@ -1483,7 +1483,12 @@ export class ThreeView {
         const zones: RoomZoneTarget[] = [];
         const claimedRegionIdxs = new Set<number>();
         const namedRooms: any[] = (targetPlan.rooms || []).filter(
-          (rm: any) => rm && String(rm.name || "").trim().length > 0 && Number.isFinite(rm.x) && Number.isFinite(rm.y),
+          (rm: any) =>
+            rm &&
+            String(rm.name || "").trim().length > 0 &&
+            !/吹拔|井道|挑空.*回廊|挑空区/.test(String(rm.name || "")) &&
+            Number.isFinite(rm.x) &&
+            Number.isFinite(rm.y),
         );
 
         const findContainingRegionIdx = (x: number, y: number): number => {
@@ -1579,8 +1584,8 @@ export class ThreeView {
           });
         });
 
-        // Also add any wall-enclosed regions (>= 2.5m²) that had no named room anchor
-        regions.forEach((r: any, rIdx: number) => {
+        // Only fall back to unnamed wall-enclosed regions when the floor has no explicit named rooms
+        if (namedRooms.length === 0) if (namedRooms.length === 0) regions.forEach((r: any, rIdx: number) => {
           if (claimedRegionIdxs.has(rIdx)) return;
           const rects: Array<{ x: number; y: number; w: number; h: number }> = r.rects || [];
           const areaM2 = rects.reduce((acc, p) => acc + p.w * p.h, 0) / 1e6;
@@ -1758,7 +1763,7 @@ export class ThreeView {
       if (mfCtrl && typeof mfCtrl.set2FInteriorCaptureMode === "function" && mfCtrl.isActiveMultiFloor?.()) {
         const prevRootVis = this.root.visible;
         try {
-          this.root.visible = false;
+          this.root.visible = true;
           this.walkCeiling.visible = false;
           if (mfRoot) mfRoot.visible = true;
           const cap2F = mfCtrl.set2FInteriorCaptureMode(true);
@@ -2717,6 +2722,17 @@ export class ThreeView {
             pivot.position.set(right ? edge + width : edge, 0, 0);
             const openAngle = ((right ? 1 : -1) * (o.side || 1) * Math.PI) / 2;
             const targetAngle = o.open ? openAngle : 0;
+            pivot.userData = {
+              ...pivot.userData,
+              isDoorPivot: true,
+              floor: 1,
+              openingId: o.id,
+              closedRotY: 0,
+              openRotY: openAngle,
+              baseTargetY: targetAngle,
+              doorCenterX: (g.a.x + g.u.x * o.pos) / 1000,
+              doorCenterZ: (g.a.y + g.u.y * o.pos) / 1000,
+            };
             const wasOpen = this.prevOpenStates.get(`o:${o.id}`);
             nextOpenStates.set(`o:${o.id}`, Boolean(o.open));
             if (shouldAnimateSwings && wasOpen !== undefined && wasOpen !== Boolean(o.open)) {

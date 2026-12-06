@@ -187,9 +187,10 @@ console.log("=== [2/4] Verifying 68m2 5-Zone Elderly Care Hazard + Twin Stage Do
   await page.click('[data-tsd-tab="seismic"]');
   await wait(400);
   await page.click('[data-tsd-int="8"]');
-  await page.click("#tsd-quake-slow");
   await page.click("#tsd-quake-start");
-  await wait(2600);
+  await page.waitForFunction(() => /t=[1-7]\./.test(document.getElementById("tsd-quake-readout")?.textContent || "") || /演练结束/.test(document.getElementById("tsd-quake-readout")?.textContent || ""), { timeout: 25000 });
+  await page.click("#tsd-quake-slow");
+  await wait(250);
   const quakeInfo = await page.evaluate(() => ({
     readout: document.getElementById("tsd-quake-readout")?.textContent?.trim(),
     canvasW: document.getElementById("tsd-pga-canvas")?.width,

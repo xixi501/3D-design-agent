@@ -923,10 +923,10 @@ export class XauActivityOverlayController {
         const metricMm = typeof (iss as any).metric === "number" ? Math.round((iss as any).metric) : 150;
         const caliperLabel =
           iss.code === "WHEELCHAIR_TURNING_BLOCKED"
-            ? `⚠ 实测轮椅回转净圆 Ø${metricMm}mm < 国标 Ø1500mm`
+            ? `[阻断] 实测轮椅回转净圆 Ø${metricMm}mm < 国标 Ø1500mm`
             : iss.code === "OPENABLE_FRONT_BLOCKED"
-              ? `⚠ 实测柜门开启受阻（差值 ${metricMm}mm，需 ≥600mm）`
-              : `⚠ 门洞无障碍净空受阻（被 ${fObj.name.slice(0, 8)} 侵占）`;
+              ? `[阻断] 实测柜门开启受阻（差值 ${metricMm}mm，需 ≥600mm）`
+              : `[阻断] 门洞无障碍净空受阻（被 ${fObj.name.slice(0, 8)} 侵占）`;
         this.patrolHazardZones.push({
           x: fObj.x / 1000,
           z: fObj.y / 1000,
@@ -1213,6 +1213,9 @@ export class XauActivityOverlayController {
     if (on === this.patrolFollowCam) return;
     this.patrolFollowCam = on;
     const mfCtrl = (window as any).__actiscapeMultiFloor3D;
+    this.group.traverse((o) => {
+      if ((o as any).isSprite) o.visible = !on;
+    });
     if (on) {
       this.savedPreFollowPose = this.three.getCameraPose();
       this.three.camera.fov = 60;

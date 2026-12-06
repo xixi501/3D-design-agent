@@ -49,8 +49,12 @@ body.structure-open #twin-stage-dock {
   gap: 6px;
   flex-wrap: wrap;
 }
+.tsd-tab svg, .tsd-btn svg { flex-shrink: 0; vertical-align: -2px; }
 .tsd-tab {
   appearance: none;
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
   border: 1px solid rgba(148, 163, 184, 0.24);
   background: rgba(30, 41, 59, 0.72);
   color: #cbd5e1;
@@ -116,6 +120,9 @@ body.structure-open #twin-stage-dock {
 }
 .tsd-btn {
   appearance: none;
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
   border: 1px solid rgba(148, 163, 184, 0.3);
   background: rgba(30, 41, 59, 0.85);
   color: #f1f5f9;
@@ -207,10 +214,10 @@ export function initTwinStageDock(host: TwinStageDockHost) {
   dock.innerHTML = `
     <div class="tsd-header">
       <div class="tsd-tabs" role="tablist" aria-label="数字孪生动态演练台">
-        <button type="button" class="tsd-tab" data-tsd-tab="xau">🚶 XAU 动态角色巡检</button>
-        <button type="button" class="tsd-tab" data-tsd-tab="seismic">📉 8秒强震刚体推演</button>
-        <button type="button" class="tsd-tab" data-tsd-tab="radar">📡 60GHz 雷达全息场</button>
-        <button type="button" class="tsd-tab" data-tsd-tab="harmony">✨ 鸿蒙五模物理声光</button>
+        <button type="button" class="tsd-tab" data-tsd-tab="xau"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="5" r="2"/><path d="m9 20 3-6 3 6"/><path d="m6 8 6 2 6-2"/><path d="M12 10v4"/></svg><span>XAU 动态角色巡检</span></button>
+        <button type="button" class="tsd-tab" data-tsd-tab="seismic"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polyline points="22 12 18 12 15 21 9 3 6 12 2 12"/></svg><span>8秒强震刚体推演</span></button>
+        <button type="button" class="tsd-tab" data-tsd-tab="radar"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M19.07 4.93A10 10 0 0 0 6.99 3.34"/><path d="M4 6h.01"/><path d="M2.29 9.62A10 10 0 1 0 21.31 8.35"/><path d="M16.24 7.76A6 6 0 1 0 8.23 16.67"/><circle cx="12" cy="12" r="2"/><path d="m13.41 10.59 5.66-5.66"/></svg><span>60GHz 雷达全息场</span></button>
+        <button type="button" class="tsd-tab" data-tsd-tab="harmony"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="m12 3-1.9 5.8a2 2 0 0 1-1.3 1.3L3 12l5.8 1.9a2 2 0 0 1 1.3 1.3L12 21l1.9-5.8a2 2 0 0 1 1.3-1.3L21 12l-5.8-1.9a2 2 0 0 1-1.3-1.3Z"/></svg><span>鸿蒙五模物理声光</span></button>
       </div>
       <button type="button" class="tsd-collapse-btn" id="tsd-collapse-toggle">展开控制台 ▲</button>
     </div>
@@ -219,16 +226,16 @@ export function initTwinStageDock(host: TwinStageDockHost) {
       <div class="tsd-pane" data-tsd-pane="xau">
         <div class="tsd-group">
           <span class="tsd-pill" id="tsd-xau-role">人体工学数字人走位</span>
-          <button type="button" class="tsd-btn primary" id="tsd-xau-play">▶ 播放巡检</button>
-          <button type="button" class="tsd-btn" id="tsd-xau-reset">↺ 复位</button>
+          <button type="button" class="tsd-btn primary" id="tsd-xau-play"><svg width="12" height="12" viewBox="0 0 24 24" fill="currentColor"><polygon points="6 3 20 12 6 21 6 3"/></svg><span>播放巡检</span></button>
+          <button type="button" class="tsd-btn" id="tsd-xau-reset"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/><path d="M3 3v5h5"/></svg><span>复位</span></button>
           <input type="range" min="0" max="100" value="0" class="tsd-scrubber" id="tsd-xau-scrub" title="拖拽巡检时间轴" />
           <button type="button" class="tsd-btn" id="tsd-xau-speed">1.0x</button>
-          <button type="button" class="tsd-btn" id="tsd-xau-cam">🎥 第一人称跟拍</button>
+          <button type="button" class="tsd-btn" id="tsd-xau-cam"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="m22 8-6 4 6 4V8Z"/><rect width="14" height="12" x="2" y="6" rx="2" ry="2"/></svg><span>第一人称跟拍</span></button>
           <button type="button" class="tsd-btn" id="tsd-xau-doors">门柜全开检验</button>
         </div>
         <div class="tsd-group">
           <span class="tsd-pill" id="tsd-xau-status">就绪 | 自动推门与包络扫掠</span>
-          <button type="button" class="tsd-btn danger" id="tsd-xau-autorepair" hidden>⚡ 一键自愈隐患</button>
+          <button type="button" class="tsd-btn danger" id="tsd-xau-autorepair" hidden><svg width="12" height="12" viewBox="0 0 24 24" fill="currentColor"><polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/></svg><span>一键自愈隐患</span></button>
         </div>
       </div>
 
@@ -238,9 +245,9 @@ export function initTwinStageDock(host: TwinStageDockHost) {
           <button type="button" class="tsd-btn" data-tsd-int="6">6度 (0.18g)</button>
           <button type="button" class="tsd-btn active" data-tsd-int="7">7度罕遇 (0.34g)</button>
           <button type="button" class="tsd-btn" data-tsd-int="8">8度极罕遇 (0.48g)</button>
-          <button type="button" class="tsd-btn primary" id="tsd-quake-start">▶ 启动地震波</button>
+          <button type="button" class="tsd-btn primary" id="tsd-quake-start"><svg width="12" height="12" viewBox="0 0 24 24" fill="currentColor"><polygon points="6 3 20 12 6 21 6 3"/></svg><span>启动地震波</span></button>
           <button type="button" class="tsd-btn" id="tsd-quake-slow">0.5x 慢动作特写</button>
-          <button type="button" class="tsd-btn" id="tsd-quake-reset">↺ 瞬间复位</button>
+          <button type="button" class="tsd-btn" id="tsd-quake-reset"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/><path d="M3 3v5h5"/></svg><span>瞬间复位</span></button>
         </div>
         <div class="tsd-wave-wrap">
           <canvas id="tsd-pga-canvas" width="220" height="38"></canvas>
@@ -252,9 +259,9 @@ export function initTwinStageDock(host: TwinStageDockHost) {
       <div class="tsd-pane" data-tsd-pane="radar">
         <div class="tsd-group">
           <span class="tsd-pill" id="tsd-radar-kpi">60GHz 覆盖率检测中…</span>
-          <button type="button" class="tsd-btn primary" id="tsd-radar-scan">🔄 重新扫描三维波束场</button>
-          <button type="button" class="tsd-btn" id="tsd-radar-night">🌙 2700K 起夜柔光循迹模拟</button>
-          <button type="button" class="tsd-btn danger" id="tsd-radar-heal" hidden>⚡ 自动补盲与移柜加固</button>
+          <button type="button" class="tsd-btn primary" id="tsd-radar-scan"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/><path d="M3 3v5h5"/></svg><span>重新扫描三维波束场</span></button>
+          <button type="button" class="tsd-btn" id="tsd-radar-night"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z"/></svg><span>2700K 起夜柔光循迹模拟</span></button>
+          <button type="button" class="tsd-btn danger" id="tsd-radar-heal" hidden><svg width="12" height="12" viewBox="0 0 24 24" fill="currentColor"><polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/></svg><span>自动补盲与移柜加固</span></button>
         </div>
         <span style="font-size:11.5px;color:#94a3b8;">支持在 3D 视口直接拖拽顶吸雷达调整点位</span>
       </div>
@@ -390,12 +397,12 @@ export function initTwinStageDock(host: TwinStageDockHost) {
 
   const syncXauUi = (st: XauPatrolLiveStatus) => {
     roleEl.textContent = `${st.roleLabel} (${st.currentFloor}F)`;
-    playBtn.textContent = st.playing ? "⏸ 暂停巡检" : "▶ 播放巡检";
+    playBtn.innerHTML = st.playing ? '<svg width="12" height="12" viewBox="0 0 24 24" fill="currentColor"><rect x="6" y="4" width="4" height="16" rx="1"/><rect x="14" y="4" width="4" height="16" rx="1"/></svg><span>暂停巡检</span>' : '<svg width="12" height="12" viewBox="0 0 24 24" fill="currentColor"><polygon points="6 3 20 12 6 21 6 3"/></svg><span>播放巡检</span>';
     scrubEl.value = String(Math.round(st.progress * 100));
     speedBtn.textContent = `${st.speed}.0x`;
     speedBtn.classList.toggle("active", st.speed === 2);
     camBtn.classList.toggle("active", st.followCamera);
-    camBtn.textContent = st.followCamera ? "🎥 退出跟拍 (回鸟瞰)" : "🎥 第一人称跟拍";
+    camBtn.innerHTML = st.followCamera ? '<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="m22 8-6 4 6 4V8Z"/><rect width="14" height="12" x="2" y="6" rx="2" ry="2"/></svg><span>退出跟拍 (回鸟瞰)</span>' : '<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="m22 8-6 4 6 4V8Z"/><rect width="14" height="12" x="2" y="6" rx="2" ry="2"/></svg><span>第一人称跟拍</span>';
     const totalBlk = host.xauOverlay.lastStats.blockedCount;
     if (st.blocked && st.blockedMessage) {
       xauStatusEl.textContent = st.blockedMessage;

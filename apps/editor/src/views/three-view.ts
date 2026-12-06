@@ -1463,173 +1463,314 @@ export class ThreeView {
         });
       }
 
-      // --- Shots 1..N: Optimal Eye-Level Interior Camera Per Room ---
-      const regions: any[] = this.lastRooms?.regions || [];
-      const validRooms = regions
-        .map((r: any, idx: number) => {
-          const rects: Array<{ x: number; y: number; w: number; h: number }> = r.rects || [];
-          const areaMm2 = rects.reduce((acc, rc) => acc + rc.w * rc.h, 0);
-          const mainRect = rects.slice().sort((a, b) => b.w * b.h - a.w * a.h)[0];
-          return { r, idx, rects, mainRect, areaM2: areaMm2 / 1e6 };
-        })
-        .filter((item) => item.mainRect && item.areaM2 >= 2.2)
-        .sort((a, b) => b.areaM2 - a.areaM2);
-
-      // Build clean room list (deduplicate names)
+      // --- Shots 1..N: Every Single Room on 1F (including open-plan zones) AND 2F! ---
       const usedNames = new Map<string, number>();
+      const uniqueLabel = (rawName: string) => {
+        const base = String(rawName || "独立空间").trim();
+        const cnt = (usedNames.get(base) || 0) + 1;
+        usedNames.set(base, cnt);
+        return cnt > 1 ? `${base} ${cnt}` : base;
+      };
+
+      type RoomZoneTarget = {
+        roomId: string;
+        roomLabel: string;
+        rc: { x: number; y: number; w: number; h: number };
+        areaM2: number;
+      };
+
+      const buildFloorZones = (targetPlan: Plan, regions: any[], prefix: string): RoomZoneTarget[] => {
+        const zones: RoomZoneTarget[] = [];
+        const claimedRegionIdxs = new Set<number>();
+        const namedRooms: any[] = (targetPlan.rooms || []).filter(
+          (rm: any) => rm && String(rm.name || "").trim().length > 0 && Number.isFinite(rm.x) && Number.isFinite(rm.y),
+        );
+
+        const findContainingRegionIdx = (x: number, y: number): number => {
+          for (let i = 0; i < regions.length; i++) {
+            const rects: any[] = regions[i].rects || [];
+            if (rects.some((p) => x >= p.x - 100 && x <= p.x + p.w + 100 && y >= p.y - 100 && y <= p.y + p.h + 100)) {
+              return i;
+            }
+          }
+          let bestI = -1;
+          let bestD = Infinity;
+          for (let i = 0; i < regions.length; i++) {
+            const bb = regions[i].bb;
+            if (!bb) continue;
+            const d = Math.hypot(x - (bb.x + bb.w / 2), y - (bb.y + bb.h / 2));
+            if (d < bestD) {
+              bestD = d;
+              bestI = i;
+            }
+          }
+          return bestI;
+        };
+
+        // Group named rooms by their containing region so open-plan siblings each get their own zone!
+        const byRegion = new Map<number, Array<{ rm: any; idx: number }>>();
+        namedRooms.forEach((rm, idx) => {
+          const rIdx = findContainingRegionIdx(rm.x, rm.y);
+          claimedRegionIdxs.add(rIdx);
+          const list = byRegion.get(rIdx) || [];
+          list.push({ rm, idx });
+          byRegion.set(rIdx, list);
+        });
+
+        namedRooms.forEach((rm, idx) => {
+          const rIdx = findContainingRegionIdx(rm.x, rm.y);
+          const reg = regions[rIdx];
+          const rects: Array<{ x: number; y: number; w: number; h: number }> = reg?.rects || [];
+          const bigRects = rects.filter((p) => p.w * p.h >= 3_200_000);
+          const pool = bigRects.length ? bigRects : rects;
+          let baseRect =
+            pool
+              .filter((p) => rm.x >= p.x - 100 && rm.x <= p.x + p.w + 100 && rm.y >= p.y - 100 && rm.y <= p.y + p.h + 100)
+              .sort((a, b) => b.w * b.h - a.w * a.h)[0] ||
+            pool
+              .slice()
+              .sort(
+                (a, b) =>
+                  Math.hypot(rm.x - (a.x + a.w / 2), rm.y - (a.y + a.h / 2)) -
+                  Math.hypot(rm.x - (b.x + b.w / 2), rm.y - (b.y + b.h / 2)),
+              )[0] || {
+              x: Math.max(0, rm.x - 2000),
+              y: Math.max(0, rm.y - 2000),
+              w: 4000,
+              h: 4000,
+            };
+
+          let rc = { ...baseRect };
+          const siblings = (byRegion.get(rIdx) || []).filter((s) => s.idx !== idx);
+          for (const sib of siblings) {
+            const sx = sib.rm.x;
+            const sy = sib.rm.y;
+            const sibInSameRect = sx >= rc.x - 80 && sx <= rc.x + rc.w + 80 && sy >= rc.y - 80 && sy <= rc.y + rc.h + 80;
+            if (!sibInSameRect) continue;
+            if (Math.abs(rm.x - sx) >= Math.abs(rm.y - sy)) {
+              const midX = (rm.x + sx) / 2;
+              if (rm.x < sx && midX > rc.x + 1400) {
+                rc.w = Math.round(midX - rc.x);
+              } else if (rm.x >= sx && rc.x + rc.w - midX > 1400) {
+                const xEnd = rc.x + rc.w;
+                rc.x = Math.round(midX);
+                rc.w = Math.round(xEnd - rc.x);
+              }
+            } else {
+              const midY = (rm.y + sy) / 2;
+              if (rm.y < sy && midY > rc.y + 1400) {
+                rc.h = Math.round(midY - rc.y);
+              } else if (rm.y >= sy && rc.y + rc.h - midY > 1400) {
+                const yEnd = rc.y + rc.h;
+                rc.y = Math.round(midY);
+                rc.h = Math.round(yEnd - rc.y);
+              }
+            }
+          }
+
+          const areaM2 = Number(((rc.w * rc.h) / 1e6).toFixed(1));
+          if (areaM2 < 1.8) return;
+          const cleanId = String(rm.id || `${prefix}-rm-${idx}`).replace(/[^a-zA-Z0-9_-]/g, "_");
+          zones.push({
+            roomId: `${prefix}-${cleanId}`,
+            roomLabel: uniqueLabel(rm.name),
+            rc,
+            areaM2,
+          });
+        });
+
+        // Also add any wall-enclosed regions (>= 2.5m²) that had no named room anchor
+        regions.forEach((r: any, rIdx: number) => {
+          if (claimedRegionIdxs.has(rIdx)) return;
+          const rects: Array<{ x: number; y: number; w: number; h: number }> = r.rects || [];
+          const areaM2 = rects.reduce((acc, p) => acc + p.w * p.h, 0) / 1e6;
+          const mainRect = rects.slice().sort((a, b) => b.w * b.h - a.w * a.h)[0];
+          if (!mainRect || areaM2 < 2.5) return;
+          zones.push({
+            roomId: `${prefix}-reg-${rIdx}`,
+            roomLabel: uniqueLabel(r.labels?.[0]?.name || `独立空间 ${zones.length + 1}`),
+            rc: mainRect,
+            areaM2: Number(areaM2.toFixed(1)),
+          });
+        });
+
+        return zones;
+      };
+
+      const captureZonesOnFloor = (
+        targetPlan: Plan,
+        zones: RoomZoneTarget[],
+        baseElevM: number,
+        floorLevel: 1 | 2,
+      ) => {
+        for (const z of zones) {
+          const rc = z.rc;
+          const roomFurn = (targetPlan.furniture || []).filter(
+            (f) => f.x >= rc.x - 160 && f.x <= rc.x + rc.w + 160 && f.y >= rc.y - 160 && f.y <= rc.y + rc.h + 160,
+          );
+
+          const x0 = rc.x / 1000;
+          const x1 = (rc.x + rc.w) / 1000;
+          const z0 = rc.y / 1000;
+          const z1 = (rc.y + rc.h) / 1000;
+          const rcx = (x0 + x1) / 2;
+          const rcz = (z0 + z1) / 2;
+          const rw = x1 - x0;
+          const rd = z1 - z0;
+
+          let fx = rcx;
+          let fz = rcz;
+          const focalFurn = roomFurn.filter((f) =>
+            /bed|sofa|dining|table|desk|tv|bathtub|vanity|island|tea|piano|conference|counter|shower/i.test(
+              `${f.key} ${f.name}`,
+            ),
+          );
+          const targetPool = focalFurn.length ? focalFurn : roomFurn;
+          if (targetPool.length) {
+            const avgX = targetPool.reduce((s, f) => s + f.x / 1000, 0) / targetPool.length;
+            const avgZ = targetPool.reduce((s, f) => s + f.y / 1000, 0) / targetPool.length;
+            fx = avgX * 0.55 + rcx * 0.45;
+            fz = avgZ * 0.55 + rcz * 0.45;
+          }
+
+          const insetX = Math.min(0.45, Math.max(0.25, rw * 0.13));
+          const insetZ = Math.min(0.45, Math.max(0.25, rd * 0.13));
+          const isCompactRoom = z.areaM2 < 10.5;
+          const eyeY =
+            baseElevM +
+            (isCompactRoom ? 1.34 : Math.min(1.48, ((targetPlan.height || 2800) / 1000) * 0.52));
+          const candidates = [
+            { x: x0 + insetX, z: z0 + insetZ },
+            { x: x1 - insetX, z: z0 + insetZ },
+            { x: x0 + insetX, z: z1 - insetZ },
+            { x: x1 - insetX, z: z1 - insetZ },
+            { x: rcx, z: z1 - insetZ },
+            { x: rcx, z: z0 + insetZ },
+            { x: x0 + insetX, z: rcz },
+            { x: x1 - insetX, z: rcz },
+            { x: x0 + rw * 0.28, z: z1 - insetZ },
+            { x: x1 - rw * 0.28, z: z1 - insetZ },
+            { x: x0 + rw * 0.28, z: z0 + insetZ },
+            { x: x1 - rw * 0.28, z: z0 + insetZ },
+          ];
+
+          // Avoid standing on/inside ANY floor furniture >= 360mm tall (islands, beds, sofas, tables, cabinets)!
+          const solidFurn = roomFurn.filter(
+            (f) =>
+              (f.h || 0) >= 360 &&
+              (f.z || 0) < 600 &&
+              !["rug", "roundRug", "curtain", "sheer", "yogaMat"].includes(String(f.key || "")),
+          );
+          const tallFurn = roomFurn.filter((f) => (f.h || 0) >= 1150 && (f.z || 0) < 600);
+
+          let bestCand = candidates[0];
+          let bestScore = -1e9;
+          for (const cand of candidates) {
+            let insideSolid = false;
+            for (const sf of solidFurn) {
+              const rotRad = ((sf.rot || 0) * Math.PI) / 180;
+              const cosR = Math.abs(Math.cos(rotRad));
+              const sinR = Math.abs(Math.sin(rotRad));
+              const fw = (sf.w || 600) / 2000;
+              const fd = (sf.d || 600) / 2000;
+              const hx = fw * cosR + fd * sinR + 0.28;
+              const hz = fw * sinR + fd * cosR + 0.28;
+              if (Math.abs(cand.x - sf.x / 1000) < hx && Math.abs(cand.z - sf.y / 1000) < hz) {
+                insideSolid = true;
+                break;
+              }
+            }
+            let blockedByTall = false;
+            let minTallDist = 99;
+            for (const tf of tallFurn) {
+              const d = Math.hypot(cand.x - tf.x / 1000, cand.z - tf.y / 1000);
+              const clearR = Math.max(tf.w || 600, tf.d || 600) / 2000 + 0.42;
+              if (d < clearR) blockedByTall = true;
+              if (d < minTallDist) minTallDist = d;
+            }
+            const dist = Math.hypot(fx - cand.x, fz - cand.z);
+            const dirX = (fx - cand.x) / (dist || 1);
+            const dirZ = (fz - cand.z) / (dist || 1);
+            let inFrontCount = 0;
+            for (const f of roomFurn) {
+              const vx = f.x / 1000 - cand.x;
+              const vz = f.y / 1000 - cand.z;
+              const vd = Math.hypot(vx, vz) || 1;
+              const dot = (vx / vd) * dirX + (vz / vd) * dirZ;
+              if (dot > 0.42 && vd > 0.7) inFrontCount++;
+            }
+            const score =
+              (insideSolid ? -85 : 0) +
+              (blockedByTall ? -55 : 0) +
+              dist * 2.4 +
+              inFrontCount * 1.8 +
+              Math.min(minTallDist, 2.5);
+            if (score > bestScore) {
+              bestScore = score;
+              bestCand = cand;
+            }
+          }
+
+          const fov = Math.max(rw, rd) < 3.4 ? 64 : 58;
+          const targetY = baseElevM + (isCompactRoom ? 0.78 : 0.96);
+          this.camera.fov = fov;
+          this.camera.updateProjectionMatrix();
+          this.camera.position.set(bestCand.x, eyeY, bestCand.z);
+          this.controls.target.set(fx, targetY, fz);
+          this.camera.lookAt(this.controls.target);
+          this.renderSettledNow();
+
+          shots.push({
+            id: `room-${z.roomId}`,
+            label: `${z.roomLabel} · 室内实景视角`,
+            roomId: z.roomId,
+            roomName: z.roomLabel,
+            cameraMode: "room_interior",
+            cameraPose: {
+              position: [bestCand.x, eyeY, bestCand.z],
+              target: [fx, targetY, fz],
+              fov,
+              cameraPreset: "eyelevel",
+              cutawayEnabled: false,
+              walkCeilingVisible: floorLevel === 1,
+              ...(floorLevel === 2 ? { floorLevel: 2 } : {}),
+            } as CameraPose,
+            furnitureNames: roomFurn.map((f) => f.name).filter(Boolean).slice(0, 10),
+            dataUrl: this.grabCanvasDataUrl(maxWidth),
+            areaM2: z.areaM2,
+          });
+        }
+      };
+
+      // 1F Room Shots
       if (mfRoot && hasMultiFloor) mfRoot.visible = false;
       this.cameraPreset = "eyelevel";
       this.cutawayEnabled = false;
       this.walkCeiling.visible = true;
       this.updateWallCutaway();
 
-      for (const item of validRooms) {
-        const mainCxMm = item.mainRect.x + item.mainRect.w / 2;
-        const mainCyMm = item.mainRect.y + item.mainRect.h / 2;
-        // Prefer the plan.room with the highest furniture concentration in its sub-rectangle!
-        const candidatePlanRooms = (plan.rooms || []).filter((rm: any) =>
-          (rm.id && rm.id === item.r.id) ||
-          (Number.isFinite(rm.x) &&
-            Number.isFinite(rm.y) &&
-            item.rects.some((p: any) => rm.x >= p.x - 80 && rm.x <= p.x + p.w + 80 && rm.y >= p.y - 80 && rm.y <= p.y + p.h + 80)),
-        );
-        const scorePlanRoom = (rm: any) => {
-          const sub = item.rects.find(
-            (p: any) => rm.x >= p.x - 80 && rm.x <= p.x + p.w + 80 && rm.y >= p.y - 80 && rm.y <= p.y + p.h + 80,
-          );
-          if (!sub) return 0;
-          return (plan.furniture || []).filter(
-            (f) => f.x >= sub.x - 100 && f.x <= sub.x + sub.w + 100 && f.y >= sub.y - 100 && f.y <= sub.y + sub.h + 100,
-          ).length;
-        };
-        const matchedPlanRoom =
-          candidatePlanRooms.sort((a: any, b: any) => scorePlanRoom(b) - scorePlanRoom(a))[0] ||
-          (plan.rooms || [])
-            .filter((rm: any) => Number.isFinite(rm.x) && Number.isFinite(rm.y))
-            .sort((a: any, b: any) => Math.hypot(a.x - mainCxMm, a.y - mainCyMm) - Math.hypot(b.x - mainCxMm, b.y - mainCyMm))[0];
-        const anchorRect =
-          matchedPlanRoom && Number.isFinite(matchedPlanRoom.x) && Number.isFinite(matchedPlanRoom.y)
-            ? item.rects
-                .filter(
-                  (p: any) =>
-                    p.w * p.h >= 6_000_000 &&
-                    matchedPlanRoom.x >= p.x - 80 &&
-                    matchedPlanRoom.x <= p.x + p.w + 80 &&
-                    matchedPlanRoom.y >= p.y - 80 &&
-                    matchedPlanRoom.y <= p.y + p.h + 80,
-                )
-                .sort((a: any, b: any) => b.w * b.h - a.w * a.h)[0]
-            : undefined;
-        const rc = anchorRect || item.mainRect;
-        const baseName = String(
-          matchedPlanRoom?.name || item.r.name || item.r.label || `空间 ${item.idx + 1}`,
-        ).trim();
-        const cnt = (usedNames.get(baseName) || 0) + 1;
-        usedNames.set(baseName, cnt);
-        const roomLabel = cnt > 1 ? `${baseName} ${cnt}` : baseName;
-        const roomId = String(item.r.id || `room-${item.idx}`);
+      const regions1F: any[] = this.lastRooms?.regions || detectRooms(plan).regions || [];
+      const zones1F = buildFloorZones(plan, regions1F, "1f");
+      captureZonesOnFloor(plan, zones1F, 0, 1);
 
-        const roomFurn = (plan.furniture || []).filter(
-          (f) => f.x >= rc.x - 120 && f.x <= rc.x + rc.w + 120 && f.y >= rc.y - 120 && f.y <= rc.y + rc.h + 120,
-        );
-
-        const x0 = rc.x / 1000;
-        const x1 = (rc.x + rc.w) / 1000;
-        const z0 = rc.y / 1000;
-        const z1 = (rc.y + rc.h) / 1000;
-        const rcx = (x0 + x1) / 2;
-        const rcz = (z0 + z1) / 2;
-        const rw = x1 - x0;
-        const rd = z1 - z0;
-
-        // Weighted focal target (hero furniture blended with geometric center)
-        let fx = rcx;
-        let fz = rcz;
-        const focalFurn = roomFurn.filter((f) =>
-          /bed|sofa|dining|table|desk|tv|bathtub|vanity|island|tea|piano/i.test(`${f.key} ${f.name}`),
-        );
-        const targetPool = focalFurn.length ? focalFurn : roomFurn;
-        if (targetPool.length) {
-          const avgX = targetPool.reduce((s, f) => s + f.x / 1000, 0) / targetPool.length;
-          const avgZ = targetPool.reduce((s, f) => s + f.y / 1000, 0) / targetPool.length;
-          fx = avgX * 0.55 + rcx * 0.45;
-          fz = avgZ * 0.55 + rcz * 0.45;
+      // 2F Room Shots (when MultiFloor 2F exists!)
+      const mfCtrl = (mfRoot as any)?.userData?.controller || (window as any).__actiscapeMultiFloor3D;
+      if (mfCtrl && typeof mfCtrl.set2FInteriorCaptureMode === "function" && mfCtrl.isActiveMultiFloor?.()) {
+        const prevRootVis = this.root.visible;
+        try {
+          this.root.visible = false;
+          this.walkCeiling.visible = false;
+          if (mfRoot) mfRoot.visible = true;
+          const cap2F = mfCtrl.set2FInteriorCaptureMode(true);
+          if (cap2F && cap2F.upperPlan) {
+            const regions2F: any[] = detectRooms(cap2F.upperPlan).regions || [];
+            const zones2F = buildFloorZones(cap2F.upperPlan, regions2F, "2f");
+            captureZonesOnFloor(cap2F.upperPlan, zones2F, cap2F.baseY, 2);
+          }
+        } finally {
+          mfCtrl.set2FInteriorCaptureMode(false);
+          this.root.visible = prevRootVis;
         }
-
-        const insetX = Math.min(0.42, Math.max(0.24, rw * 0.14));
-        const insetZ = Math.min(0.42, Math.max(0.24, rd * 0.14));
-        const isCompactRoom = item.areaM2 < 10.5;
-        const eyeY = isCompactRoom ? 1.34 : Math.min(1.48, ((plan.height || 2800) / 1000) * 0.54);
-        const candidates = [
-          { x: x0 + insetX, z: z0 + insetZ },
-          { x: x1 - insetX, z: z0 + insetZ },
-          { x: x0 + insetX, z: z1 - insetZ },
-          { x: x1 - insetX, z: z1 - insetZ },
-          { x: rcx, z: z1 - insetZ },
-          { x: rcx, z: z0 + insetZ },
-          { x: x0 + insetX, z: rcz },
-          { x: x1 - insetX, z: rcz },
-        ];
-
-        const tallFurn = roomFurn.filter((f) => (f.h || 0) >= 1050);
-        let bestCand = candidates[0];
-        let bestScore = -1e9;
-        for (const cand of candidates) {
-          let blocked = false;
-          let minTallDist = 99;
-          for (const tf of tallFurn) {
-            const d = Math.hypot(cand.x - tf.x / 1000, cand.z - tf.y / 1000);
-            const clearR = Math.max(tf.w || 600, tf.d || 600) / 2000 + 0.35;
-            if (d < clearR) blocked = true;
-            if (d < minTallDist) minTallDist = d;
-          }
-          // Distance from camera to focal center (longer diagonal sightline frames more room!)
-          const dist = Math.hypot(fx - cand.x, fz - cand.z);
-          // Count how many furniture pieces lie cleanly in front of the camera cone
-          const dirX = (fx - cand.x) / (dist || 1);
-          const dirZ = (fz - cand.z) / (dist || 1);
-          let inFrontCount = 0;
-          for (const f of roomFurn) {
-            const vx = f.x / 1000 - cand.x;
-            const vz = f.y / 1000 - cand.z;
-            const vd = Math.hypot(vx, vz) || 1;
-            const dot = (vx / vd) * dirX + (vz / vd) * dirZ;
-            if (dot > 0.45 && vd > 0.75) inFrontCount++;
-          }
-          const score = (blocked ? -50 : 0) + dist * 2.4 + inFrontCount * 1.6 + Math.min(minTallDist, 2.5);
-          if (score > bestScore) {
-            bestScore = score;
-            bestCand = cand;
-          }
-        }
-
-        const fov = Math.max(rw, rd) < 3.2 ? 62 : 56;
-        const targetY = isCompactRoom ? 0.76 : 0.96;
-        this.camera.fov = fov;
-        this.camera.updateProjectionMatrix();
-        this.camera.position.set(bestCand.x, eyeY, bestCand.z);
-        this.controls.target.set(fx, targetY, fz);
-        this.camera.lookAt(this.controls.target);
-        this.renderSettledNow();
-
-        shots.push({
-          id: `room-${roomId}`,
-          label: `${roomLabel} · 室内实景视角`,
-          roomId,
-          roomName: roomLabel,
-          cameraMode: "room_interior",
-          cameraPose: {
-            position: [bestCand.x, eyeY, bestCand.z],
-            target: [fx, targetY, fz],
-            fov,
-            cameraPreset: "eyelevel",
-            cutawayEnabled: false,
-            walkCeilingVisible: true,
-          },
-          furnitureNames: roomFurn.map((f) => f.name).filter(Boolean).slice(0, 10),
-          dataUrl: this.grabCanvasDataUrl(maxWidth),
-          areaM2: Number(item.areaM2.toFixed(1)),
-        });
       }
 
       return shots;

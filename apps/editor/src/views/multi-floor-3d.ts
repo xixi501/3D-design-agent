@@ -433,6 +433,59 @@ export class MultiFloor3DController {
     return this.currentMode;
   }
 
+
+  private _saved2FCapState?: { upperVis: boolean; stairVis: boolean; guideVis: boolean; posY: number };
+
+  public set2FInteriorCaptureMode(on: boolean): { baseY: number; upperPlan: Plan } | null {
+    if (!this.lastSpec || this.lastSpec.levels.length < 2) return null;
+    const level2 = this.lastSpec.levels.find((l) => l.level === 2) || this.lastSpec.levels[1];
+    if (!level2?.plan) return null;
+    if (on) {
+      this._saved2FCapState = {
+        upperVis: this.upperWrapper.visible,
+        stairVis: this.stairGroup.visible,
+        guideVis: this.guideGroup.visible,
+        posY: this.upperWrapper.position.y,
+      };
+      this.upperWrapper.visible = true;
+      this.upperWrapper.position.y = 0;
+      this.stairGroup.visible = false;
+      this.guideGroup.visible = false;
+      this.upperWrapper.traverse((obj) => {
+        if (obj.userData?.is2FWall) {
+          const { baseY, cutH, fullH } = obj.userData;
+          obj.scale.y = fullH / Math.max(0.1, cutH);
+          obj.position.y = baseY + fullH / 2;
+        } else if (obj.userData?.is2FWallCap) {
+          obj.visible = false;
+        } else if (obj.userData?.is2FCeiling) {
+          obj.visible = true;
+        }
+      });
+      return { baseY: this.currentElevM, upperPlan: level2.plan };
+    } else {
+      this.upperWrapper.traverse((obj) => {
+        if (obj.userData?.is2FWall) {
+          const { baseY, cutH } = obj.userData;
+          obj.scale.y = 1;
+          obj.position.y = baseY + cutH / 2;
+        } else if (obj.userData?.is2FWallCap) {
+          obj.visible = true;
+        } else if (obj.userData?.is2FCeiling) {
+          obj.visible = false;
+        }
+      });
+      if (this._saved2FCapState) {
+        this.upperWrapper.visible = this._saved2FCapState.upperVis;
+        this.stairGroup.visible = this._saved2FCapState.stairVis;
+        this.guideGroup.visible = this._saved2FCapState.guideVis;
+        this.upperWrapper.position.y = this._saved2FCapState.posY;
+        this._saved2FCapState = undefined;
+      }
+      return null;
+    }
+  }
+
   public isActiveMultiFloor(): boolean {
     return Boolean(this.lastSpec && this.lastSpec.levels.length >= 2);
   }
@@ -661,6 +714,7 @@ export class MultiFloor3DController {
       wallMesh.rotation.y = angle;
       wallMesh.castShadow = h > 1.0;
       wallMesh.receiveShadow = true;
+      wallMesh.userData = { is2FWall: true, baseY, cutH: h, fullH };
       this.upperWrapper.add(wallMesh);
 
       if (h < fullH * 0.9) {
@@ -670,9 +724,19 @@ export class MultiFloor3DController {
         );
         cap.position.set(wx, baseY + h + 0.014, wz);
         cap.rotation.y = angle;
+        cap.userData = { is2FWallCap: true };
         this.upperWrapper.add(cap);
       }
     }
+
+    const ceil2F = new THREE.Mesh(
+      this.trackGeo(new THREE.BoxGeometry(maxX - minX + 0.24, 0.06, maxZ - minZ + 0.24)),
+      this.trackMat(new THREE.MeshStandardMaterial({ color: "#faf8f4", roughness: 0.92, metalness: 0 })),
+    );
+    ceil2F.position.set((minX + maxX) / 2, baseY + fullH + 0.03, (minZ + maxZ) / 2);
+    ceil2F.visible = false;
+    ceil2F.userData = { is2FCeiling: true };
+    this.upperWrapper.add(ceil2F);
 
     this.populateSecondaryFurniture(plan, baseY);
     const keys = Array.from(new Set(plan.furniture.map((f) => f.key).filter(Boolean)));
@@ -702,6 +766,7 @@ export class MultiFloor3DController {
   }
 
   private applyModeVisuals(mode: MultiFloorViewMode, triggerFrame: boolean) {
+    (window as any).__actiscapeMultiFloor3D = this;
     this.currentMode = mode;
     if (this.barEl) {
       this.barEl.querySelectorAll<HTMLButtonElement>("button[data-mf]").forEach((b) => {

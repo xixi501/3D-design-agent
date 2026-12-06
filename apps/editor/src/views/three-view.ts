@@ -1423,7 +1423,7 @@ export class ThreeView {
       this.interactionLayer.visible = false;
       this.envelopeLayer.visible = false;
 
-      const mfRoot = this.scene.getObjectByName("actiscape-multifloor-root");
+      const mfRoot = this.scene.getObjectByName("multi-floor-3d-root");
       const prevMfVis = mfRoot ? mfRoot.visible : false;
       const hasMultiFloor = Boolean((plan.source as any)?.multiFloor?.levels?.length > 1 && mfRoot && prevMfVis);
 
@@ -1484,19 +1484,43 @@ export class ThreeView {
       this.updateWallCutaway();
 
       for (const item of validRooms) {
-        const rc = item.mainRect;
-        const rCxMm = rc.x + rc.w / 2;
-        const rCyMm = rc.y + rc.h / 2;
+        const mainCxMm = item.mainRect.x + item.mainRect.w / 2;
+        const mainCyMm = item.mainRect.y + item.mainRect.h / 2;
+        // Prefer the plan.room with the highest furniture concentration in its sub-rectangle!
+        const candidatePlanRooms = (plan.rooms || []).filter((rm: any) =>
+          (rm.id && rm.id === item.r.id) ||
+          (Number.isFinite(rm.x) &&
+            Number.isFinite(rm.y) &&
+            item.rects.some((p: any) => rm.x >= p.x - 80 && rm.x <= p.x + p.w + 80 && rm.y >= p.y - 80 && rm.y <= p.y + p.h + 80)),
+        );
+        const scorePlanRoom = (rm: any) => {
+          const sub = item.rects.find(
+            (p: any) => rm.x >= p.x - 80 && rm.x <= p.x + p.w + 80 && rm.y >= p.y - 80 && rm.y <= p.y + p.h + 80,
+          );
+          if (!sub) return 0;
+          return (plan.furniture || []).filter(
+            (f) => f.x >= sub.x - 100 && f.x <= sub.x + sub.w + 100 && f.y >= sub.y - 100 && f.y <= sub.y + sub.h + 100,
+          ).length;
+        };
         const matchedPlanRoom =
-          (plan.rooms || []).find((rm: any) =>
-            (rm.id && rm.id === item.r.id) ||
-            (Number.isFinite(rm.x) &&
-              Number.isFinite(rm.y) &&
-              item.rects.some((p: any) => rm.x >= p.x - 80 && rm.x <= p.x + p.w + 80 && rm.y >= p.y - 80 && rm.y <= p.y + p.h + 80)),
-          ) ||
+          candidatePlanRooms.sort((a: any, b: any) => scorePlanRoom(b) - scorePlanRoom(a))[0] ||
           (plan.rooms || [])
             .filter((rm: any) => Number.isFinite(rm.x) && Number.isFinite(rm.y))
-            .sort((a: any, b: any) => Math.hypot(a.x - rCxMm, a.y - rCyMm) - Math.hypot(b.x - rCxMm, b.y - rCyMm))[0];
+            .sort((a: any, b: any) => Math.hypot(a.x - mainCxMm, a.y - mainCyMm) - Math.hypot(b.x - mainCxMm, b.y - mainCyMm))[0];
+        const anchorRect =
+          matchedPlanRoom && Number.isFinite(matchedPlanRoom.x) && Number.isFinite(matchedPlanRoom.y)
+            ? item.rects
+                .filter(
+                  (p: any) =>
+                    p.w * p.h >= 6_000_000 &&
+                    matchedPlanRoom.x >= p.x - 80 &&
+                    matchedPlanRoom.x <= p.x + p.w + 80 &&
+                    matchedPlanRoom.y >= p.y - 80 &&
+                    matchedPlanRoom.y <= p.y + p.h + 80,
+                )
+                .sort((a: any, b: any) => b.w * b.h - a.w * a.h)[0]
+            : undefined;
+        const rc = anchorRect || item.mainRect;
         const baseName = String(
           matchedPlanRoom?.name || item.r.name || item.r.label || `空间 ${item.idx + 1}`,
         ).trim();
@@ -1505,10 +1529,8 @@ export class ThreeView {
         const roomLabel = cnt > 1 ? `${baseName} ${cnt}` : baseName;
         const roomId = String(item.r.id || `room-${item.idx}`);
 
-        const roomFurn = (plan.furniture || []).filter((f) =>
-          item.rects.some(
-            (p) => f.x >= p.x - 100 && f.x <= p.x + p.w + 100 && f.y >= p.y - 100 && f.y <= p.y + p.h + 100,
-          ),
+        const roomFurn = (plan.furniture || []).filter(
+          (f) => f.x >= rc.x - 120 && f.x <= rc.x + rc.w + 120 && f.y >= rc.y - 120 && f.y <= rc.y + rc.h + 120,
         );
 
         const x0 = rc.x / 1000;
@@ -1612,7 +1634,7 @@ export class ThreeView {
 
       return shots;
     } finally {
-      const mfRestore = this.scene.getObjectByName("actiscape-multifloor-root");
+      const mfRestore = this.scene.getObjectByName("multi-floor-3d-root");
       if (mfRestore && typeof (plan.source as any)?.multiFloor === "object") mfRestore.visible = true;
       this.walking = prevWalking;
       this.cameraPreset = prevPreset;

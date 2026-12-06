@@ -179,10 +179,16 @@ export function buildGeometryLockedRenderPrompt(params: {
   }
 
   // room_interior: genuine eye-level interior photograph strictly scoped to ONE room!
-  const scopedFurn =
+  const rawFurn =
     Array.isArray(params.roomFurnitureNames) && params.roomFurnitureNames.length
-      ? params.roomFurnitureNames.slice(0, 10)
-      : (plan.furniture || []).map((f) => f.name).filter(Boolean).slice(0, 10);
+      ? params.roomFurnitureNames
+      : (plan.furniture || []).map((f) => f.name);
+  const scopedFurn = [...new Set(
+    rawFurn
+      .filter(Boolean)
+      .map((nm) => String(nm).replace(/（.*?）|\(.*?\)/g, "").replace(/\s*[A-Za-z]?\d+[A-Za-z]?$/g, "").trim())
+      .filter(Boolean),
+  )].slice(0, 8);
   const roomHeader = params.roomName
     ? `当前画面为该户型中「${params.roomName}」内部 1.45 米真实人眼平视室内透视图，墙体与天花板完整。`
     : `当前画面为真实室内人眼平视透视图。${(plan.rooms || []).map((r) => r.name).filter(Boolean).length ? `当前空间包含：${(plan.rooms || []).map((r) => r.name).filter(Boolean).slice(0, 6).join("、")}。` : ""}`;
@@ -196,7 +202,7 @@ export function buildGeometryLockedRenderPrompt(params: {
     lightingMood.promptZh,
     safetyNote,
     extra ? `额外细节要求：${extra}。` : "",
-    "自然消除 3D 模型的硬边与塑料感，输出一张无文字、无水印、无边框、AD 安邸建筑杂志级真实物理光照与真实布艺木纹质感的单房间室内实景摄影大片。",
+    "自然消除 3D 模型的硬边与塑料感，绝对禁止在画面中任何家具或墙面上添加任何英文/中文标注文字、说明标签、箭头或编号！输出一张纯净无任何文字、无水印、无边框、AD 安邸建筑杂志级真实物理光照与真实布艺木纹质感的单房间室内实景摄影大片。",
   ]
     .filter(Boolean)
     .join("");

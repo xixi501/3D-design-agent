@@ -1296,7 +1296,7 @@ export class ThreeView {
     const hiddenHelpers: Array<{ obj: THREE.Object3D; vis: boolean }> = [];
 
     this.scene.traverse((obj) => {
-      if (obj.userData?.isSafetyOverlay || obj.name === "actiscape-safety-overlay" || obj.name === "safety-overlays") {
+      if (obj.userData?.isSafetyOverlay || obj.name === "actiscape-safety-overlay" || obj.name === "safety-overlays" || obj.name === "actiscape-xau-activity-overlay" || obj instanceof THREE.Sprite) {
         hiddenSafety.push({ obj, vis: obj.visible });
         obj.visible = false;
       } else if (obj instanceof THREE.BoxHelper || obj.userData?.isSelectionOutline) {
@@ -1394,7 +1394,7 @@ export class ThreeView {
     const hiddenHelpers: Array<{ obj: THREE.Object3D; vis: boolean }> = [];
 
     this.scene.traverse((obj) => {
-      if (obj.userData?.isSafetyOverlay || obj.name === "actiscape-safety-overlay" || obj.name === "safety-overlays") {
+      if (obj.userData?.isSafetyOverlay || obj.name === "actiscape-safety-overlay" || obj.name === "safety-overlays" || obj.name === "actiscape-xau-activity-overlay" || obj instanceof THREE.Sprite) {
         hiddenSafety.push({ obj, vis: obj.visible });
         obj.visible = false;
       } else if (obj instanceof THREE.BoxHelper || obj.userData?.isSelectionOutline) {
@@ -1423,6 +1423,10 @@ export class ThreeView {
       this.interactionLayer.visible = false;
       this.envelopeLayer.visible = false;
 
+      const mfRoot = this.scene.getObjectByName("actiscape-multifloor-root");
+      const prevMfVis = mfRoot ? mfRoot.visible : false;
+      const hasMultiFloor = Boolean((plan.source as any)?.multiFloor?.levels?.length > 1 && mfRoot && prevMfVis);
+
       // --- Shot 0: Clean Bird's-Eye Cutaway Overview (uses exact framed birdseye pose!) ---
       {
         const overviewFov = 45;
@@ -1430,6 +1434,11 @@ export class ThreeView {
         this.camera.fov = overviewFov;
         this.camera.updateProjectionMatrix();
         const { pos, target } = this.computeFramedBirdseyePose();
+        if (hasMultiFloor) {
+          const offset = pos.clone().sub(target).multiplyScalar(1.34);
+          target.y = 1.45;
+          pos.copy(target).add(offset);
+        }
         this.camera.position.copy(pos);
         this.controls.target.copy(target);
         this.camera.lookAt(target);
@@ -1468,6 +1477,7 @@ export class ThreeView {
 
       // Build clean room list (deduplicate names)
       const usedNames = new Map<string, number>();
+      if (mfRoot && hasMultiFloor) mfRoot.visible = false;
       this.cameraPreset = "eyelevel";
       this.cutawayEnabled = false;
       this.walkCeiling.visible = true;
@@ -1602,6 +1612,8 @@ export class ThreeView {
 
       return shots;
     } finally {
+      const mfRestore = this.scene.getObjectByName("actiscape-multifloor-root");
+      if (mfRestore && typeof (plan.source as any)?.multiFloor === "object") mfRestore.visible = true;
       this.walking = prevWalking;
       this.cameraPreset = prevPreset;
       this.camera.fov = prevFov;

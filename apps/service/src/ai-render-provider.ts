@@ -437,6 +437,44 @@ export class AiRenderService {
       if (hit && this.getFilePath(input.projectId, path.basename(hit.afterUrl))) {
         return { ...hit, cached: true, elapsedMs: Date.now() - startedAt };
       }
+      // Also recover if rendered PNG already exists on disk (e.g. from parallel batch)
+      const diskAfter = this.getFilePath(input.projectId, `${hash}-after.png`);
+      const diskBefore =
+        this.getFilePath(input.projectId, `${hash}-before.${ext}`) ||
+        this.getFilePath(input.projectId, `${hash}-before.jpg`) ||
+        this.getFilePath(input.projectId, `${hash}-before.png`);
+      if (diskAfter && diskBefore) {
+        const safePid = encodeURIComponent(
+          input.projectId.replace(/[^a-zA-Z0-9_-]/g, "_").slice(0, 80),
+        );
+        const recovered: AiRenderRecord = {
+          renderId: hash,
+          projectId: input.projectId,
+          revision: input.revision,
+          createdAt: new Date().toISOString(),
+          stylePreset: stylePreset.id,
+          styleLabel: stylePreset.label,
+          lightingMood: lightingMood.id,
+          lightingLabel: lightingMood.label,
+          cameraMode,
+          ...(input.roomId ? { roomId: input.roomId } : {}),
+          ...(input.roomName ? { roomName: input.roomName } : {}),
+          ...(input.shotLabel ? { shotLabel: input.shotLabel } : {}),
+          ...(input.albumId ? { albumId: input.albumId } : {}),
+          extraPrompt,
+          provider: "dashscope-multimodal",
+          model: process.env.ACTISCAPE_RENDER_MODEL?.trim() || "qwen-image-2.0",
+          elapsedMs: Date.now() - startedAt,
+          cached: true,
+          beforeUrl: `/api/ai-renders/${safePid}/${path.basename(diskBefore)}`,
+          afterUrl: `/api/ai-renders/${safePid}/${path.basename(diskAfter)}`,
+          promptUsed,
+        };
+        const latest = this.listRenders(input.projectId);
+        const merged = [recovered, ...latest.filter((r) => r.renderId !== hash)].slice(0, 24);
+        fs.writeFileSync(this.indexFile(input.projectId), JSON.stringify(merged, null, 2));
+        return recovered;
+      }
     }
 
     const renderId = input.forceRegenerate
@@ -512,9 +550,11 @@ export class AiRenderService {
       promptUsed,
     };
 
+    // Re-read index.json synchronously AFTER async render completes so parallel album workers never clobber each other!
+    const latestExisting = this.listRenders(input.projectId);
     const nextList = [
       record,
-      ...existing.filter((r) => r.renderId !== record.renderId),
+      ...latestExisting.filter((r) => r.renderId !== record.renderId),
     ].slice(0, 24);
     fs.writeFileSync(this.indexFile(input.projectId), JSON.stringify(nextList, null, 2));
     return record;

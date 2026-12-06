@@ -20,6 +20,8 @@ export interface ExperienceRuleRecord {
   spatialPrior: Record<string, unknown>;
   promptGuidance: string;
   targetSkillId: string;
+  xauCode?: string;
+  xauPrimitive?: string;
   hitCount: number;
   confidence: number;
   verifiedByGate: boolean;
@@ -37,6 +39,8 @@ const DEFAULT_SEEDS: Omit<ExperienceRuleRecord, "patchHash">[] = [
   {
     schemaVersion: "actiscape.experience.v1",
     id: "EXP-MED-001",
+    xauCode: "XAU-CARE-DOOR",
+    xauPrimitive: "适老起夜与门扇无障碍活动单元先验",
     title: "医养与适老房门洞内侧预留 1080mm 无障碍扇区余量",
     summary: "历史候选在 800mm 临界门洞旁摆放床头柜与换鞋凳易触发轮椅斜向进门擦碰，外扩至 1080mm 后首次通过率达 100%。",
     sourceKind: "gate_repair",
@@ -55,6 +59,8 @@ const DEFAULT_SEEDS: Omit<ExperienceRuleRecord, "patchHash">[] = [
   {
     schemaVersion: "actiscape.experience.v1",
     id: "EXP-SEI-002",
+    xauCode: "XAU-SAFE-SEISMIC",
+    xauPrimitive: "7度抗震睡眠与逃生净空活动单元先验",
     title: "7度及以上抗震区高于 1350mm 柜体默认强制承重墙 L 型锚固并避床头 900mm",
     summary: "从 7 度刚体地震推演倾覆轨迹中提炼：高宽比 ≥ 2.0 且高度 ≥ 1350mm 的书柜/衣柜默认写入 wallAnchored 并远离床头。",
     sourceKind: "gate_repair",
@@ -73,6 +79,8 @@ const DEFAULT_SEEDS: Omit<ExperienceRuleRecord, "patchHash">[] = [
   {
     schemaVersion: "actiscape.experience.v1",
     id: "EXP-HMS-003",
+    xauCode: "XAU-HMS-RADAR",
+    xauPrimitive: "60GHz 毫米波全域看护活动单元先验",
     title: "鸿蒙 60GHz 雷达吸顶覆盖区将中高展柜改用 ≤ 950mm 矮台或贴实外墙",
     summary: "中场高于 1500mm 的独立展柜会在地面投射扇形毫米波盲区，优先贴外周墙体或采用 ≤ 950mm 端景矮柜。",
     sourceKind: "gate_repair",
@@ -91,6 +99,8 @@ const DEFAULT_SEEDS: Omit<ExperienceRuleRecord, "patchHash">[] = [
   {
     schemaVersion: "actiscape.experience.v1",
     id: "EXP-USR-004",
+    xauCode: "XAU-EDU-SEMINAR",
+    xauPrimitive: "围合研学采光与 800mm 退椅活动单元先验",
     title: "书房与科创工坊优先将研学长桌沿采光窗侧平行排布并留 800mm 退椅深",
     summary: "从多次用户 3D 视口手动拖拽调整中学习：用户高频将书桌/研发工位挪近自然采光窗，并在桌后预留 ≥ 800mm 工学椅退位净深。",
     sourceKind: "user_3d_tweak",
@@ -109,6 +119,8 @@ const DEFAULT_SEEDS: Omit<ExperienceRuleRecord, "patchHash">[] = [
   {
     schemaVersion: "actiscape.experience.v1",
     id: "EXP-DUP-005",
+    xauCode: "XAU-DUP-STAIR",
+    xauPrimitive: "双层垂直交通 1350mm 缓冲平台先验",
     title: "双层复式楼梯起步踏步前强制留出 ≥ 1350mm 缓冲回转平台",
     summary: "双层别墅与合院首层楼梯口若紧邻餐椅或端景台易造成上下楼动线拥堵，预留 1350mm 起步净区确保垂直交通顺畅。",
     sourceKind: "explicit_adopt",
@@ -127,6 +139,8 @@ const DEFAULT_SEEDS: Omit<ExperienceRuleRecord, "patchHash">[] = [
   {
     schemaVersion: "actiscape.experience.v1",
     id: "EXP-USR-006",
+    xauCode: "XAU-CARE-TURN",
+    xauPrimitive: "Ø1650mm 双人伴行轮椅回转活动先验",
     title: "适老卧室中心锁定 Ø1650mm 超国标轮椅自由回转净圆",
     summary: "在国标 Ø1500mm 底线之上，吸收康养中心实操反馈将回转净圆提升至 Ø1650mm，兼顾助行器与陪护人员双人伴行。",
     sourceKind: "explicit_adopt",
@@ -407,6 +421,7 @@ export async function harnessRoutes(app: FastifyInstance, opts: { store: Project
       elderly_wardrobe_door: "适老康养卧室：高衣柜防倾覆 + 门洞 1080mm 轮椅净空",
       medical_hall_radar: "双层医养康复厅：60GHz 雷达防遮挡 + 护工站门扇净空",
       commercial_desk_swing: "鸿蒙商业展厅：研发工位门扇扫掠避让 + 展示高柜抗震锚固",
+      seminar_chair_sightline: "高校跨学科研讨厅：多组围合 850mm 退椅包络 + 智慧屏 35° 路演视域",
     };
     return {
       caseId,

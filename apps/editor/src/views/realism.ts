@@ -161,7 +161,7 @@ export class RealismPipeline {
     this.scene.backgroundIntensity = 1.0;
     if ("environmentIntensity" in this.scene) {
       (this.scene as any).environmentIntensity =
-        mood === "night_sleep" ? 0.08 : mood === "evening" ? 0.22 : 1.05;
+        mood === "night_sleep" ? 0.44 : mood === "evening" ? 0.22 : 1.05;
     }
   }
 

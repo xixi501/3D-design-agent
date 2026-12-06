@@ -1058,23 +1058,23 @@ export class ThreeView {
     } else {
       this.scene.background = createStudioBackdropTexture(this.lightingMood);
       if ("environmentIntensity" in this.scene) {
-        (this.scene as any).environmentIntensity = nightSleep ? 0.08 : evening ? 0.2 : 1.02;
+        (this.scene as any).environmentIntensity = nightSleep ? 0.46 : evening ? 0.62 : 1.02;
       }
     }
     this.renderer.toneMappingExposure = this.realism
-      ? (nightSleep ? 0.86 : evening ? 0.92 : 1.08)
-      : (nightSleep ? 0.82 : evening ? 0.88 : 1.18);
-    this.sunLight.color.set(nightSleep ? "#2f4470" : evening ? "#7e98c8" : "#fff1dc");
+      ? (nightSleep ? 1.02 : evening ? 1.06 : 1.08)
+      : (nightSleep ? 0.98 : evening ? 1.04 : 1.18);
+    this.sunLight.color.set(nightSleep ? "#6488c4" : evening ? "#94b0e0" : "#fff1dc");
     this.sunLight.intensity = this.realism
-      ? (nightSleep ? 0.12 : evening ? 0.24 : 2.52)
-      : (nightSleep ? 0.14 : evening ? 0.28 : 2.62);
-    this.fillLight.color.set(nightSleep ? "#1f2e4d" : evening ? "#445a84" : "#dceaff");
-    this.fillLight.intensity = nightSleep ? 0.08 : evening ? 0.18 : (this.realism ? 0.64 : 0.34);
-    this.hemiLight.color.set(nightSleep ? "#223152" : evening ? "#3f5075" : "#fffaf2");
-    this.hemiLight.groundColor.set(nightSleep ? "#2e2014" : evening ? "#4d3826" : "#8f7f6e");
+      ? (nightSleep ? 0.68 : evening ? 0.96 : 2.52)
+      : (nightSleep ? 0.78 : evening ? 1.08 : 2.62);
+    this.fillLight.color.set(nightSleep ? "#466296" : evening ? "#6884b8" : "#dceaff");
+    this.fillLight.intensity = nightSleep ? 0.38 : evening ? 0.48 : (this.realism ? 0.64 : 0.34);
+    this.hemiLight.color.set(nightSleep ? "#4d6aa3" : evening ? "#6b88bd" : "#fffaf2");
+    this.hemiLight.groundColor.set(nightSleep ? "#6b4f35" : evening ? "#7d5e40" : "#8f7f6e");
     this.hemiLight.intensity = this.realism
-      ? (nightSleep ? 0.14 : evening ? 0.22 : 0.66)
-      : (nightSleep ? 0.20 : evening ? 0.42 : 2.08);
+      ? (nightSleep ? 0.46 : evening ? 0.56 : 0.66)
+      : (nightSleep ? 0.92 : evening ? 1.22 : 2.08);
 
     for (const cm of this.coveMaterials) {
       cm.emissiveIntensity = nightSleep ? 0.22 : evening ? 3.8 : 1.6;
@@ -1110,8 +1110,8 @@ export class ThreeView {
       }
     });
     lamps.sort((a, b) => b.base - a.base);
-    const maxActive = nightSleep ? 0 : evening ? 3 : 1;
-    const lampScale = evening ? 2.85 : 0.85;
+    const maxActive = nightSleep ? 2 : evening ? 4 : 1;
+    const lampScale = nightSleep ? 1.45 : evening ? 2.85 : 0.85;
     const chosen: THREE.Vector3[] = [];
     for (const entry of lamps) {
       const farEnough = chosen.every((p) => p.distanceTo(entry.pos) >= 1.6);

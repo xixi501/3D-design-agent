@@ -784,7 +784,12 @@ export class ChatPanel {
       this.floorplanFile.click();
     };
     this.floorplanDraftUpload.hidden = true;
-    this.floorplanGroup.append(this.floorplanUpload, this.floorplanDraftUpload);
+    const sampleFpBtn = node("button", undefined, "chat-fp-secondary");
+    sampleFpBtn.type = "button";
+    sampleFpBtn.dataset.testid = "sample-floorplan-btn";
+    sampleFpBtn.innerHTML = `${svgIcon("sparkle")}一键试用官方标准三室两厅示例户型图（免本地找图）`;
+    sampleFpBtn.onclick = () => void this.loadSampleFloorplan();
+    this.floorplanGroup.append(this.floorplanUpload, sampleFpBtn, this.floorplanDraftUpload);
 
     this.photoUpload.type = "button";
     this.photoUpload.innerHTML = `${svgIcon("camera")}实物照片转 3D · 资产一键入场`;
@@ -1103,6 +1108,19 @@ export class ChatPanel {
   openFloorplan() {
     this.floorplanHybridMode = true;
     this.floorplanFile.click();
+  }
+
+  async loadSampleFloorplan(sampleUrl = "/demo-samples/sample-3bhk-floorplan.png") {
+    if (this.sending) return;
+    try {
+      const resp = await fetch(sampleUrl);
+      if (!resp.ok) throw new Error(`HTTP ${resp.status}`);
+      const blob = await resp.blob();
+      const file = new File([blob], "演境官方标准三室两厅户型图.png", { type: blob.type || "image/png" });
+      await this.uploadFloorplan(file, true);
+    } catch (err) {
+      console.error("Failed to load sample floorplan:", err);
+    }
   }
 
   mount(host: HTMLElement, projectId: string) {

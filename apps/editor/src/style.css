@@ -4180,3 +4180,98 @@ body.structure-open #structural-tools button.active {
   border-color: #0f766e !important;
   color: #ffffff !important;
 }
+
+
+/* === Executable Activity Unit (XAU) 3D HUD & Toolbar Accent === */
+#topbar-xau-btn {
+  border-color: rgba(13, 148, 136, 0.36) !important;
+  color: #0f766e !important;
+  background: rgba(240, 253, 250, 0.92) !important;
+}
+#topbar-xau-btn.active,
+#topbar-xau-btn:hover {
+  background: #0f766e !important;
+  color: #ffffff !important;
+  border-color: #0f766e !important;
+}
+.xau-hud-bar {
+  position: fixed;
+  bottom: 58px;
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 79;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 7px 12px;
+  border-radius: 999px;
+  background: rgba(15, 23, 42, 0.90);
+  backdrop-filter: blur(18px);
+  border: 1px solid rgba(94, 234, 212, 0.38);
+  box-shadow: 0 12px 30px rgba(15, 23, 42, 0.28);
+  color: #f8fafc;
+  font-size: 12px;
+  max-width: calc(100vw - 40px);
+  white-space: nowrap;
+}
+.xau-hud-bar[hidden] {
+  display: none !important;
+}
+.xau-hud-tag {
+  padding: 3px 9px;
+  border-radius: 999px;
+  background: linear-gradient(135deg, #0d9488 0%, #0284c7 100%);
+  color: #ffffff;
+  font-weight: 700;
+  font-size: 11px;
+  letter-spacing: 0.02em;
+}
+.xau-hud-stats {
+  color: #e2e8f0;
+  font-size: 12px;
+}
+.xau-hud-stats b {
+  color: #5eead4;
+  font-weight: 700;
+}
+.xau-hud-stats em.is-pass {
+  font-style: normal;
+  color: #34d399;
+  font-weight: 700;
+}
+.xau-hud-stats em.is-blocked {
+  font-style: normal;
+  color: #fca5a5;
+  font-weight: 700;
+}
+.xau-hud-btn {
+  height: 28px;
+  padding: 0 11px;
+  border-radius: 999px;
+  border: 1px solid rgba(255, 255, 255, 0.24);
+  background: rgba(255, 255, 255, 0.10);
+  color: #f8fafc;
+  font-size: 11.5px;
+  font-weight: 600;
+  cursor: pointer;
+}
+.xau-hud-btn.primary {
+  background: #14b8a6;
+  border-color: #14b8a6;
+  color: #042f2e;
+  font-weight: 700;
+}
+.xau-hud-btn:hover {
+  filter: brightness(1.08);
+}
+.xau-hud-close {
+  width: 24px;
+  height: 24px;
+  border-radius: 50%;
+  border: 0;
+  background: rgba(255, 255, 255, 0.12);
+  color: #cbd5e1;
+  font-size: 15px;
+  line-height: 1;
+  cursor: pointer;
+}

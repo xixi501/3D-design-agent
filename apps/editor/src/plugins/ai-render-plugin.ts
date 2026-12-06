@@ -870,7 +870,8 @@ export function initAiRenderPlugin(opts: AiRenderPluginOptions) {
           h.stylePreset === selectedPreset &&
           h.lightingMood === selectedMood &&
           ((shot.roomId && h.roomId === shot.roomId) ||
-            (!shot.roomId && h.cameraMode === "overview_dollhouse")),
+            (shot.roomName && h.roomName && (shot.roomName.includes(h.roomName) || h.roomName.includes(shot.roomName))) ||
+            (!shot.roomId && !shot.roomName && h.cameraMode === "overview_dollhouse")),
       );
       if (match) {
         shot.render = match;

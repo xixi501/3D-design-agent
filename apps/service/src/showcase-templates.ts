@@ -521,6 +521,8 @@ export interface ShowcaseTemplateMeta {
   levelNames?: [string, string];
   stairwell?: any;
   harmonyDevices?: any[];
+  activityUnits?: any[];
+  activityFlows?: any[];
   domain?: string;
 }
 
@@ -1529,14 +1531,18 @@ export const SHOWCASE_TEMPLATES: ShowcaseTemplateMeta[] = [
   },
   {
     id: "elderly-care-hazard",
-    name: "演境 · 独居老人适老与鸿蒙看护隐患房（整改演练）",
+    name: "演境 · 独居老人适老防震与开门碰撞隐患房（逆转演练）",
     tier: "safety_lab",
     tierLabel: "安全推演样板",
     styleId: "aging_care",
-    styleLabel: "🧓 待整改适老样板",
+    styleLabel: "🧓 四重隐患逆转样板",
     roomCount: 1,
-    areaSummary: "5.2m × 4.2m（含轮椅受阻与雷达盲区隐患）",
-    highlights: ["高柜遮挡毫米波雷达形成红色盲区", "中置茶几阻断 Ø1500mm 轮椅回转圆", "可一键呼叫 AgentArts 自动适老改造"],
+    areaSummary: "5.2m × 4.2m（轮椅受阻 + 衣柜开门碰撞 + 雷达盲区 + 地震倾覆）",
+    highlights: [
+      "门柜全开动态检验即刻捕获衣柜平开门撞矮柜（OPENABLE_FRONT_BLOCKED）",
+      "高柜遮挡 60GHz 雷达形成红区盲区 + 中置茶几阻断 Ø1500mm 轮椅回转圆",
+      "一键呼叫 AgentArts 自动改造：全屋清零阻断、动线转绿并生成商城报价",
+    ],
     fixtureFile: "elderly-care-hazard.plan.json",
   },
   {
@@ -1566,6 +1572,80 @@ export function buildTemplatePlan(
       fs.readFileSync(path.join(fixturesDir, meta.fixtureFile), "utf8"),
     );
     const plan = raw.plan ? raw.plan : importDocument(raw).plan;
+    plan.source = {
+      ...(plan.source || { kind: "safety-profile" }),
+      templateId,
+    } as any;
+    if (templateId === "elderly-care-hazard") {
+      if (!plan.furniture.some((f: any) => f.id === "wardrobe_open_blocker")) {
+        plan.furniture.push({
+          id: "wardrobe_open_blocker",
+          key: "nightstand",
+          type: "nightstand",
+          name: "换鞋储物矮柜（阻挡衣柜开门）",
+          w: 480,
+          d: 440,
+          h: 550,
+          color: "#b58963",
+          x: 1350,
+          y: 1540,
+          rot: 180,
+          placement: "floor",
+          z: 0,
+        } as any);
+      }
+      (plan.source as any).activityUnits = [
+        {
+          id: "xau-care-01",
+          code: "XAU-CARE-01",
+          title: "适老护理卧床与起夜看护单元",
+          category: "eldercare",
+          floor: 1,
+          bounds: { x: 2800, y: 380, w: 2200, d: 2450 },
+          anchorIds: ["elderly_bed_01", "elderly_nightstand_01"],
+          harmonyMode: "night_care",
+          contracts: ["60GHz 雷达床侧盲区告警", "起夜离床高度 460mm 合规"],
+          status: "blocked",
+          blockedReason: "高大衣柜遮挡顶角 60GHz 雷达形成看护盲区",
+        },
+        {
+          id: "xau-care-02",
+          code: "XAU-CARE-02",
+          title: "衣柜储物与平开门扇包络单元",
+          category: "eldercare",
+          floor: 1,
+          bounds: { x: 450, y: 580, w: 1850, d: 1350 },
+          anchorIds: ["radar_blocker_wardrobe", "wardrobe_open_blocker"],
+          harmonyMode: "welcome",
+          contracts: ["前向 600mm 开门扇区碰撞受阻", "高柜未施作 L 型防震墙锚"],
+          status: "blocked",
+          blockedReason: "柜门打开撞击前方矮柜（OPENABLE_FRONT_BLOCKED）且未防震锚固",
+        },
+        {
+          id: "xau-care-03",
+          code: "XAU-CARE-03",
+          title: "Ø1500mm 轮椅回转与疏散门单元",
+          category: "circulation",
+          floor: 1,
+          bounds: { x: 750, y: 2050, w: 3950, d: 1950 },
+          anchorIds: ["wheelchair_blocker_table"],
+          harmonyMode: "night_care",
+          contracts: ["轮椅回转净圆不足 Ø1500mm", "南向房门无障碍通行受阻"],
+          status: "blocked",
+          blockedReason: "中置大茶几侵占轮椅 360° 回转圆与起夜逃生主通道",
+        },
+      ];
+      (plan.source as any).activityFlows = [
+        {
+          id: "flow-care-night",
+          label: "夜间起夜与轮椅疏散主动线（受阻报警 -> 待 AgentArts 自愈）",
+          floor: 1,
+          points: [[3200, 1450], [2250, 2150], [1850, 2850], [3200, 3150], [4300, 3850]],
+          clearanceMm: 850,
+          status: "blocked",
+        },
+      ];
+    }
     return { meta, plan };
   }
   const plan = compileSafeHouseSpec(meta.spec!, {
@@ -1633,19 +1713,116 @@ export function buildTemplatePlan(
       } as any);
     }
   }
+  const addSurfaceProp = (
+    targetPlan: Plan,
+    id: string,
+    hostSub: string,
+    key: string,
+    name: string,
+    dx: number,
+    dy: number,
+    w: number,
+    d: number,
+    h: number,
+    rot = 0,
+    color = "#e5ddd0",
+  ) => {
+    const spec = (catalog as any)[key];
+    if (!spec) return;
+    const host = targetPlan.furniture.find((f) => String(f.name || "").includes(hostSub));
+    if (!host) return;
+    targetPlan.furniture.push({
+      id,
+      key,
+      type: spec.type,
+      name,
+      x: Math.round(host.x + dx),
+      y: Math.round(host.y + dy),
+      z: host.h,
+      rot,
+      w: w || spec.w,
+      d: d || spec.d,
+      h: h || spec.h,
+      color: spec.color || color,
+      placement: "surface",
+      parentObjectId: host.id,
+      opt: { surface: true },
+    } as any);
+  };
+
+  if (templateId === "duplex-harmony-villa") {
+    addSurfaceProp(plan, "viv-s1", "主茶几", "tableVase", "茶几白瓷花艺", -280, 0, 220, 220, 320);
+    addSurfaceProp(plan, "viv-s2", "主茶几", "bookSet", "建筑画册组", 260, 40, 280, 220, 120);
+    addSurfaceProp(plan, "viv-s3", "悬空岩板电视柜", "bookSet", "客厅典藏摆件", -820, 0, 280, 200, 140);
+    addSurfaceProp(plan, "viv-s4", "悬空岩板电视柜", "smallPlant", "电视柜虎皮兰盆栽", 860, 0, 240, 240, 320);
+    addSurfaceProp(plan, "viv-s5", "东侧边几", "deskLamp", "客厅黄铜氛围台灯", 0, 0, 260, 260, 420);
+    addSurfaceProp(plan, "viv-s6", "休闲圆几", "tableVase", "阅读角香薰花瓶", 0, 0, 180, 180, 260);
+    addSurfaceProp(plan, "viv-s7", "社交岛台", "coffeeMachine", "意式半自动咖啡机", -580, -120, 340, 320, 360);
+    addSurfaceProp(plan, "viv-s8", "社交岛台", "tableVase", "岛台鲜切枝花艺", 520, -80, 240, 240, 380);
+    addSurfaceProp(plan, "viv-s9", "奢石备餐边柜", "smallPlant", "西厨香草绿植", 420, 0, 220, 220, 280);
+    addSurfaceProp(plan, "viv-s10", "六人奢石宴会餐桌", "vase", "宴会餐桌中央花器", 0, 0, 240, 240, 360);
+    addSurfaceProp(plan, "viv-s11", "端景艺术条案", "tableVase", "玄关迎宾青釉瓶", -300, 0, 220, 220, 340);
+    addSurfaceProp(plan, "viv-s12", "端景艺术条案", "deskLamp", "玄关暖光迎宾灯", 320, 0, 240, 240, 380);
+    addSurfaceProp(plan, "viv-s13", "随手置物圆几", "smallPlant", "玄关迎宾小盆栽", 0, 0, 180, 180, 240);
+    addSurfaceProp(plan, "viv-s14", "六人奢石宴会餐桌", "bookSet", "宴会餐边侍酒礼盒", -560, 0, 240, 180, 90);
+  } else if (templateId === "edu-ai-embodied-center") {
+    addSurfaceProp(plan, "edu-s1", "开发工位 A1", "laptop", "具身仿真工作本 A1", 0, 0, 360, 250, 240, 90);
+    addSurfaceProp(plan, "edu-s2", "开发工位 A2", "laptop", "具身仿真工作本 A2", 0, 0, 360, 250, 240, 90);
+    addSurfaceProp(plan, "edu-s3", "监控工作站 B1", "dualMonitorSetup", "多机遥操作双联屏", 0, 0, 780, 240, 420, 270);
+    addSurfaceProp(plan, "edu-s4", "联调实验长桌", "laptop", "鸿蒙开发终端 1", -520, -180, 350, 240, 230, 0);
+    addSurfaceProp(plan, "edu-s5", "联调实验长桌", "laptop", "鸿蒙开发终端 2", 520, 180, 350, 240, 230, 180);
+  } else if (templateId === "commercial-harmony-flagship") {
+    addSurfaceProp(plan, "com-s1", "无线充岩板茶几", "tableVase", "体验舱艺术花器", -260, 0, 220, 220, 320);
+    addSurfaceProp(plan, "com-s2", "旗舰接待台", "laptop", "门店顾问鸿蒙终端", -450, 0, 360, 250, 240, 0);
+    addSurfaceProp(plan, "com-s3", "方案洽谈圆桌", "bookSet", "全屋智能色板样本册", 0, 0, 280, 220, 110, 0);
+    addSurfaceProp(plan, "com-s4", "远程协作会议长桌", "laptop", "无线投屏会议本 A", -650, -220, 350, 240, 230, 0);
+    addSurfaceProp(plan, "com-s5", "远程协作会议长桌", "laptop", "无线投屏会议本 B", 650, 220, 350, 240, 230, 180);
+    addSurfaceProp(plan, "com-s6", "智慧研发工位 1", "dualMonitorSetup", "PLC 研发双联屏 1", 0, -100, 760, 240, 420, 0);
+    addSurfaceProp(plan, "com-s7", "智慧研发工位 2", "dualMonitorSetup", "PLC 研发双联屏 2", 0, -100, 760, 240, 420, 0);
+  }
+
   if (meta.upperSpec) {
     const upperPlan = compileSafeHouseSpec(meta.upperSpec, {
       styleId: meta.styleId,
       anchorTallCabinets: meta.anchorTallCabinets,
       autoHealCollisions: true,
     });
+    if (templateId === "duplex-harmony-villa") {
+      addSurfaceProp(upperPlan, "viv2-s1", "床头柜左", "deskLamp", "主卧助眠暖光台灯左", 0, 0, 220, 220, 360);
+      addSurfaceProp(upperPlan, "viv2-s2", "床头柜右", "deskLamp", "主卧助眠暖光台灯右", 0, 0, 220, 220, 360);
+      addSurfaceProp(upperPlan, "viv2-s3", "视听矮柜", "tableVase", "主卧香氛花艺", -320, 0, 200, 200, 300, 180);
+      addSurfaceProp(upperPlan, "viv2-s4", "梳妆台", "smallPlant", "梳妆台精致绿植", 340, 0, 200, 200, 260, 180);
+      addSurfaceProp(upperPlan, "viv2-s5", "行政研学大书桌", "laptop", "华为 MateBook 旗舰本", -260, 60, 360, 250, 240, 180);
+      addSurfaceProp(upperPlan, "viv2-s6", "行政研学大书桌", "deskLamp", "书房读写国AA护眼灯", 460, -80, 240, 240, 400, 180);
+      addSurfaceProp(upperPlan, "viv2-s7", "行政研学大书桌", "bookSet", "建筑与AI精装书册", -580, -100, 260, 200, 140, 180);
+      addSurfaceProp(upperPlan, "viv2-s8", "品茗原木圆茶几", "tableVase", "禅意茶席花器", 0, 0, 200, 200, 280, 0);
+      addSurfaceProp(upperPlan, "viv2-s9", "阅读圆几", "bookSet", "床畔康养读物", 0, 0, 220, 180, 90, 0);
+      addSurfaceProp(upperPlan, "viv2-s10", "挑空廊端景台", "tableVase", "二层端景艺术花器", 0, 0, 200, 200, 300, 0);
+    } else if (templateId === "edu-ai-embodied-center") {
+      addSurfaceProp(upperPlan, "edu2-s1", "分组研讨大桌 A", "laptop", "研讨协作终端 A1", -450, -180, 350, 240, 230, 0);
+      addSurfaceProp(upperPlan, "edu2-s2", "分组研讨大桌 A", "bookSet", "研讨课题文献集 A", 420, 150, 280, 200, 120, 180);
+      addSurfaceProp(upperPlan, "edu2-s3", "分组研讨大桌 B", "laptop", "研讨协作终端 B1", -450, -180, 350, 240, 230, 0);
+      addSurfaceProp(upperPlan, "edu2-s4", "独立科研书桌", "laptop", "导师科研工作站", 0, 80, 360, 250, 240, 180);
+    }
+    const allUnits = (meta as any).activityUnits || [];
+    const allFlows = (meta as any).activityFlows || [];
+    upperPlan.source = {
+      ...(upperPlan.source || {}),
+      kind: (upperPlan.source as any)?.kind || "safety-profile",
+      templateId,
+      activityUnits: allUnits.filter((u: any) => u.floor === 2),
+      activityFlows: allFlows.filter((fl: any) => fl.floor === 2),
+    } as any;
     const floor1Snapshot = clone(plan);
     plan.source = {
       ...(plan.source || {}),
       kind: (plan.source as any)?.kind || "safety-profile",
+      templateId,
       domain: meta.domain || "duplex_villa",
       harmonyDevices: meta.harmonyDevices || [],
       harmonySceneMode: "welcome",
+      activityUnits: allUnits,
+      activityFlows: allFlows,
       multiFloor: {
         activeLevel: 1,
         defaultViewMode: "all",
@@ -1667,15 +1844,23 @@ export function buildTemplatePlan(
           },
         ],
       },
-    };
-  } else if (meta.harmonyDevices?.length) {
+    } as any;
+  } else if (meta.harmonyDevices?.length || (meta as any).activityUnits?.length) {
     plan.source = {
       ...(plan.source || {}),
       kind: (plan.source as any)?.kind || "safety-profile",
+      templateId,
       domain: meta.domain || "commercial_showroom",
-      harmonyDevices: meta.harmonyDevices,
+      harmonyDevices: meta.harmonyDevices || [],
       harmonySceneMode: "welcome",
-    };
+      activityUnits: (meta as any).activityUnits || [],
+      activityFlows: (meta as any).activityFlows || [],
+    } as any;
+  } else {
+    plan.source = {
+      ...(plan.source || { kind: "safety-profile" }),
+      templateId,
+    } as any;
   }
   return { meta, plan };
 }

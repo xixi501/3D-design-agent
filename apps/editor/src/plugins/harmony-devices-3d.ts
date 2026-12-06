@@ -296,7 +296,17 @@ export class HarmonyDevices3DController {
         this.screenMats.push(sMat);
         const display = new THREE.Mesh(new THREE.PlaneGeometry(1.9, 1.06), sMat);
         display.position.z = 0.02;
-        g.add(chassis, display);
+        const haloMat = new THREE.MeshBasicMaterial({
+          color: modeCfg.screenAccent,
+          transparent: true,
+          opacity: this.currentMode === "cinema" ? 0.36 : 0.16,
+          depthWrite: false,
+          side: THREE.DoubleSide,
+        });
+        haloMat.userData.isAmbilightHalo = true;
+        const halo = new THREE.Mesh(new THREE.PlaneGeometry(2.55, 1.52), haloMat);
+        halo.position.z = -0.022;
+        g.add(halo, chassis, display);
         g.position.set(px, py, pz);
         g.rotation.y = rotY;
         g.userData = { devFloor: dev.floor || 1, baseY: py };
@@ -438,9 +448,22 @@ export class HarmonyDevices3DController {
       mat.map?.dispose();
       mat.map = screenTex;
       mat.emissiveMap = screenTex;
-      mat.emissiveIntensity = mode === "cinema" ? 1.05 : mode === "away_guard" ? 0.22 : 0.72;
+      mat.emissiveIntensity = mode === "cinema" ? 1.42 : mode === "night_care" ? 0.96 : mode === "away_guard" ? 0.38 : 0.9;
       mat.needsUpdate = true;
     }
+    this.group.traverse((obj: any) => {
+      if (obj?.material?.userData?.isAmbilightHalo) {
+        obj.material.color.set(cfg.screenAccent);
+        obj.material.opacity = mode === "cinema" ? 0.40 : mode === "night_care" ? 0.28 : 0.16;
+      }
+      if (obj?.userData?.isNightCareStrip) {
+        obj.visible = mode === "night_care" || mode === "cinema";
+        if (obj.material) {
+          obj.material.color.set(mode === "night_care" ? "#fbbf24" : "#f59e0b");
+          obj.material.opacity = mode === "night_care" ? 0.76 : 0.38;
+        }
+      }
+    });
     for (const mat of this.panelMats) {
       mat.map?.dispose();
       mat.map = panelTex;

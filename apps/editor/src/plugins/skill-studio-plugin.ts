@@ -319,6 +319,13 @@ export function initSkillStudioPlugin(opts: SkillStudioOptions) {
         <h5>核心功能摘要</h5>
         <p style="margin:0;color:#334155;line-height:1.55;">${escHtml(sk.summary)}</p>
       </div>
+      <div class="ss-insp-block" style="background:#f8fafc;border:1px solid #cbd5e1;border-radius:10px;padding:9px 11px;">
+        <h5 style="color:#0f172a;margin-bottom:5px;">可执行活动单元（XAU）原语契约绑定</h5>
+        <div style="font-size:12px;color:#334155;line-height:1.6;">
+          拓扑锚点簇：<strong>锚点主家具 + 卫星协作簇 + 人群高频动线包络</strong><br/>
+          动态动作门禁：<code>openEnvelope 门柜/退椅扫掠零干涉</code> · <code>0.01mm AABB/OBB</code>
+        </div>
+      </div>
       <div class="ss-insp-block">
         <h5>授权调用的 MCP 语义能力</h5>
         <div class="ss-cap-chips">

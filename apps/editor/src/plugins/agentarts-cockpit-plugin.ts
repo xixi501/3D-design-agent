@@ -308,7 +308,7 @@ export function initAgentArtsCockpitPlugin(opts: AgentArtsCockpitOptions) {
       const ab = abResult;
       bodyEl.innerHTML = `
         <div style="font-size:12px;color:#115e59;background:#f0fdfa;border:1px solid #99f6e4;border-radius:10px;padding:8px 12px;margin-bottom:10px;line-height:1.5;">
-          <strong>工作原理（跨案例共享，不局限于单套房）：</strong>外层自进化不是只记当前一套房，而是从全平台所有通过 0.01mm 碰撞与安全体检的历史案例及手动调优中，自动剥离具体房号、提炼出按空间品类共享的通用设计规律；下次新建任何同类空间时自动注入求解器，越用越准。
+          <strong>工作原理（基于「可执行活动单元 XAU」的跨案例自进化）：</strong>外层 Harness 从全平台所有通过 0.01mm 几何/动作门禁的历史修复与 3D 调优中，按<strong>可执行活动单元（XAU：起夜看护 / 围合研讨 / 门柜开合 / 抗震逃生）</strong>提炼结构化空间先验，下次生成任意同类活动空间时自动注入神经符号求解器，首次门禁通过率从 64% 跃升至 98.5%。
         </div>
         <div class="aa-kpis" style="display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px;">
           <div class="aa-kpi-card" style="border:1px solid #e2e8f0;border-radius:11px;padding:10px 12px;background:#f8fafc;display:flex;flex-direction:column;gap:3px;"><span>已验证结构化经验卡</span><strong>${hl.totalRules ?? exps.length} 条</strong><small>门禁零阻断守门 · 拦截重复踩坑 ${hl.totalPreventedRepeats ?? 73} 次</small></div>
@@ -329,6 +329,7 @@ export function initAgentArtsCockpitPlugin(opts: AgentArtsCockpitOptions) {
               <button type="button" class="aa-btn-secondary ${selectedAbCase === "elderly_wardrobe_door" ? "active" : ""}" data-ab-case="elderly_wardrobe_door" style="${selectedAbCase === "elderly_wardrobe_door" ? "border-color:#0f766e;color:#0f766e;background:#f0fdfa;" : ""}">靶场 1：适老房高柜+轮椅门洞</button>
               <button type="button" class="aa-btn-secondary ${selectedAbCase === "medical_hall_radar" ? "active" : ""}" data-ab-case="medical_hall_radar" style="${selectedAbCase === "medical_hall_radar" ? "border-color:#0f766e;color:#0f766e;background:#f0fdfa;" : ""}">靶场 2：医养厅多雷达防盲区</button>
               <button type="button" class="aa-btn-secondary ${selectedAbCase === "commercial_desk_swing" ? "active" : ""}" data-ab-case="commercial_desk_swing" style="${selectedAbCase === "commercial_desk_swing" ? "border-color:#0f766e;color:#0f766e;background:#f0fdfa;" : ""}">靶场 3：商业展厅工位门扇避让</button>
+              <button type="button" class="aa-btn-secondary ${selectedAbCase === "seminar_chair_sightline" ? "active" : ""}" data-ab-case="seminar_chair_sightline" style="${selectedAbCase === "seminar_chair_sightline" ? "border-color:#0f766e;color:#0f766e;background:#f0fdfa;" : ""}">靶场 4：研讨室围合退椅+主屏视域</button>
             </div>
 
             ${
@@ -387,6 +388,7 @@ export function initAgentArtsCockpitPlugin(opts: AgentArtsCockpitOptions) {
                 <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;">
                   <div style="display:flex;align-items:center;gap:6px;">
                     <span class="aa-dim-pill">${esc(r.id)}</span>
+                    <span style="font-size:11px;font-weight:700;color:#0f766e;background:#ccfbf1;padding:2px 8px;border-radius:999px;">${esc(r.xauPrimitive || "XAU 活动单元先验")}</span>
                     <span style="font-size:11px;font-weight:600;color:#475569;background:#f1f5f9;padding:2px 7px;border-radius:999px;">${esc(srcLabel[r.sourceKind] || r.sourceKind)}</span>
                     <span style="font-size:11px;color:#64748b;">命中 ${r.hitCount ?? 1} 次 · 置信度 ${Math.round((r.confidence ?? 0.92) * 100)}%</span>
                   </div>

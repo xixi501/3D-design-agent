@@ -35,6 +35,7 @@ import { GLTFExporter } from "three/examples/jsm/exporters/GLTFExporter.js";
 import { initSafetyTwinPlugin } from "./plugins/safety-twin-plugin.js";
 import { initAgentArtsCockpitPlugin } from "./plugins/agentarts-cockpit-plugin.js";
 import { MultiFloor3DController, type MultiFloorViewMode } from "./views/multi-floor-3d.js";
+import { XauActivityOverlayController } from "./plugins/xau-activity-overlay.js";
 import { initSceneGalleryPlugin } from "./plugins/scene-gallery-plugin.js";
 import { initAiRenderPlugin } from "./plugins/ai-render-plugin.js";
 import { initSkillStudioPlugin } from "./plugins/skill-studio-plugin.js";
@@ -94,7 +95,7 @@ root.innerHTML = `<header class="app-bar">
     <button id="mobile-agent" class="mobile-only" title="打开 AI 设计搭档">AI</button>
     <button id="context-toggle" class="mobile-only" title="打开项目上下文">属性</button>
     <button id="save-project" class="primary">保存</button>
-    <button id="open-agentarts-hub" type="button" class="hub-bar-btn" title="华为云 AgentArts 多智能体编排、双 MCP 与盘古知识库中枢">AgentArts 中枢</button><details class="product-tour-menu" id="product-tour-menu"><summary id="product-tour-btn">产品特色 <svg width="11" height="11" viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="1.8" style="margin-left:3px;vertical-align:-1px" aria-hidden="true"><path d="M3 4.5l3 3 3-3"/></svg></summary><div class="product-tour-pop"><div class="pt-head"><span>核心产品特色快速体验</span><span style="font-weight:500;color:#64748b;">一键直达</span></div><button type="button" data-tour="duplex"><span class="pt-num">01</span><span class="pt-copy"><strong>立体多层与爆炸分层</strong><span>260㎡ 双层空中别墅 1F/2F 立体剖析</span></span><span class="pt-arr" aria-hidden="true">→</span></button><button type="button" data-tour="harmony"><span class="pt-num">02</span><span class="pt-copy"><strong>鸿蒙智家五模声光联动</strong><span>中控屏 S2、智慧屏 V5 Pro、Sound X 影院</span></span><span class="pt-arr" aria-hidden="true">→</span></button><button type="button" data-tour="medical"><span class="pt-num">03</span><span class="pt-copy"><strong>医养康养与 60GHz 守护</strong><span>320㎡ 双层医养中心无障碍与安全体检</span></span><span class="pt-arr" aria-hidden="true">→</span></button><button type="button" data-tour="agentarts"><span class="pt-num">04</span><span class="pt-copy"><strong>AgentArts 智算与评测中枢</strong><span>5-Agent 拓扑、双 MCP、盘古 RAG、20 题</span></span><span class="pt-arr" aria-hidden="true">→</span></button><button type="button" data-tour="skills"><span class="pt-num">05</span><span class="pt-copy"><strong>42 项技能契约与写实大片</strong><span>场景智能推荐、契约透视与多机位出图</span></span><span class="pt-arr" aria-hidden="true">→</span></button><button type="button" data-tour="harness"><span class="pt-num">06</span><span class="pt-copy"><strong>外层自进化飞轮与全案交付</strong><span>经验蒸馏 A/B 实测对比与全案交付报告</span></span><span class="pt-arr" aria-hidden="true">→</span></button></div></details><button id="open-guide" class="quiet guide-pill-btn" type="button" title="打开 3 步快速上手与功能说明" aria-label="使用指引">? 指引</button>
+    <button id="open-agentarts-hub" type="button" class="hub-bar-btn" title="华为云 AgentArts 多智能体编排、双 MCP 与盘古知识库中枢">AgentArts 中枢</button><details class="product-tour-menu" id="product-tour-menu"><summary id="product-tour-btn">产品特色 <svg width="11" height="11" viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="1.8" style="margin-left:3px;vertical-align:-1px" aria-hidden="true"><path d="M3 4.5l3 3 3-3"/></svg></summary><div class="product-tour-pop"><div class="pt-head"><span>初赛六大黄金展演案例</span><span style="font-weight:500;color:#0f766e;">一键直达</span></div><button type="button" data-tour="duplex"><span class="pt-num">01</span><span class="pt-copy"><strong>精装双层别墅与立体爆炸剖析</strong><span>260m² 70+ 写实软装 + 1F/2F 活动流线 + 写实画册</span></span><span class="pt-arr" aria-hidden="true">→</span></button><button type="button" data-tour="hazard-reversal"><span class="pt-num">02</span><span class="pt-copy"><strong>适老防震与开门撞柜逆转秀</strong><span>起夜动线 + 门柜碰撞 + 8秒地震 → AgentArts 一键自愈</span></span><span class="pt-arr" aria-hidden="true">→</span></button><button type="button" data-tour="seminar-xau"><span class="pt-num">03</span><span class="pt-copy"><strong>跨学科研讨可执行活动单元 (XAU)</strong><span>六人围合研讨 → 智慧屏路演视域 → 退椅包络自检</span></span><span class="pt-arr" aria-hidden="true">→</span></button><button type="button" data-tour="harmony"><span class="pt-num">04</span><span class="pt-copy"><strong>280m² 鸿蒙旗舰展厅与五模声光</strong><span>环形导览 XAU + 4K 巨幕背光 + 2700K 柔光循迹</span></span><span class="pt-arr" aria-hidden="true">→</span></button><button type="button" data-tour="agentarts"><span class="pt-num">05</span><span class="pt-copy"><strong>AgentArts 五智能体与双 MCP 中枢</strong><span>SWR 运行时、8 原子工具在线实调、盘古 42 切片 RAG</span></span><span class="pt-arr" aria-hidden="true">→</span></button><button type="button" data-tour="harness"><span class="pt-num">06</span><span class="pt-copy"><strong>XAU 跨案自进化飞轮与全案报告</strong><span>活动先验蒸馏 A/B 对决 (64%→98.5%) 与华为商城 BOM</span></span><span class="pt-arr" aria-hidden="true">→</span></button></div></details><button id="open-guide" class="quiet guide-pill-btn" type="button" title="打开 3 步快速上手与功能说明" aria-label="使用指引">? 指引</button>
     <button id="toggle-right-rail" class="rail-toggle-btn active" type="button" title="展开或收起右侧检视与孪生栏">${svgIcon("panelRight", 15)}</button>
   </div>
 </header>
@@ -129,6 +130,7 @@ root.innerHTML = `<header class="app-bar">
     <div class="stage-toolbar">
       <button id="quick-structure-btn" class="studio-tool-pill" type="button" title="自由绘制矩形/L型/多边形墙体与门窗">${svgIcon("cutaway", 13)}户型建墙</button>
       <button id="quick-catalog-btn" class="studio-tool-pill" type="button" title="打开 298 款家具精模库与拖入 GLB">＋ 家具库</button>
+      <button id="topbar-xau-btn" class="studio-tool-pill" type="button" title="点亮可执行活动单元(XAU)、人群高频活动流线与门柜动态开合包络自检">活动与开合推演</button>
       <button id="topbar-ai-render" class="studio-tool-pill studio-photoreal-pill" type="button" title="无需选中物体，一键生成全屋俯视鸟瞰 + 每个房间室内人视照片级写实画册">${svgIcon("camera", 13)}AI 写实出图</button>
       <span class="toolbar-sep" aria-hidden="true"></span>
       <div class="stage-title" hidden><span class="eyebrow">空间画布</span><strong id="stage-room-label">未命名空间</strong></div>
@@ -2081,8 +2083,9 @@ async function openPhotoAssetHub() {
   if (dialog.open) dialog.close();
   body.innerHTML = `<h2>${svgIcon("camera", 17)}实物照片转 3D · 资产一键入场</h2>
     <p class="muted">支持上传实验器材/物品照片经混元 3D-2 重建标定，或直接复用已标定资产库通过台面支撑 DAG 一键校验入场。</p>
-    <div class="photo-hub-upload">
+    <div class="photo-hub-upload" style="display:flex;flex-wrap:wrap;gap:8px;align-items:center;">
       <button id="hub-upload-photo" class="primary">＋ 上传新照片重建 3D（Hunyuan3D-2）</button>
+      <button id="hub-sample-photo" type="button" class="subtle" style="border-color:#99f6e4;background:#f0fdfa;color:#0f766e;font-weight:700;">✦ 一键试用官方示例单品照片</button>
       <span class="muted">支持 PNG / JPG / WebP，自动去背、减面至 20 000 面并标定毫米尺寸</span>
     </div>
     <h3 class="gallery-heading">${svgIcon("cube")}已有 3D 标定资产库（一键校验入场）</h3>
@@ -2092,6 +2095,21 @@ async function openPhotoAssetHub() {
     dialog.close();
     $<HTMLInputElement>("#photo-file").click();
   };
+  const samplePhotoBtn = document.getElementById("hub-sample-photo");
+  if (samplePhotoBtn) {
+    samplePhotoBtn.onclick = async () => {
+      try {
+        dialog.close();
+        message("正在载入官方示例单品照片并提交混元 3D 重建…");
+        const resp = await fetch("/demo-samples/sample-item-photo.png");
+        const blob = await resp.blob();
+        const file = new File([blob], "演境官方示例单品照片.png", { type: blob.type || "image/png" });
+        await importPhotoAsset(file);
+      } catch (e) {
+        fail(e);
+      }
+    };
+  }
   try {
     const raw = await api<any>("/assets");
     const list: AssetRecord[] = Array.isArray(raw) ? raw : raw?.assets || [];
@@ -3601,25 +3619,89 @@ document.getElementById("open-agentarts-hub")?.addEventListener("click", () => {
   void agentArtsCockpit.open("workflow");
 });
 
+const xauHudBar = document.createElement("div");
+xauHudBar.id = "xau-hud-bar";
+xauHudBar.className = "xau-hud-bar";
+xauHudBar.hidden = true;
+xauHudBar.innerHTML = `
+  <span class="xau-hud-tag">XAU 可执行活动单元推演</span>
+  <span class="xau-hud-stats" id="xau-hud-stats">正在识别空间活动单元…</span>
+  <button type="button" class="xau-hud-btn primary" id="xau-trigger-open-all" title="动态打开全屋房门、衣柜门、抽屉与灯具，实测动作包络是否碰撞挡路">门柜全开动态检验</button>
+  <button type="button" class="xau-hud-btn" id="xau-trigger-walk" title="进入 1.65m 人眼第一人称视角，对准门柜按 E 键实测交互">漫游实测 (E键)</button>
+  <button type="button" class="xau-hud-close" id="xau-hud-close" title="关闭活动单元推演图层">×</button>
+`;
+document.body.appendChild(xauHudBar);
+
+const updateXauHudStats = (st: { xauCount: number; flowCount: number; envelopeCount: number; blockedCount: number }) => {
+  const el = document.getElementById("xau-hud-stats");
+  if (!el) return;
+  if (st.blockedCount > 0) {
+    el.innerHTML = `活动单元 <b>${st.xauCount}</b> 组 | 流线 <b>${st.flowCount}</b> 条 | 动作包络 <b>${st.envelopeCount}</b> 处 | <em class="is-blocked">检出 ${st.blockedCount} 处开合/动线阻断</em>`;
+  } else {
+    el.innerHTML = `活动单元 <b>${st.xauCount}</b> 组 | 流线 <b>${st.flowCount}</b> 条 | 动作包络 <b>${st.envelopeCount}</b> 处 | <em class="is-pass">全屋开合与活动流线 PASS</em>`;
+  }
+};
+
+const xauOverlay = new XauActivityOverlayController(three, updateXauHudStats);
+
+const setXauOverlayActive = (on: boolean) => {
+  if (on && $("#viewport").dataset.mode === "2d") {
+    setView("3d", false);
+  }
+  xauOverlay.setEnabled(on, project?.plan);
+  xauHudBar.hidden = !on;
+  document.getElementById("topbar-xau-btn")?.classList.toggle("active", on);
+};
+
+document.getElementById("topbar-xau-btn")?.addEventListener("click", () => {
+  setXauOverlayActive(!xauOverlay.isEnabled());
+});
+document.getElementById("xau-hud-close")?.addEventListener("click", () => {
+  setXauOverlayActive(false);
+});
+document.getElementById("xau-trigger-open-all")?.addEventListener("click", () => {
+  document.getElementById("open-all")?.click();
+  setTimeout(() => {
+    if (project?.plan && xauOverlay.isEnabled()) {
+      xauOverlay.rebuild(project.plan);
+    }
+    const isNowOpen = document.getElementById("open-all")?.textContent?.includes("复位");
+    const btn = document.getElementById("xau-trigger-open-all");
+    if (btn) btn.textContent = isNowOpen ? "复位全部门与柜门" : "门柜全开动态检验";
+  }, 160);
+});
+document.getElementById("xau-trigger-walk")?.addEventListener("click", () => {
+  document.getElementById("walk")?.click();
+});
+
+const _origMultiFloorSync = multiFloor3d.syncFromPlan.bind(multiFloor3d);
+multiFloor3d.syncFromPlan = (p: any) => {
+  _origMultiFloorSync(p);
+  xauOverlay.syncFromPlan(p);
+};
+
 const launchShowcaseTemplate = async (
   tplId: string,
   title: string,
   opts?: {
     openTwin?: boolean;
     exploded?: boolean;
+    enableXau?: boolean;
+    triggerOpenDoors?: boolean;
     harmonyMode?: "welcome" | "focus" | "cinema" | "night_care" | "away_guard";
   },
 ) => {
   try {
-    message(`正在载入「${title}」…`);
+    message(`正在载入黄金样板「${title}」…`);
     const created = await post<Project>("/projects", { name: title });
     const res = await post<{ project: Project }>(`/projects/${created.id}/apply-template`, {
       templateId: tplId,
     });
     await open(res.project);
     setView("3d", false);
+    setXauOverlayActive(Boolean(opts?.enableXau));
     if (opts?.exploded) {
-      setTimeout(() => multiFloor3d.setViewMode("exploded"), 320);
+      setTimeout(() => multiFloor3d.setViewMode("exploded"), 280);
     }
     if (opts?.openTwin) {
       safetyTwinPlugin?.openTwinInspectorTab();
@@ -3628,7 +3710,16 @@ const launchShowcaseTemplate = async (
     if (opts?.harmonyMode) {
       setTimeout(() => {
         (safetyTwinPlugin as any)?.setHarmonySceneMode?.(opts.harmonyMode);
-      }, 420);
+      }, 380);
+    }
+    if (opts?.triggerOpenDoors) {
+      setTimeout(() => {
+        const openBtn = document.getElementById("open-all");
+        if (openBtn && !openBtn.textContent?.includes("复位")) {
+          openBtn.click();
+        }
+        if (project?.plan && xauOverlay.isEnabled()) xauOverlay.rebuild(project.plan);
+      }, 480);
     }
   } catch (e: any) {
     message(`载入样板失败：${e?.message || String(e)}`);
@@ -3641,17 +3732,26 @@ document.querySelectorAll<HTMLButtonElement>("#product-tour-menu [data-tour]").f
     if (menu) menu.open = false;
     const key = btn.dataset.tour;
     if (key === "duplex") {
-      void launchShowcaseTemplate("duplex-harmony-villa", "260㎡ 鸿蒙全屋智能双层空中别墅", {
+      void launchShowcaseTemplate("duplex-harmony-villa", "260m² 鸿蒙全屋智能双层空中别墅", {
         exploded: true,
+        enableXau: true,
+      });
+    } else if (key === "hazard-reversal") {
+      void launchShowcaseTemplate("elderly-care-hazard", "独居长辈适老防震与开门碰撞隐患房", {
+        openTwin: true,
+        enableXau: true,
+        triggerOpenDoors: true,
+      });
+    } else if (key === "seminar-xau") {
+      void launchShowcaseTemplate("edu-ai-embodied-center", "360m² 跨学科智慧研讨与具身实训中心", {
+        exploded: true,
+        enableXau: true,
       });
     } else if (key === "harmony") {
-      void launchShowcaseTemplate("commercial-harmony-flagship", "280㎡ 鸿蒙智家旗舰体验厅", {
+      void launchShowcaseTemplate("commercial-harmony-flagship", "280m² 鸿蒙智家商业旗舰体验厅", {
         openTwin: true,
+        enableXau: true,
         harmonyMode: "cinema",
-      });
-    } else if (key === "medical") {
-      void launchShowcaseTemplate("med-rehab-care-center", "320㎡ 双层智慧医养康复中心", {
-        openTwin: true,
       });
     } else if (key === "agentarts") {
       void agentArtsCockpit.open("workflow");

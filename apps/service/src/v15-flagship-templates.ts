@@ -1120,7 +1120,7 @@ export const V15_FLAGSHIP_TEMPLATES: V15FlagshipTemplateExt[] = [
     harmonyDevices: [
       { id: "com-s2-main", kind: "control_panel_s2", name: "展厅旗舰中控屏 S2 阵列", model: "HarmonyOS S2 Pro", floor: 1, x: 2800, y: 7450, z: 1450, rot: 0, roomName: "玻璃幕墙迎宾接待前厅" },
       { id: "com-plc-main", kind: "plc_host", name: "全屋智能 PLC 透明展示主机", model: "PLC Flagship Host", floor: 1, x: 420, y: 8200, z: 1450, rot: 270, roomName: "玻璃幕墙迎宾接待前厅" },
-      { id: "com-tv-cinema", kind: "smart_screen_v5", name: "华为智慧屏 V5 Max 110英寸", model: "Vision V5 Max", floor: 1, x: 2900, y: 240, z: 1550, rot: 0, roomName: "98寸全屋影院沉浸体验舱" },
+      { id: "com-tv-cinema", kind: "smart_screen_v5", name: "华为智慧屏 V5 Pro 98英寸", model: "Vision V5 Pro 98", floor: 1, x: 2900, y: 240, z: 1550, rot: 0, roomName: "98寸全屋影院沉浸体验舱" },
       { id: "com-sx-l", kind: "sound_x", name: "华为 Sound X 金耳朵左声道", model: "Sound X 2024", floor: 1, x: 1350, y: 520, z: 0, rot: 0, roomName: "98寸全屋影院沉浸体验舱" },
       { id: "com-sx-r", kind: "sound_x", name: "华为 Sound X 金耳朵右声道", model: "Sound X 2024", floor: 1, x: 4450, y: 520, z: 0, rot: 0, roomName: "98寸全屋影院沉浸体验舱" },
       { id: "com-rad-care", kind: "radar_60g", name: "60GHz 康养样板舱演示雷达", model: "AI 康养传感器", floor: 1, x: 13500, y: 5400, z: 3350, rot: 0, roomName: "鸿蒙适老康养样板舱" },
@@ -1146,7 +1146,7 @@ export const V15_FLAGSHIP_TEMPLATES: V15FlagshipTemplateExt[] = [
       {
         id: "xau-com-02",
         code: "XAU-COM-02",
-        title: "110寸巨幕影院声光沉浸演示单元",
+        title: "98寸巨幕影院声光沉浸演示单元",
         category: "commercial",
         floor: 1,
         bounds: { x: 450, y: 450, w: 4900, d: 5600 },

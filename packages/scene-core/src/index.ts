@@ -30,6 +30,8 @@ import { auditSafety } from "./safety-audit.js";
 export * from "./safety-audit.js";
 export * from "./mujoco-export.js";
 export * from "./auto-repair.js";
+export * from "./au-xau.js";
+export * from "./remy-ply-slicer.js";
 export {
   Wc as wallGeometry,
   F0 as projectToWall,
@@ -139,7 +141,7 @@ export function validatePlan(plan: Plan) {
       !s ||
       typeof s !== "object" ||
       Array.isArray(s) ||
-      !["floorplan", "activity-groups", "safety-profile"].includes(s.kind)
+      !["floorplan", "activity-groups", "safety-profile", "remy-3dgs"].includes(s.kind)
     )
       throw new SceneError("INVALID_DOCUMENT", "来源信息类型无效");
     if (s.kind === "floorplan") {

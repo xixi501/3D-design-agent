@@ -1,5 +1,7 @@
 import * as THREE from "three";
 import {
+  compileUniversalAuXau,
+  type UniversalExecutableUnitSpec,
   checkScene,
   detectRooms,
   wallGeometry,
@@ -52,15 +54,15 @@ function makeBadgeSprite(
   blocked: boolean,
 ): { sprite: THREE.Sprite; tex: THREE.Texture; mat: THREE.SpriteMaterial } {
   const c = document.createElement("canvas");
-  c.width = 640;
-  c.height = 116;
+  c.width = 768;
+  c.height = 120;
   const ctx = c.getContext("2d")!;
   ctx.clearRect(0, 0, c.width, c.height);
 
   const bg = blocked ? "rgba(153, 27, 27, 0.93)" : "rgba(13, 74, 68, 0.92)";
   const border = blocked ? "#fca5a5" : "#5eead4";
-  const pillW = 604;
-  const pillH = 88;
+  const pillW = 736;
+  const pillH = 90;
   const x = (c.width - pillW) / 2;
   const y = (c.height - pillH) / 2;
 
@@ -105,7 +107,7 @@ function makeBadgeSprite(
     depthWrite: false,
   });
   const sprite = new THREE.Sprite(mat);
-  sprite.scale.set(2.55, 0.46, 1);
+  sprite.scale.set(2.88, 0.45, 1);
   sprite.renderOrder = 26;
   return { sprite, tex, mat };
 }
@@ -238,86 +240,33 @@ export class XauActivityOverlayController {
     units: ExecutableActivityUnitSpec[];
     flows: ActivityFlowPathSpec[];
   } {
-    const explicitUnits = (((plan.source as any)?.activityUnits || []) as ExecutableActivityUnitSpec[]).filter(
-      (u) => (u.floor || 1) === floorNum,
-    );
-    const explicitFlows = (((plan.source as any)?.activityFlows || []) as ActivityFlowPathSpec[]).filter(
-      (f) => (f.floor || 1) === floorNum,
-    );
-    if (explicitUnits.length) {
-      return { units: explicitUnits, flows: explicitFlows };
-    }
-
-    const geo = wallGeometry(plan);
-    const rooms = detectRooms(plan, geo);
-    const units: ExecutableActivityUnitSpec[] = [];
-    const centers: Array<{ name: string; x: number; y: number }> = [];
-
-    rooms.regions.forEach((r: any, idx: number) => {
-      const rname = r.labels[0]?.name || `空间${idx + 1}`;
-      const bx = r.bb.x + 260;
-      const by = r.bb.y + 260;
-      const bw = Math.max(1100, r.bb.w - 520);
-      const bd = Math.max(1100, r.bb.h - 520);
-      const cx = r.bb.x + r.bb.w / 2;
-      const cy = r.bb.y + r.bb.h / 2;
-      centers.push({ name: rname, x: cx, y: cy });
-
-      let category: ExecutableActivityUnitSpec["category"] = "living";
-      let title = `${rname}活动单元`;
-      let contracts = ["动线净宽 ≥ 750mm", "门柜开合零碰撞"];
-      if (/老|康养|护|卧/.test(rname)) {
-        category = /老|康养|护/.test(rname) ? "eldercare" : "living";
-        title = /老|康养/.test(rname) ? `${rname}起夜看护单元` : `${rname}睡眠收纳单元`;
-        contracts = ["轮椅回转 ≥ Ø1500mm", "柜门 600mm 开启无阻"];
-      } else if (/研|学|书|训|会|教|实/.test(rname)) {
-        category = "seminar";
-        title = `${rname}协作互动单元`;
-        contracts = ["退椅包络 800mm 畅通", "主屏视域无遮挡"];
-      } else if (/展|体验|商|接待/.test(rname)) {
-        category = "commercial";
-        title = `${rname}导览体验单元`;
-        contracts = ["双人并行动线 ≥ 1100mm", "鸿蒙声光联动就绪"];
-      } else if (/厨|餐/.test(rname)) {
-        title = `${rname}备餐餐叙单元`;
-        contracts = ["餐椅抽拉净空达标", "递菜回游动线畅通"];
-      } else if (/卫|浴/.test(rname)) {
-        category = "eldercare";
-        title = `${rname}无障碍洗护单元`;
-        contracts = ["门扇开启零干涉", "60GHz 防跌倒覆盖"];
-      }
-
-      const inRoomIds = plan.furniture
-        .filter((f) => f.x >= r.bb.x - 100 && f.x <= r.bb.x + r.bb.w + 100 && f.y >= r.bb.y - 100 && f.y <= r.bb.y + r.bb.h + 100)
-        .map((f) => f.id);
-
-      units.push({
-        id: `auto-xau-${floorNum}-${idx}`,
-        code: `XAU-${floorNum}0${idx + 1}`,
-        title,
-        category,
-        floor: floorNum,
-        bounds: { x: bx, y: by, w: bw, d: bd },
-        anchorIds: inRoomIds,
-        contracts,
-      });
-    });
-
-    const flows: ActivityFlowPathSpec[] = [];
-    if (centers.length >= 2) {
-      // Order centers logically: entry/living/corridor -> dining/seminar -> bedroom/bath
-      const ordered = [...centers].sort((a, b) => {
-        const rank = (n: string) =>
-          /玄关|过厅|走|客|大堂|展/.test(n) ? 0 : /餐|研|训|会/.test(n) ? 1 : /卧|书/.test(n) ? 2 : 3;
-        return rank(a.name) - rank(b.name);
-      });
-      flows.push({
-        id: `auto-flow-${floorNum}`,
-        label: floorNum === 2 ? "二层核心活动串联流线" : "首层高频人群活动主流线",
-        floor: floorNum,
-        points: ordered.slice(0, 5).map((c) => [Math.round(c.x), Math.round(c.y)]),
-      });
-    }
+    const rootPlan = this.lastPlan || plan;
+    const compiled = compileUniversalAuXau(rootPlan);
+    const units = compiled.units
+      .filter((u) => (u.floor || 1) === floorNum)
+      .map((u) => ({
+        id: u.id,
+        code: u.xauCode || u.code,
+        title: u.title,
+        category: u.category,
+        floor: u.floor,
+        bounds: u.bounds,
+        anchorIds: u.anchorIds,
+        harmonyMode: u.harmonyMode,
+        contracts: u.contracts,
+        status: u.status,
+        blockedReason: u.blockedReason,
+      }));
+    const flows = compiled.flows
+      .filter((f) => (f.floor || 1) === floorNum)
+      .map((f) => ({
+        id: f.id,
+        label: f.label,
+        floor: f.floor,
+        points: f.points,
+        clearanceMm: f.clearanceMm,
+        status: f.status,
+      }));
     return { units, flows };
   }
 
@@ -419,12 +368,29 @@ export class XauActivityOverlayController {
       );
       floorRoot.add(borderLine);
 
-      // Floating XAU capsule badge
-      const subText = isBlocked ? `阻断告警：${String(reason).slice(0, 26)}` : String(reason).slice(0, 32);
-      const badge = makeBadgeSprite(u.code, u.title, subText, isBlocked);
+      // Floating XAU capsule badge (clean non-truncating contract summary + anti-overlap stagger)
+      const cleanSubText = isBlocked
+        ? `⚠ 待自愈：${String(u.blockedReason || reason).replace(/（.*?）/g, "").slice(0, 32)}`
+        : `✓ 开合包络0干涉 | 通行净空达标 | 鸿蒙PLC就绪`;
+      const badge = makeBadgeSprite(u.code, u.title, cleanSubText, isBlocked);
       this.tt(badge.tex);
       this.tm(badge.mat);
-      badge.sprite.position.set(cx, 1.05, cz);
+      let badgeX = cx;
+      let badgeZ = cz;
+      let badgeY = 1.02;
+      for (const [px, pz] of placedBadgeCenters) {
+        const dist = Math.hypot(badgeX - px, badgeZ - pz);
+        if (dist < 2.45) {
+          badgeY += 0.48;
+          const dx = badgeX - px || 0.35;
+          const dz = badgeZ - pz || -0.35;
+          const len = Math.max(0.01, Math.hypot(dx, dz));
+          badgeX += (dx / len) * 0.42;
+          badgeZ += (dz / len) * 0.42;
+        }
+      }
+      placedBadgeCenters.push([badgeX, badgeZ]);
+      badge.sprite.position.set(badgeX, Math.min(2.45, badgeY), badgeZ);
       floorRoot.add(badge.sprite);
     }
 
@@ -482,10 +448,15 @@ export class XauActivityOverlayController {
       }
 
       fl.points.forEach(([px, py], stepIdx) => {
+        const wx = px / 1000;
+        const wz = py / 1000;
+        if (placedBadgeCenters.some(([bx, bz]) => Math.hypot(wx - bx, wz - bz) < 0.45) && fl.points.length <= 4) {
+          return;
+        }
         const node = makeStepNodeSprite(stepIdx + 1, flowBlocked);
         this.tt(node.tex);
         this.tm(node.mat);
-        node.sprite.position.set(px / 1000, 0.26, py / 1000);
+        node.sprite.position.set(wx, 0.22, wz);
         floorRoot.add(node.sprite);
       });
     }
@@ -1265,5 +1236,115 @@ export class XauActivityOverlayController {
       }
     }
     this.onPatrolStatusChange?.(this.getPatrolStatus());
+  }
+
+  private focusHighlightGroup = new THREE.Group();
+  private focusAnimRaf = 0;
+
+  public focusUnit(unitId: string, plan?: Plan): UniversalExecutableUnitSpec | undefined {
+    const targetPlan = plan || this.lastPlan;
+    if (!targetPlan) return undefined;
+    this.lastPlan = targetPlan;
+    if (!this.enabled) {
+      this.setEnabled(true, targetPlan);
+    }
+    const compiled = compileUniversalAuXau(targetPlan);
+    const unit =
+      compiled.units.find((u) => u.id === unitId || u.xauCode === unitId || u.au.auCode === unitId) ||
+      compiled.units[0];
+    if (!unit) return undefined;
+
+    if (!this.focusHighlightGroup.parent) {
+      this.focusHighlightGroup.name = "actiscape-au-focus-highlight";
+      this.three.scene.add(this.focusHighlightGroup);
+    }
+    this.focusHighlightGroup.clear();
+
+    const mfCtrl = (window as any).__actiscapeMultiFloor3D;
+    const isMulti = Boolean((targetPlan.source as any)?.multiFloor?.levels?.length >= 2);
+    let baseY = 0;
+    if (isMulti && unit.floor === 2) {
+      const curMode = String(this.currentFloorMode);
+      if (curMode !== "2" && curMode !== "exploded") {
+        mfCtrl?.setViewMode?.("exploded");
+      }
+      const modeAfter = String(this.currentFloorMode);
+      baseY = modeAfter === "2" ? 0 : modeAfter === "exploded" ? this.currentFloorElevM + 2.55 : this.currentFloorElevM;
+    }
+
+    const cx = (unit.bounds.x + unit.bounds.w / 2) / 1000;
+    const cz = (unit.bounds.y + unit.bounds.d / 2) / 1000;
+    const radius = Math.max(1.05, Math.hypot(unit.bounds.w, unit.bounds.d) / 2000);
+
+    // Build glowing AU cluster focus ring + member furniture pedestals
+    const outerRing = new THREE.Mesh(
+      new THREE.RingGeometry(radius * 0.92, radius * 1.0, 56),
+      new THREE.MeshBasicMaterial({
+        color: unit.status === "blocked" ? "#ef4444" : "#f59e0b",
+        transparent: true,
+        opacity: 0.85,
+        side: THREE.DoubleSide,
+        depthWrite: false,
+      }),
+    );
+    outerRing.rotation.x = -Math.PI / 2;
+    outerRing.position.set(cx, baseY + 0.045, cz);
+    this.focusHighlightGroup.add(outerRing);
+
+    const floorSourcePlan =
+      unit.floor === 2
+        ? ((targetPlan.source as any)?.multiFloor?.levels?.find((l: any) => l.level === 2)?.plan || targetPlan)
+        : targetPlan;
+    const memberSet = new Set(unit.au.memberIds);
+    for (const f of floorSourcePlan.furniture || []) {
+      if (!memberSet.has(f.id)) continue;
+      const fw = Math.max(0.45, (f.w || 600) / 1000 + 0.14);
+      const fd = Math.max(0.45, (f.d || 600) / 1000 + 0.14);
+      const pad = new THREE.Mesh(
+        new THREE.PlaneGeometry(fw, fd),
+        new THREE.MeshBasicMaterial({
+          color: "#fbbf24",
+          transparent: true,
+          opacity: 0.28,
+          side: THREE.DoubleSide,
+          depthWrite: false,
+        }),
+      );
+      pad.rotation.x = -Math.PI / 2;
+      pad.rotation.z = -((f.rot || 0) * Math.PI) / 180;
+      pad.position.set(f.x / 1000, baseY + 0.042, f.y / 1000);
+      this.focusHighlightGroup.add(pad);
+    }
+
+    // Smoothly fly camera to frame the AU cluster
+    if (this.focusAnimRaf) cancelAnimationFrame(this.focusAnimRaf);
+    const controls = (this.three as any).controls;
+    const cam = this.three.camera;
+    const startPos = cam.position.clone();
+    const startTarget = controls?.target ? controls.target.clone() : new THREE.Vector3(cx, baseY + 0.6, cz);
+    const endTarget = new THREE.Vector3(cx, baseY + 0.68, cz);
+    const dist = Math.max(3.6, Math.min(8.2, radius * 2.15));
+    const endPos = new THREE.Vector3(cx + dist * 0.72, baseY + dist * 0.76, cz + dist * 0.78);
+    const t0 = performance.now();
+
+    const stepFly = (now: number) => {
+      const k = Math.min(1, (now - t0) / 380);
+      const ease = 1 - Math.pow(1 - k, 3);
+      cam.position.lerpVectors(startPos, endPos, ease);
+      if (controls?.target) {
+        controls.target.lerpVectors(startTarget, endTarget, ease);
+        controls.update();
+      } else {
+        cam.lookAt(endTarget);
+      }
+      this.three.invalidate();
+      if (k < 1) {
+        this.focusAnimRaf = requestAnimationFrame(stepFly);
+      } else {
+        this.focusAnimRaf = 0;
+      }
+    };
+    this.focusAnimRaf = requestAnimationFrame(stepFly);
+    return unit;
   }
 }

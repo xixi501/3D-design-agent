@@ -278,6 +278,7 @@ export function initTwinStageDock(host: TwinStageDockHost) {
           <button type="button" class="tsd-btn" data-tsd-hm="cinema">影院沉浸</button>
           <button type="button" class="tsd-btn" data-tsd-hm="night_care">适老起夜</button>
           <button type="button" class="tsd-btn" data-tsd-hm="away_guard">离家布防</button>
+          <button type="button" class="tsd-btn primary" id="tsd-open-plc-drawer">⚡ 端-云-边 PLC 拓扑与价值</button>
         </div>
         <span class="tsd-pill" id="tsd-hm-Readout">电动梦幻帘开启 85% | 4000K 暖白 | Sound X 声波环激活</span>
       </div>
@@ -631,6 +632,16 @@ export function initTwinStageDock(host: TwinStageDockHost) {
       hmReadout.textContent = `电动窗帘平滑调至 ${pct}% | ${cfg.kelvin} | ${cfg.soundWaves ? "Sound X 3D 声波环激活" : "静音守护态"}`;
     });
   });
+  const plcBtn = dock.querySelector<HTMLButtonElement>("#tsd-open-plc-drawer");
+  plcBtn?.addEventListener("click", (ev) => {
+    ev.stopPropagation();
+    (window as any).__actiscapePlcDrawer?.toggle?.("plc");
+    const drawerEl = document.getElementById("harmony-plc-drawer");
+    plcBtn.classList.toggle("active", Boolean(drawerEl && !drawerEl.hidden));
+  });
+  window.addEventListener("actiscape:plc-drawer-visibility", ((ev: CustomEvent) => {
+    plcBtn?.classList.toggle("active", Boolean(ev.detail?.open));
+  }) as EventListener);
 
   const api = {
     openTab,

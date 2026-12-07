@@ -608,4 +608,102 @@ export class HarmonyDevices3DController {
     };
     this.rafId = requestAnimationFrame(tick);
   }
+
+  private pulseGroup = new THREE.Group();
+  private pulseRaf = 0;
+
+  public triggerPlcSignalPulse(colorHex = "#2dd4bf", isAlert = false) {
+    this.setPlcMeshVisible(true);
+    if (!this.pulseGroup.parent) {
+      this.pulseGroup.name = "actiscape-plc-signal-packets";
+      this.group.add(this.pulseGroup);
+    }
+    if (this.pulseRaf) cancelAnimationFrame(this.pulseRaf);
+    this.pulseGroup.clear();
+
+    const host = this.activeDevices.find((d) => d.kind === "plc_host") || this.activeDevices[0];
+    const radars = this.activeDevices.filter((d) => d.kind === "radar_60g");
+    const targets = this.activeDevices.filter((d) => d.kind !== "plc_host");
+    if (!host || !targets.length) return;
+
+    const elevM = this.currentFloorElevM || 3.0;
+    const toVec = (d: HarmonyDevice3DSpec) => {
+      const fOff = (d.floor || 1) === 2 ? elevM : 0;
+      return new THREE.Vector3(d.x / 1000, Math.max(0.2, fOff + d.z / 1000), d.y / 1000);
+    };
+    const hostVec = toVec(host);
+
+    // Expanding 60GHz radar detection rings on ceiling sensors
+    const radarRings: THREE.Mesh[] = [];
+    for (const rd of (radars.length ? radars : [host])) {
+      const rv = toVec(rd);
+      const ring = new THREE.Mesh(
+        new THREE.RingGeometry(0.14, 0.24, 36),
+        new THREE.MeshBasicMaterial({
+          color: colorHex,
+          transparent: true,
+          opacity: 0.92,
+          side: THREE.DoubleSide,
+          depthWrite: false,
+        }),
+      );
+      ring.rotation.x = -Math.PI / 2;
+      ring.position.set(rv.x, rv.y - 0.04, rv.z);
+      this.pulseGroup.add(ring);
+      radarRings.push(ring);
+    }
+
+    // Photon spheres racing along PLC Bezier curves
+    const packets: Array<{ mesh: THREE.Mesh; curve: THREE.QuadraticBezierCurve3 }> = [];
+    for (const tDev of targets) {
+      const tv = toVec(tDev);
+      const fromRadar = tDev.kind === "radar_60g";
+      const pStart = fromRadar ? tv : hostVec;
+      const pEnd = fromRadar ? hostVec : tv;
+      const mid = pStart.clone().lerp(pEnd, 0.5);
+      mid.y = Math.max(pStart.y, pEnd.y) + 0.35;
+      const curve = new THREE.QuadraticBezierCurve3(pStart, mid, pEnd);
+      const orb = new THREE.Mesh(
+        new THREE.SphereGeometry(isAlert ? 0.075 : 0.058, 14, 14),
+        new THREE.MeshBasicMaterial({ color: colorHex }),
+      );
+      this.pulseGroup.add(orb);
+      packets.push({ mesh: orb, curve });
+    }
+
+    if (isAlert) {
+      const alertTex = makeScreenTexture("🚨 60GHz 毫米波姿态告警", "检测到卫浴跌倒风险 | 已通知家属与中控 S2", "#b91c1c", 512, 288);
+      for (const sm of [...this.screenMats, ...this.panelMats]) {
+        sm.map = alertTex;
+        sm.emissiveMap = alertTex;
+        sm.needsUpdate = true;
+      }
+    }
+
+    const t0 = performance.now();
+    const dur = 2400;
+    const tick = (now: number) => {
+      const elapsed = now - t0;
+      const k = Math.min(1, elapsed / dur);
+      const wave = (elapsed % 800) / 800;
+      for (const r of radarRings) {
+        const s = 1 + wave * 4.5;
+        r.scale.set(s, s, 1);
+        (r.material as THREE.MeshBasicMaterial).opacity = (1 - wave) * 0.9;
+      }
+      for (const pkt of packets) {
+        const t = ((elapsed % 950) / 950);
+        pkt.curve.getPoint(t, pkt.mesh.position);
+      }
+      this.three.invalidate();
+      if (k < 1) {
+        this.pulseRaf = requestAnimationFrame(tick);
+      } else {
+        this.pulseGroup.clear();
+        this.pulseRaf = 0;
+        this.three.invalidate();
+      }
+    };
+    this.pulseRaf = requestAnimationFrame(tick);
+  }
 }

@@ -3,6 +3,7 @@ import path from "node:path";
 import type { FastifyInstance } from "fastify";
 import {
   auditSafety,
+  compileUniversalAuXau,
   autoRepairScene,
   checkScene,
   clone,
@@ -127,6 +128,53 @@ export function safetyRoutes(
     const includeSafety = Boolean(
       body.includeSafety || project.plan.source?.safetyProfile?.enabled,
     );
+    let capturedBeforeSummary = (project.plan.source as any)?.beforeRepairSummary;
+    if (!capturedBeforeSummary) {
+      try {
+        const gBef = checkScene(project.plan);
+        const sBef = auditSafety(project.plan, {
+          ...((project.plan.source as any)?.safetyProfile || {}),
+          enabled: true,
+        });
+        const auBef = compileUniversalAuXau(project.plan, sBef);
+        const blkBef = [
+          ...(gBef.issues || []).filter((i: any) => i.level === "error" && i.blocking !== false),
+          ...(sBef.issues || []).filter((i: any) => i.level === "error" && i.blocking !== false),
+        ];
+        if (blkBef.length > 0) {
+          capturedBeforeSummary = {
+            capturedAt: new Date().toISOString(),
+            sourceLabel: "AgentArts 一键自愈前空间隐患初检快照",
+            blockingCount: blkBef.length,
+            radarCoveragePct: Math.round((sBef.radar.coverageRatio || 0.72) * 1000) / 10,
+            minWheelchairDiaMm: sBef.wheelchairCircles?.[0]
+              ? Math.round(sBef.wheelchairCircles[0].maxDiameterMm)
+              : 1120,
+            unanchoredTallCount: project.plan.furniture.filter(
+              (f) => (f.h || 0) >= 1650 && !(f.opt as any)?.wallAnchored,
+            ).length,
+            blockedAuCount: auBef.summary.blockedUnitCount,
+            issues: blkBef.slice(0, 6).map((i: any) => ({
+              code: String(i.code || ""),
+              message: String(i.message || ""),
+              standardRef: String(i.standardRef || "GB 50763 / GB 50011"),
+            })),
+            furnitureBefore: project.plan.furniture.map((f) => ({
+              id: f.id,
+              name: f.name,
+              key: f.key,
+              x: Math.round(f.x),
+              y: Math.round(f.y),
+              w: Math.round(f.w),
+              d: Math.round(f.d),
+              h: Math.round(f.h),
+              rot: Math.round(f.rot || 0),
+              anchored: Boolean((f.opt as any)?.wallAnchored),
+            })),
+          };
+        }
+      } catch {}
+    }
     const repaired = autoRepairScene(project.plan, {
       roomId,
       targetIds,
@@ -137,6 +185,45 @@ export function safetyRoutes(
     let finalProject = project;
     let applied = false;
     const postBlocking = checkScene(repaired.plan).issues.filter((i) => i.level === "error").length;
+    if (postBlocking === 0) {
+      for (const f of repaired.plan.furniture || []) {
+        let nextName = String(f.name || "");
+        if (/^未锚固/.test(nextName) && (f.opt as any)?.wallAnchored) {
+          nextName = nextName.replace(/^未锚固/, "") + "（已加防震墙锚）";
+        } else if (/^挡道老旧/.test(nextName)) {
+          nextName = nextName.replace(/^挡道老旧/, "适老归位") + "（已让出回转区）";
+        }
+        if (nextName !== f.name) {
+          f.name = nextName;
+          const upd = repaired.commands.find((c: any) => c.type === "update" && c.collection === "furniture" && c.id === f.id) as any;
+          if (upd) {
+            upd.patch = { ...(upd.patch || {}), name: nextName };
+          } else {
+            repaired.commands.push({ type: "update", collection: "furniture", id: f.id, patch: { name: nextName } } as any);
+          }
+        }
+      }
+    }
+    if (capturedBeforeSummary) {
+      repaired.plan.source = {
+        ...(repaired.plan.source || project.plan.source || { kind: "safety-profile" }),
+        beforeRepairSummary: capturedBeforeSummary,
+      } as any;
+      const pCmd = repaired.commands.find((c) => c.type === "project") as any;
+      if (pCmd) {
+        pCmd.patch = {
+          ...(pCmd.patch || {}),
+          source: { ...(pCmd.patch?.source || project.plan.source || { kind: "safety-profile" }), beforeRepairSummary: capturedBeforeSummary },
+        };
+      } else if (repaired.commands.length > 0) {
+        repaired.commands.push({
+          type: "project",
+          patch: {
+            source: { ...(project.plan.source || { kind: "safety-profile" }), beforeRepairSummary: capturedBeforeSummary },
+          },
+        } as any);
+      }
+    }
     const srcAny = (repaired.plan.source || project.plan.source) as any;
     if (
       postBlocking === 0 &&

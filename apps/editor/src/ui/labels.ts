@@ -45,7 +45,11 @@ export function roomArea(plan: Plan, roomId: string) {
       r.labels?.some((label: any) => label.id === roomId),
     );
     if (!region) return undefined;
-    return Math.round(((region.bb.w * region.bb.h) / 1_000_000) * 10) / 10;
+    const rectsMm2 = Array.isArray(region.rects) && region.rects.length
+      ? region.rects.reduce((s: number, b: any) => s + Math.max(0, b.w || 0) * Math.max(0, b.h || 0), 0)
+      : 0;
+    const areaMm2 = rectsMm2 > 500_000 ? rectsMm2 : (region.bb?.w || 0) * (region.bb?.h || 0);
+    return Math.round((areaMm2 / 1_000_000) * 10) / 10;
   } catch {
     return undefined;
   }

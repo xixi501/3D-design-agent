@@ -1096,7 +1096,8 @@ export class ChatPanel {
     }
     const activeKeys = new Set(this.memoryChipsCache.map((c) => c.key));
     const pNameEl = document.querySelector<HTMLInputElement>("#project-name");
-    const curTitle = `${this.explicitProjectTitle} ${pNameEl?.value || ""} ${pNameEl?.textContent || ""} ${document.title || ""}`.trim();
+    const liveInputTitle = (pNameEl?.value || pNameEl?.getAttribute("value") || pNameEl?.textContent || "").trim();
+    const curTitle = liveInputTitle || this.explicitProjectTitle || (document.title || "").trim();
     const domainPresets = /具身|实训|高校|科创|研讨/.test(curTitle)
       ? [
           { keyCheck: "具身底盘净宽", label: "+ 具身底盘净宽≥1200mm", note: "保障轮式与双足机器人巡航无干涉" },
@@ -1113,13 +1114,21 @@ export class ChatPanel {
             { keyCheck: "全域客流雷达", label: "+ 全舱 60GHz 空间感知", note: "各体验舱顶吸毫米波覆盖率≥88%" },
             { keyCheck: "无障碍样板舱", label: "+ 适老体验舱国标示范", note: "展厅内置 GB 50763 无障碍回转示范区" },
           ]
-        : /医养|康复|病房|诊/.test(curTitle)
+        : /医养|康复中心|护理院|病房|分诊/.test(curTitle)
           ? [
               { keyCheck: "医用轮椅担架", label: "+ 医用轮椅回转≥1500mm", note: "病房、分诊与助浴区无障碍净圆达标" },
               { keyCheck: "病房跌倒雷达", label: "+ 病房助浴 60GHz 看护", note: "毫米波防跌倒雷达覆盖率≥88% 无盲区" },
               { keyCheck: "药房冷链防震", label: "+ 药柜器械 8 度防倾锚固", note: "高大药架与理疗柜入墙防震固定" },
               { keyCheck: "夜间巡护柔光", label: "+ 2700K 夜间低眩护眼", note: "起夜地脚柔光自动循迹不刺眼" },
               { keyCheck: "零高差防滑", label: "+ 全院零门槛防滑地面", note: "助浴与走廊全程无高差顺接" },
+            ]
+        : /适老|老人|长辈|康养|remy/i.test(curTitle)
+          ? [
+              { keyCheck: "居家轮椅回转", label: "+ 居家轮椅回转≥1500mm", note: "床侧与通道满足 GB 50763 无障碍 360° 原地回转" },
+              { keyCheck: "起夜跌倒雷达", label: "+ 起夜防跌倒 60GHz 看护", note: "顶吸毫米波雷达消除高柜遮挡盲区，覆盖率≥88%" },
+              { keyCheck: "高衣柜防震锚", label: "+ 高衣柜 7 度防震墙锚", note: "高大衣柜/储物柜加装 304 不锈钢 L 型入墙锚固" },
+              { keyCheck: "床底柔光夜灯", label: "+ 2700K 床底柔光夜灯", note: "夜间离床自动点亮 15% 防眩踢脚柔光不刺眼" },
+              { keyCheck: "居家防滑无槛", label: "+ 卧室零门槛防滑木地面", note: "R11 防滑暖橡木地板无高差顺接" },
             ]
           : /中式|合院|茶/.test(curTitle)
             ? [
@@ -1168,7 +1177,7 @@ export class ChatPanel {
 
   private explicitProjectTitle = "";
   mount(host: HTMLElement, projectId: string, projectTitle?: string) {
-    if (typeof projectTitle === "string" && projectTitle.trim()) {
+    if (typeof projectTitle === "string") {
       this.explicitProjectTitle = projectTitle.trim();
     }
     if (this.root.parentElement !== host) host.replaceChildren(this.root);

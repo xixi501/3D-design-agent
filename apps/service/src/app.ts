@@ -36,6 +36,7 @@ import { safetyRoutes } from "./safety-routes.js";
 import { agentartsHubRoutes } from "./agentarts-hub-routes.js";
 import { harnessRoutes } from "./harness-routes.js";
 import { aiRenderRoutes } from "./ai-render-routes.js";
+import { remyRoutes } from "./remy-routes.js";
 import { registerAssetDemo } from "./asset-demo.js";
 
 const VALID_REF_VIEWS = new Set<ReferenceViewLabel>([
@@ -80,7 +81,7 @@ const SUBPATH_PROXY_RE = /^\/(aiforward[0-9A-Za-z_-]+)(?=\/|\?|$)/;
 
 function buildSubpathShim(basePrefix: string): string {
   const b = JSON.stringify(basePrefix);
-  return `<script>(function(){var B=${b};window.__ACTISCAPE_BASE__=B;var AP=/^\\/(api|assets|favicon\\.svg|fonts|hero-assets|landing-showcase|models|showcase-thumbs|textures|uploads)(\\/|\\?|$)/;var ORIG=window.location.origin;function p(u){if(typeof u!=="string")return u;if(u.indexOf(ORIG+"/")===0){var rel=u.slice(ORIG.length);if(rel.indexOf(B+"/")!==0&&rel!==B&&AP.test(rel))return ORIG+B+rel;return u;}if(u.indexOf(B+"/")===0||u===B)return u;if(AP.test(u))return B+u;return u;}function rwHtml(s){if(typeof s!=="string"||s.indexOf("/")<0)return s;s=s.replace(/((?:src|href)\\s*=\\s*["'])\\/(api|assets|favicon\\.svg|fonts|hero-assets|landing-showcase|models|showcase-thumbs|textures|uploads)(?=\\/|\\?|["'])/g,"$1"+B+"/$2");s=s.replace(/(url\\(\\s*['"]?)\\/(api|assets|favicon\\.svg|fonts|hero-assets|landing-showcase|models|showcase-thumbs|textures|uploads)(?=\\/)/g,"$1"+B+"/$2");return s;}try{var ofetch=window.fetch.bind(window);window.fetch=function(input,init){if(typeof input==="string"){input=p(input);}else if(input instanceof URL){input=new URL(p(input.href));}else if(input&&typeof input==="object"&&typeof input.url==="string"){var nu=p(input.url);if(nu!==input.url)input=new Request(nu,input);}return ofetch(input,init);};}catch(e){}try{var OES=window.EventSource;if(OES){var WES=function(u,cfg){var nu=typeof u==="string"?p(u):(u instanceof URL?p(u.href):u);return cfg!==undefined?new OES(nu,cfg):new OES(nu);};WES.prototype=OES.prototype;WES.CONNECTING=OES.CONNECTING;WES.OPEN=OES.OPEN;WES.CLOSED=OES.CLOSED;window.EventSource=WES;}}catch(e){}try{var oxhr=XMLHttpRequest.prototype.open;XMLHttpRequest.prototype.open=function(m,u){var a=Array.prototype.slice.call(arguments);if(typeof u==="string")a[1]=p(u);else if(u instanceof URL)a[1]=p(u.href);return oxhr.apply(this,a);};}catch(e){}try{var oopen=window.open;window.open=function(u){var a=Array.prototype.slice.call(arguments);if(typeof u==="string")a[0]=p(u);return oopen.apply(this,a);};}catch(e){}function patchProp(proto,prop){try{var d=Object.getOwnPropertyDescriptor(proto,prop);if(d&&d.set){Object.defineProperty(proto,prop,{configurable:true,enumerable:d.enumerable,get:d.get,set:function(v){return d.set.call(this,p(v));}});}}catch(e){}}patchProp(HTMLImageElement.prototype,"src");patchProp(HTMLAnchorElement.prototype,"href");patchProp(HTMLLinkElement.prototype,"href");patchProp(HTMLScriptElement.prototype,"src");try{var oset=Element.prototype.setAttribute;Element.prototype.setAttribute=function(k,v){if((k==="src"||k==="href")&&typeof v==="string")v=p(v);return oset.call(this,k,v);};}catch(e){}try{var ih=Object.getOwnPropertyDescriptor(Element.prototype,"innerHTML");if(ih&&ih.set){Object.defineProperty(Element.prototype,"innerHTML",{configurable:true,enumerable:ih.enumerable,get:ih.get,set:function(v){return ih.set.call(this,rwHtml(v));}});}}catch(e){}try{var oiah=Element.prototype.insertAdjacentHTML;Element.prototype.insertAdjacentHTML=function(pos,html){return oiah.call(this,pos,rwHtml(html));};}catch(e){}try{["replaceState","pushState"].forEach(function(fn){var orig=history[fn];if(!orig)return;history[fn]=function(st,ti,u){if(typeof u==="string"&&u.charAt(0)==="/"&&u.charAt(1)!=="/"&&u.indexOf(B+"/")!==0&&u!==B)u=B+u;return orig.call(this,st,ti,u);};});}catch(e){}})();</script>`;
+  return `<script>(function(){var B=${b};window.__ACTISCAPE_BASE__=B;var AP=/^\\/(api|assets|favicon\\.svg|fonts|hero-assets|landing-showcase|models|remy-samples|showcase-renders|showcase-thumbs|textures|uploads)(\\/|\\?|$)/;var ORIG=window.location.origin;function p(u){if(typeof u!=="string")return u;if(u.indexOf(ORIG+"/")===0){var rel=u.slice(ORIG.length);if(rel.indexOf(B+"/")!==0&&rel!==B&&AP.test(rel))return ORIG+B+rel;return u;}if(u.indexOf(B+"/")===0||u===B)return u;if(AP.test(u))return B+u;return u;}function rwHtml(s){if(typeof s!=="string"||s.indexOf("/")<0)return s;s=s.replace(/((?:src|href)\\s*=\\s*["'])\\/(api|assets|favicon\\.svg|fonts|hero-assets|landing-showcase|models|remy-samples|showcase-renders|showcase-thumbs|textures|uploads)(?=\\/|\\?|["'])/g,"$1"+B+"/$2");s=s.replace(/(url\\(\\s*['"]?)\\/(api|assets|favicon\\.svg|fonts|hero-assets|landing-showcase|models|remy-samples|showcase-renders|showcase-thumbs|textures|uploads)(?=\\/)/g,"$1"+B+"/$2");return s;}try{var ofetch=window.fetch.bind(window);window.fetch=function(input,init){if(typeof input==="string"){input=p(input);}else if(input instanceof URL){input=new URL(p(input.href));}else if(input&&typeof input==="object"&&typeof input.url==="string"){var nu=p(input.url);if(nu!==input.url)input=new Request(nu,input);}return ofetch(input,init);};}catch(e){}try{var OES=window.EventSource;if(OES){var WES=function(u,cfg){var nu=typeof u==="string"?p(u):(u instanceof URL?p(u.href):u);return cfg!==undefined?new OES(nu,cfg):new OES(nu);};WES.prototype=OES.prototype;WES.CONNECTING=OES.CONNECTING;WES.OPEN=OES.OPEN;WES.CLOSED=OES.CLOSED;window.EventSource=WES;}}catch(e){}try{var oxhr=XMLHttpRequest.prototype.open;XMLHttpRequest.prototype.open=function(m,u){var a=Array.prototype.slice.call(arguments);if(typeof u==="string")a[1]=p(u);else if(u instanceof URL)a[1]=p(u.href);return oxhr.apply(this,a);};}catch(e){}try{var oopen=window.open;window.open=function(u){var a=Array.prototype.slice.call(arguments);if(typeof u==="string")a[0]=p(u);return oopen.apply(this,a);};}catch(e){}function patchProp(proto,prop){try{var d=Object.getOwnPropertyDescriptor(proto,prop);if(d&&d.set){Object.defineProperty(proto,prop,{configurable:true,enumerable:d.enumerable,get:d.get,set:function(v){return d.set.call(this,p(v));}});}}catch(e){}}patchProp(HTMLImageElement.prototype,"src");patchProp(HTMLAnchorElement.prototype,"href");patchProp(HTMLLinkElement.prototype,"href");patchProp(HTMLScriptElement.prototype,"src");try{var oset=Element.prototype.setAttribute;Element.prototype.setAttribute=function(k,v){if((k==="src"||k==="href")&&typeof v==="string")v=p(v);return oset.call(this,k,v);};}catch(e){}try{var ih=Object.getOwnPropertyDescriptor(Element.prototype,"innerHTML");if(ih&&ih.set){Object.defineProperty(Element.prototype,"innerHTML",{configurable:true,enumerable:ih.enumerable,get:ih.get,set:function(v){return ih.set.call(this,rwHtml(v));}});}}catch(e){}try{var oiah=Element.prototype.insertAdjacentHTML;Element.prototype.insertAdjacentHTML=function(pos,html){return oiah.call(this,pos,rwHtml(html));};}catch(e){}try{["replaceState","pushState"].forEach(function(fn){var orig=history[fn];if(!orig)return;history[fn]=function(st,ti,u){if(typeof u==="string"&&u.charAt(0)==="/"&&u.charAt(1)!=="/"&&u.indexOf(B+"/")!==0&&u!==B)u=B+u;return orig.call(this,st,ti,u);};});}catch(e){}})();</script>`;
 }
 
 function rewriteHtmlForSubpath(html: string, basePrefix: string): string {
@@ -346,6 +347,7 @@ export async function createApp(options: {
   agentartsHubRoutes(app, store, assetProvider);
   void harnessRoutes(app, { store, agentBaseUrl: process.env.ACTISCAPE_AGENT_URL || "http://127.0.0.1:3132" });
   aiRenderRoutes(app, store, options.dataDir, (options as any).customAiRenderer);
+  remyRoutes(app, store, requestWorkspace);
   app.get(
     "/api/catalog",
     {
@@ -490,6 +492,7 @@ export async function createApp(options: {
     reply.hijack();
     const stream = reply.raw;
     stream.writeHead(200, {
+      ...(reply.getHeaders() as any),
       "content-type": "text/event-stream; charset=utf-8",
       "cache-control": "no-cache, no-transform",
       connection: "keep-alive",
@@ -497,7 +500,7 @@ export async function createApp(options: {
     });
     stream.flushHeaders?.();
     stream.write(
-      `:${" ".repeat(2048)}\nretry: 3000\nevent: revision\ndata: ${JSON.stringify({ revision: project.revision })}\n\n`,
+      `:${" ".repeat(2048)}\nretry: 1500\nevent: revision\ndata: ${JSON.stringify({ revision: project.revision })}\n\n`,
     );
     const set = streams.get(id) || new Set();
     set.add(stream);
@@ -506,9 +509,21 @@ export async function createApp(options: {
       if (!stream.writableEnded && !stream.destroyed) {
         stream.write(": heartbeat\n\n");
       }
-    }, 10000);
+    }, 5000);
+    // Cleanly close chunked HTTP stream (emitting valid 0\r\n\r\n EOF) before reverse-proxy idle timeout kills socket mid-chunk
+    const cleanRotate = setTimeout(() => {
+      clearInterval(heartbeat);
+      set.delete(stream);
+      if (!set.size) streams.delete(id);
+      if (!stream.writableEnded && !stream.destroyed) {
+        try {
+          stream.end();
+        } catch {}
+      }
+    }, 22000);
     req.raw.on("close", () => {
       clearInterval(heartbeat);
+      clearTimeout(cleanRotate);
       set.delete(stream);
       if (!set.size) streams.delete(id);
     });

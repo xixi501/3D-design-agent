@@ -170,6 +170,9 @@ export class XauActivityOverlayController {
   public setEnabled(on: boolean, plan?: Plan) {
     this.enabled = on;
     this.group.visible = on;
+    const show1FLbl = !on && (this.three as any).labelsEnabled !== false && this.three.root.visible;
+    for (const sp of ((this.three as any).roomLabels || [])) sp.visible = show1FLbl;
+    (window as any).__actiscapeMultiFloor3D?.setRoomLabelsVisible?.(!on);
     if (plan) this.lastPlan = plan;
     if (on && this.lastPlan) {
       this.rebuild(this.lastPlan);
@@ -361,6 +364,7 @@ export class XauActivityOverlayController {
 
     const { units, flows } = this.inferUnitsAndFlows(plan, floorNum);
     let blockedCount = 0;
+    const placedBadgeCenters: Array<[number, number]> = [];
 
     // 1. Render XAU Territory Zones + Floating Contract Capsules
     for (const u of units) {
@@ -964,7 +968,7 @@ export class XauActivityOverlayController {
     const pos = w0.pos.clone().lerp(w1.pos, t);
     const m = String(this.currentFloorMode);
     const fl: 1 | 2 = pos.y >= this.currentFloorElevM * 0.65 ? 2 : w0.floor;
-    if (fl === 2 && m === "exploded") pos.y += 2.55;
+    if (fl === 2 && m === "exploded") pos.y += 4.55;
     else if (fl === 2 && m === "2") pos.y -= this.currentFloorElevM;
     const dir = w1.pos.clone().sub(w0.pos);
     dir.y = 0;
@@ -1063,6 +1067,7 @@ export class XauActivityOverlayController {
   private applyAvatarPoseAtCurrentDist(nowMs: number, moving: boolean) {
     this.ensurePatrolMounted();
     if (!this.avatarRig) return;
+    this.avatarRig.root.visible = !this.patrolFollowCam;
     const sample = this.samplePatrolAt(this.patrolDist);
     this.avatarRig.root.position.copy(sample.pos);
     const targetYaw = Math.atan2(sample.dir.x, sample.dir.z);
@@ -1083,10 +1088,25 @@ export class XauActivityOverlayController {
 
     if (this.patrolFollowCam) {
       const eyeH = this.avatarRig.roleKind === "wheelchair" ? 1.18 : 1.52;
-      const camGoal = sample.pos.clone().add(new THREE.Vector3(0, eyeH, 0)).addScaledVector(sample.dir, -0.35);
-      const lookGoal = sample.pos.clone().add(new THREE.Vector3(0, eyeH * 0.92, 0)).addScaledVector(sample.dir, 2.35);
-      this.three.camera.position.lerp(camGoal, 0.22);
-      this.three.controls.target.lerp(lookGoal, 0.25);
+      const camGoal = sample.pos.clone().add(new THREE.Vector3(0, eyeH, 0)).addScaledVector(sample.dir, 0.14);
+      const nodes = this.lastPlan?.nodes || [];
+      if (nodes.length >= 3) {
+        const minX = Math.min(...nodes.map((n) => n.x)) * 0.001 + 0.42;
+        const maxX = Math.max(...nodes.map((n) => n.x)) * 0.001 - 0.42;
+        const minZ = Math.min(...nodes.map((n) => n.y)) * 0.001 + 0.42;
+        const maxZ = Math.max(...nodes.map((n) => n.y)) * 0.001 - 0.42;
+        camGoal.x = Math.max(minX, Math.min(maxX, camGoal.x));
+        camGoal.z = Math.max(minZ, Math.min(maxZ, camGoal.z));
+      }
+      const lookGoal = camGoal.clone().add(new THREE.Vector3(0, -0.08, 0)).addScaledVector(sample.dir, 2.4);
+      if ((this as any)._snapFollowNow) {
+        this.three.camera.position.copy(camGoal);
+        this.three.controls.target.copy(lookGoal);
+        (this as any)._snapFollowNow = false;
+      } else {
+        this.three.camera.position.lerp(camGoal, 0.36);
+        this.three.controls.target.lerp(lookGoal, 0.38);
+      }
       this.three.camera.lookAt(this.three.controls.target);
       const mfCtrl = (window as any).__actiscapeMultiFloor3D;
       if (sample.floor === 2) {
@@ -1100,6 +1120,10 @@ export class XauActivityOverlayController {
   }
 
   public playPatrol() {
+    const mfPlay = (window as any).__actiscapeMultiFloor3D;
+    if (mfPlay?.isActiveMultiFloor?.() && mfPlay?.currentMode === "all" && !this.getPatrolStatus().followCamera) {
+      mfPlay.setViewMode?.("exploded");
+    }
     this.ensurePatrolMounted();
     if (this.patrolDist >= this.patrolTotalLen - 0.05) {
       this.patrolDist = 0;
@@ -1116,7 +1140,7 @@ export class XauActivityOverlayController {
           this.patrolRaf = 0;
           return;
         }
-        const dt = Math.min(0.05, Math.max(0.004, (now - this.patrolLastMs) / 1000));
+        const dt = Math.min(0.38, Math.max(0.004, (now - this.patrolLastMs) / 1000));
         this.patrolLastMs = now;
 
         if (now < this.patrolPauseUntilMs) {
@@ -1132,7 +1156,7 @@ export class XauActivityOverlayController {
           this.patrolCurrentBlocked = false;
         }
 
-        const baseSpeedMps = 1.45 * this.patrolSpeed;
+        const baseSpeedMps = Math.max(2.6, (this.patrolTotalLen || 24) / 10.0) * this.patrolSpeed;
         this.patrolDist = Math.min(this.patrolTotalLen, this.patrolDist + baseSpeedMps * dt);
         const sample = this.samplePatrolAt(this.patrolDist);
 
@@ -1213,6 +1237,9 @@ export class XauActivityOverlayController {
     if (on === this.patrolFollowCam) return;
     this.patrolFollowCam = on;
     const mfCtrl = (window as any).__actiscapeMultiFloor3D;
+    if (this.avatarRig?.root) {
+      this.avatarRig.root.visible = !on;
+    }
     this.group.traverse((o) => {
       if ((o as any).isSprite) o.visible = !on;
     });
@@ -1220,7 +1247,14 @@ export class XauActivityOverlayController {
       this.savedPreFollowPose = this.three.getCameraPose();
       this.three.camera.fov = 60;
       this.three.camera.updateProjectionMatrix();
+      if (this.patrolDist < 0.35 && this.patrolTotalLen > 2) {
+        this.patrolDist = Math.min(1.15, this.patrolTotalLen * 0.08);
+      }
+      (this as any)._snapFollowNow = true;
       this.applyAvatarPoseAtCurrentDist(performance.now(), this.patrolPlaying);
+      if (!this.patrolPlaying) {
+        this.playPatrol();
+      }
     } else {
       mfCtrl?.setFullInteriorWalls?.(false);
       if (this.savedPreFollowPose) {

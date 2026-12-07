@@ -334,11 +334,11 @@ export class HarmonyDevices3DController {
 
         // Concentric spatial audio waves
         for (let i = 0; i < 3; i++) {
-          const ringGeo = new THREE.RingGeometry(0.28 + i * 0.36, 0.33 + i * 0.36, 40);
+          const ringGeo = new THREE.RingGeometry(0.28 + i * 0.40, 0.385 + i * 0.40, 48);
           const ringMat = new THREE.MeshBasicMaterial({
-            color: this.currentMode === "cinema" ? "#f59e0b" : "#14b8a6",
+            color: this.currentMode === "cinema" ? "#fbbf24" : "#2dd4bf",
             transparent: true,
-            opacity: modeCfg.soundWaves ? 0.52 - i * 0.11 : 0,
+            opacity: modeCfg.soundWaves ? 0.78 - i * 0.14 : 0,
             side: THREE.DoubleSide,
             depthWrite: false,
           });
@@ -512,11 +512,19 @@ export class HarmonyDevices3DController {
     const prevSunCol = tv.sunLight?.color ? tv.sunLight.color.clone() : new THREE.Color("#ffffff");
     const prevHemiInt = Number(tv.hemiLight?.intensity ?? 0.8);
     this.three.setLightingMood(cfg.lightingMood);
-    const targetSunInt = Number(tv.sunLight?.intensity ?? 1.2);
-    const targetSunCol = tv.sunLight?.color ? tv.sunLight.color.clone() : new THREE.Color("#ffffff");
-    const targetHemiInt = Number(tv.hemiLight?.intensity ?? 0.8);
+    const modeLightMap: Record<HarmonySceneMode, { sunInt: number; sunHex: string; hemiInt: number }> = {
+      welcome: { sunInt: 1.32, sunHex: "#fff4dc", hemiInt: 0.92 },
+      focus: { sunInt: 1.62, sunHex: "#f4f9ff", hemiInt: 1.08 },
+      cinema: { sunInt: 0.18, sunHex: "#5b7cfa", hemiInt: 0.24 },
+      night_care: { sunInt: 0.14, sunHex: "#ffb259", hemiInt: 0.28 },
+      away_guard: { sunInt: 0.42, sunHex: "#94a3b8", hemiInt: 0.36 },
+    };
+    const ml = modeLightMap[mode] || modeLightMap.welcome;
+    const targetSunInt = ml.sunInt;
+    const targetSunCol = new THREE.Color(ml.sunHex);
+    const targetHemiInt = ml.hemiInt;
 
-    const targetScaleX = Math.max(0.26, 1.0 - cfg.curtainOpenRatio * 0.68);
+    const targetScaleX = Math.max(0.16, 1.0 - cfg.curtainOpenRatio * 0.82);
     const curtains = this.collectAllCurtainGroups();
     if (!animate || !curtains.length) {
       for (const grp of curtains) grp.scale.x = targetScaleX;
@@ -584,10 +592,10 @@ export class HarmonyDevices3DController {
         const tSec = now * 0.001;
         for (const item of this.soundWaveRings) {
           const cyc = (tSec * 0.65 + item.phase * 0.31) % 1;
-          const sc = 0.65 + cyc * 2.45;
+          const sc = 0.75 + cyc * 3.65;
           item.mesh.scale.set(sc, sc, 1);
           const mat = item.mesh.material as THREE.MeshBasicMaterial;
-          mat.opacity = Math.max(0.05, (1 - cyc) * 0.56);
+          mat.opacity = Math.max(0.08, (1 - cyc) * 0.82);
         }
         this.three.invalidate();
       }

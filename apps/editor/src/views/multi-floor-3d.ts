@@ -699,6 +699,13 @@ export class MultiFloor3DController {
     this.onInvalidate?.();
   }
 
+  public setRoomLabelsVisible(on: boolean) {
+    this.upperWrapper.traverse((obj) => {
+      if (obj.userData?.is2FRoomLabel) obj.visible = on;
+    });
+    this.onInvalidate?.();
+  }
+
   public isActiveMultiFloor(): boolean {
     return Boolean(this.lastSpec && this.lastSpec.levels.length >= 2);
   }
@@ -784,7 +791,7 @@ export class MultiFloor3DController {
       [(b.x + b.w) / 1000, (b.y + b.h) / 1000],
     ];
     for (const [cx, cz] of corners) {
-      const pts = [new THREE.Vector3(cx, 0, cz), new THREE.Vector3(cx, elevM + 2.55, cz)];
+      const pts = [new THREE.Vector3(cx, 0, cz), new THREE.Vector3(cx, elevM + 4.55, cz)];
       const lg = this.trackGeo(new THREE.BufferGeometry().setFromPoints(pts));
       const lm = this.trackMat(
         new THREE.LineDashedMaterial({
@@ -803,7 +810,7 @@ export class MultiFloor3DController {
     tag1.position.set(b.x / 1000 - 1.35, 1.15, b.y / 1000 - 0.55);
     tag1.scale.set(3.1, 0.52, 1);
     const tag2 = makePillSprite(`2F +${elevM.toFixed(1)}m  ${level2.name}`, "rgba(23, 55, 94, 0.94)", "#ffffff", this.trackTex, this.trackMat);
-    tag2.position.set(b.x / 1000 - 1.35, elevM + 3.65, b.y / 1000 - 0.55);
+    tag2.position.set(b.x / 1000 - 1.35, elevM + 5.65, b.y / 1000 - 0.55);
     tag2.scale.set(3.1, 0.52, 1);
     this.guideGroup.add(tag1, tag2);
 
@@ -983,6 +990,7 @@ export class MultiFloor3DController {
           this.trackMat,
         );
         sp.position.set(lx, ly, lz);
+        sp.userData = { ...(sp.userData || {}), is2FRoomLabel: true };
         this.upperWrapper.add(sp);
       }
     }
@@ -1217,8 +1225,9 @@ export class MultiFloor3DController {
     (window as any).__actiscapeMultiFloor3D = this;
     this.currentMode = mode;
     if (this.barEl) {
-      this.barEl.querySelectorAll<HTMLButtonElement>("button[data-mf]").forEach((b) => {
-        b.classList.toggle("active", b.dataset.mf === String(mode));
+      this.barEl.querySelectorAll<HTMLButtonElement>("button").forEach((b) => {
+        const val = b.dataset.mf || b.dataset.mfmode || b.dataset.mfMode;
+        if (val) b.classList.toggle("active", val === String(mode));
       });
     }
     const showUpper = mode === "all" || mode === "exploded" || mode === 2;
@@ -1230,7 +1239,7 @@ export class MultiFloor3DController {
     (window as any).__actiscapeHarmonyDevices?.setFloorViewMode?.(mode, this.currentElevM);
     (window as any).__actiscapeXauOverlay?.setFloorViewMode?.(mode, this.currentElevM);
     this.guideGroup.visible = mode === "exploded";
-    this.targetExplodeY = mode === "exploded" ? 2.55 : mode === 2 ? -this.currentElevM : 0;
+    this.targetExplodeY = mode === "exploded" ? 4.55 : mode === 2 ? -this.currentElevM : 0;
     this.animateExplode();
     if (triggerFrame) {
       this.onFrameBuilding?.(mode);

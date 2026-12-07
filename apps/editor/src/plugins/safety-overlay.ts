@@ -343,6 +343,11 @@ export class SafetyTwinOverlay {
   }
 
   public hide() {
+    (window as any).__actiscapeSafetyOverlayActive = false;
+    const tvShow = (window as any).__actiscapeThreeView || (this as any).view || (window as any).__actiscape?.three;
+    if (Array.isArray(tvShow?.roomLabels) && !(window as any).__actiscapeXauOverlay?.isEnabled?.()) {
+      for (const sp of tvShow.roomLabels) sp.visible = Boolean(tvShow.labelsVisible && !tvShow.walking && tvShow.cameraPreset !== "eyelevel");
+    }
     this.lastData = undefined;
     this.stopNightRiseSimulation();
     this.clear();
@@ -667,6 +672,11 @@ export class SafetyTwinOverlay {
 
   public render(data: SafetyOverlayData) {
     this.group.visible = true;
+    (window as any).__actiscapeSafetyOverlayActive = true;
+    const tvHide = (window as any).__actiscapeThreeView || (this as any).view || (window as any).__actiscape?.three;
+    if (Array.isArray(tvHide?.roomLabels)) {
+      for (const sp of tvHide.roomLabels) sp.visible = false;
+    }
     this.lastData = data;
     this.clear();
 
@@ -756,10 +766,68 @@ export class SafetyTwinOverlay {
     const okCoverage = radar.coverageRatio >= 0.85;
     const waveColor = okCoverage ? "#2dd4bf" : "#38bdf8";
 
-    radar.sensors.forEach((s, idx) => {
+    const tvRef = (window as any).__actiscapeThreeView || (this as any).view || (window as any).__actiscape?.three;
+    if (tvRef?.renderer) {
+      tvRef.renderer.localClippingEnabled = true;
+    }
+    const planNodes: Array<{ x: number; y: number }> = tvRef?.plan?.nodes || [];
+    const minXm = planNodes.length ? Math.min(...planNodes.map((n) => n.x)) * 0.001 + 0.06 : -50;
+    const maxXm = planNodes.length ? Math.max(...planNodes.map((n) => n.x)) * 0.001 - 0.06 : 50;
+    const minZm = planNodes.length ? Math.min(...planNodes.map((n) => n.y)) * 0.001 + 0.06 : -50;
+    const maxZm = planNodes.length ? Math.max(...planNodes.map((n) => n.y)) * 0.001 - 0.06 : 50;
+    const radarClipPlanes = planNodes.length >= 3
+      ? [
+          new THREE.Plane(new THREE.Vector3(1, 0, 0), -minXm),
+          new THREE.Plane(new THREE.Vector3(-1, 0, 0), maxXm),
+          new THREE.Plane(new THREE.Vector3(0, 0, 1), -minZm),
+          new THREE.Plane(new THREE.Vector3(0, 0, -1), maxZm),
+        ]
+      : undefined;
+
+    // Build fast 2D interior cell lookup from radar.cells (exact polygon union of all rooms, including L-notches!)
+    const cellPtsM = radar.cells.map((c) => ({ x: c.x * 0.001, z: c.y * 0.001 }));
+    const cellHalfM = Math.max(0.16, ((radar.cells[0]?.size || 250) * 0.001) * 0.78);
+    const isInsideFloorPolygon = (px: number, pz: number): boolean => {
+      if (!cellPtsM.length) return true;
+      for (let k = 0; k < cellPtsM.length; k++) {
+        const cp = cellPtsM[k];
+        if (Math.abs(cp.x - px) <= cellHalfM && Math.abs(cp.z - pz) <= cellHalfM) return true;
+      }
+      return false;
+    };
+    const maxRayInsideFloorM = (ox: number, oz: number, cosA: number, sinA: number, capM: number): number => {
+      if (!cellPtsM.length) return capM;
+      let lastInside = 0.25;
+      for (let d = 0.25; d <= capM; d += 0.14) {
+        if (isInsideFloorPolygon(ox + cosA * d, oz + sinA * d)) {
+          lastInside = d;
+        } else {
+          break;
+        }
+      }
+      return Math.max(0.28, lastInside - 0.10);
+    };
+
+    // Keep total visual cones crisp and uncluttered (render up to 8 well-spaced primary pucks visually while heat-field uses full array)
+    const visualSensors: typeof radar.sensors = [];
+    for (const cand of radar.sensors) {
+      if (visualSensors.length >= 8) break;
+      if (!visualSensors.some((v) => Math.hypot(v.x - cand.x, v.y - cand.y) < 2200)) {
+        visualSensors.push(cand);
+      }
+    }
+
+    visualSensors.forEach((s, idx) => {
       const sx = s.x * 0.001;
       const sy = s.z * 0.001;
       const sz = s.y * 0.001;
+      let minBoundaryRadiusM = 1.95;
+      for (let a = 0; a < 360; a += 22.5) {
+        const radA = (a * Math.PI) / 180;
+        const rHit = maxRayInsideFloorM(sx, sz, Math.cos(radA), Math.sin(radA), 2.05);
+        if (rHit < minBoundaryRadiusM) minBoundaryRadiusM = rHit;
+      }
+      minBoundaryRadiusM = Math.max(0.32, minBoundaryRadiusM);
 
       // Industrial matte-white HarmonyOS ceiling sensor housing (3D-draggable!)
       const housing = new THREE.Mesh(
@@ -799,11 +867,13 @@ export class SafetyTwinOverlay {
             transparent: true,
             opacity: 0.45,
             depthWrite: false,
+            clippingPlanes: radarClipPlanes,
           }),
         );
         pulseMesh.rotation.x = -Math.PI / 2;
         pulseMesh.position.set(sx, sy - 0.024, sz);
         this.group.add(pulseMesh);
+        pulseMesh.userData.maxScale = Math.max(1.2, minBoundaryRadiusM / 0.135);
         this.pulseRings.push({ mesh: pulseMesh, baseRadius: 0.12, phase: p * 0.5 + idx * 0.17 });
       }
 
@@ -824,8 +894,11 @@ export class SafetyTwinOverlay {
       const arcPts: THREE.Vector3[] = [];
       for (const deg of angles) {
         const rad = (deg * Math.PI) / 180;
-        const tx = sx + Math.cos(rad) * reachM;
-        const tz = sz + Math.sin(rad) * reachM;
+        const cosR = Math.cos(rad);
+        const sinR = Math.sin(rad);
+        const rayLen = maxRayInsideFloorM(sx, sz, cosR, sinR, Math.min(reachM, 2.35));
+        const tx = sx + cosR * rayLen;
+        const tz = sz + sinR * rayLen;
         rayVerts.push(sx, sy - 0.015, sz, tx, 0.04, tz);
         arcPts.push(new THREE.Vector3(tx, 0.04, tz));
       }
@@ -856,15 +929,16 @@ export class SafetyTwinOverlay {
 
       // Holographic 3D volumetric 60GHz mmWave scan cone + rotating radar sweep sector
       const coneH = Math.max(1.2, sy - 0.05);
-      const coneR = Math.min(2.65, reachM * 0.78);
+      const coneR = Math.min(1.85, reachM * 0.62, minBoundaryRadiusM);
       const volCone = new THREE.Mesh(
         new THREE.ConeGeometry(coneR, coneH, 36, 1, true),
         new THREE.MeshBasicMaterial({
           color: waveColor,
           transparent: true,
-          opacity: 0.065,
+          opacity: 0.075,
           side: THREE.DoubleSide,
           depthWrite: false,
+          clippingPlanes: radarClipPlanes,
         }),
       );
       volCone.position.set(sx, sy - coneH / 2 - 0.02, sz);
@@ -877,9 +951,10 @@ export class SafetyTwinOverlay {
         new THREE.MeshBasicMaterial({
           color: "#5eead4",
           transparent: true,
-          opacity: 0.15,
+          opacity: 0.16,
           side: THREE.DoubleSide,
           depthWrite: false,
+          clippingPlanes: radarClipPlanes,
         }),
       );
       sweepSector.position.set(0, sy - coneH / 2 - 0.02, 0);
@@ -888,9 +963,10 @@ export class SafetyTwinOverlay {
         new THREE.MeshBasicMaterial({
           color: "#2dd4bf",
           transparent: true,
-          opacity: 0.18,
+          opacity: 0.19,
           side: THREE.DoubleSide,
           depthWrite: false,
+          clippingPlanes: radarClipPlanes,
         }),
       );
       floorSweep.rotation.x = -Math.PI / 2;

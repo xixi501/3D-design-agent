@@ -99,7 +99,9 @@ export function initAiRenderPlugin(opts: AiRenderPluginOptions) {
         padding: 18px;
       }
       .air-backdrop[hidden] { display: none !important; }
-      .air-modal {
+      /* Round 2 compact air-side */
+.air-side, .air-controls { gap: 8px !important; padding-bottom: 14px !important; overflow-y: auto !important; }
+.air-modal {
         width: min(92vw, 1460px);
         height: min(90vh, 920px);
         min-width: 720px;
@@ -867,8 +869,7 @@ export function initAiRenderPlugin(opts: AiRenderPluginOptions) {
       const match = history.find(
         (h) =>
           isRenderValidForCurrentRevision(h) &&
-          h.stylePreset === selectedPreset &&
-          h.lightingMood === selectedMood &&
+          ((h.stylePreset === selectedPreset && h.lightingMood === selectedMood) || Boolean(h.cached)) &&
           ((shot.roomId && h.roomId === shot.roomId) ||
             (shot.roomName && h.roomName && (shot.roomName.includes(h.roomName) || h.roomName.includes(shot.roomName))) ||
             (!shot.roomId && !shot.roomName && h.cameraMode === "overview_dollhouse")),
@@ -1203,7 +1204,14 @@ export function initAiRenderPlugin(opts: AiRenderPluginOptions) {
                       : s.status === "error"
                         ? "失败重试"
                         : "待出图";
-                const metaFurn = escHtml(s.furnitureNames.slice(0, 3).join("、") || "空间全览");
+                const _mfLv = (opts.getProject()?.plan?.source as any)?.multiFloor?.levels;
+                const allRoomCount = Array.isArray(_mfLv) && _mfLv.length >= 2
+                  ? _mfLv.reduce((acc: number, lv: any) => acc + (lv?.plan?.rooms?.length || 0), 0)
+                  : ((opts.getProject()?.plan?.rooms || []).length || Math.max(1, albumShots.length - 1));
+                const metaFurn =
+                  s.cameraMode === "overview_dollhouse"
+                    ? escHtml(`覆盖全案 ${allRoomCount} 个功能分区整体建筑布局与动线总览`)
+                    : escHtml(s.furnitureNames.slice(0, 3).join("、") || "空间全览");
                 return `
                   <div class="air-shot-card ${s.selected ? "is-selected" : ""} ${s.status === "done" ? "is-done" : ""}" data-air-card="${escHtml(s.id)}">
                     <div class="air-shot-thumb" data-air-inspect="${escHtml(s.id)}">
@@ -1278,7 +1286,7 @@ export function initAiRenderPlugin(opts: AiRenderPluginOptions) {
         : `一键生成全屋写实画册（已选 ${selectedShotsCount} 个机位）`
       : activeShot?.status === "rendering"
         ? "qwen-image-2.0 照片级渲染中…"
-        : `生成「${activeShot?.label}」写实大片`;
+        : `生成当前机位写实大片`;
 
     backdrop.innerHTML = `
       <div class="air-modal ${wasMax ? "is-maximized" : ""}" role="dialog" aria-label="AI 照片级写实出图工作室">
@@ -1340,7 +1348,7 @@ export function initAiRenderPlugin(opts: AiRenderPluginOptions) {
               <button type="button" class="air-sec-btn" id="air-recapture">${isInspectingAlbumShot ? "去 3D 调整此机位" : "+ 新增当前 3D 机位"}</button>
               <button type="button" class="air-sec-btn" id="air-force-regen" ${albumBusy || activeShot?.status === "rendering" ? "disabled" : ""}>${isInspectingAlbumShot ? "强制重绘此机位" : "强制重绘已选机位"}</button>
               <button type="button" class="air-sec-btn" id="air-download" ${hasDownloadableRender ? "" : "disabled"}>${isInspectingAlbumShot ? "下载当前高清 PNG" : "下载写实大图 PNG"}</button>
-              <button type="button" class="air-sec-btn accent" id="air-to-moodboard">导入物料板与方案书 →</button>
+              <button type="button" class="air-sec-btn accent" id="air-to-moodboard">生成全案物料板与报告</button>
             </div>
           </div>
         </div>

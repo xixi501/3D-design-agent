@@ -1000,7 +1000,15 @@ export class ChatPanel {
   ];
 
   private enqueueMemoryAdd(keyCheck: string) {
-    const preset = ChatPanel.MEMORY_PRESETS.find((p) => p.keyCheck === keyCheck);
+    const btnEl = this.memoryBar.querySelector<HTMLButtonElement>(`button[data-mem-add="${CSS.escape(keyCheck)}"]`);
+    const preset = ChatPanel.MEMORY_PRESETS.find((p) => p.keyCheck === keyCheck) || (btnEl
+      ? {
+          keyCheck,
+          label: btnEl.textContent || keyCheck,
+          activeLabel: `本案要求：${(btnEl.textContent || keyCheck).replace(/^\+\s*/, "")}`,
+          note: (btnEl.title || keyCheck).replace(/^点击锁定为本案业主硬需求：|（仅对当前.*?）$/g, ""),
+        }
+      : undefined);
     if (!preset) return;
     if (!this.memoryChipsCache.some((c) => c.key === preset.keyCheck)) {
       this.memoryChipsCache = [...this.memoryChipsCache, { key: preset.keyCheck, label: preset.activeLabel }];
@@ -1009,7 +1017,7 @@ export class ChatPanel {
     this.memoryPendingOps += 1;
     this.memoryQueue = this.memoryQueue.then(async () => {
       try {
-        await post("/agent/memory", { scopeKey: workspaceId(), note: preset.note }).catch(() => {});
+        await post("/agent/memory", { scopeKey: `${workspaceId()}:${this.projectId || "default"}:${(this.explicitProjectTitle || document.querySelector<HTMLInputElement>("#project-name")?.value || document.querySelector("#project-name")?.textContent || "default").trim()}`, note: preset.note }).catch(() => {});
       } finally {
         this.memoryPendingOps = Math.max(0, this.memoryPendingOps - 1);
         if (this.memoryPendingOps === 0) {
@@ -1025,7 +1033,7 @@ export class ChatPanel {
     this.memoryPendingOps += 1;
     this.memoryQueue = this.memoryQueue.then(async () => {
       try {
-        await post("/agent/memory/delete", { scopeKey: workspaceId(), key }).catch(() => {});
+        await post("/agent/memory/delete", { scopeKey: `${workspaceId()}:${this.projectId || "default"}:${(this.explicitProjectTitle || document.querySelector<HTMLInputElement>("#project-name")?.value || document.querySelector("#project-name")?.textContent || "default").trim()}`, key }).catch(() => {});
       } finally {
         this.memoryPendingOps = Math.max(0, this.memoryPendingOps - 1);
         if (this.memoryPendingOps === 0) {
@@ -1038,7 +1046,7 @@ export class ChatPanel {
   public async refreshHouseholdMemory(force = false) {
     if (!force && this.memoryPendingOps > 0) return;
     try {
-      const scope = encodeURIComponent(workspaceId());
+      const scope = encodeURIComponent(`${workspaceId()}:${this.projectId || "default"}:${(this.explicitProjectTitle || document.querySelector<HTMLInputElement>("#project-name")?.value || document.querySelector("#project-name")?.textContent || "default").trim()}`);
       const res = await api<{
         provider?: string;
         chips?: Array<{ key: string; label: string }>;
@@ -1047,6 +1055,7 @@ export class ChatPanel {
       this.memoryIsCloudSdk = res?.provider === "agentarts-memory-sdk";
       this.memoryChipsCache = Array.isArray(res?.chips) ? res.chips : [];
       this.renderMemoryBar(this.memoryIsCloudSdk);
+      setTimeout(() => this.renderMemoryBar(this.memoryIsCloudSdk), 180);
     } catch {
       if (this.memoryPendingOps === 0) this.renderMemoryBar(this.memoryIsCloudSdk);
     }
@@ -1086,7 +1095,41 @@ export class ChatPanel {
       chipsWrap.append(pill);
     }
     const activeKeys = new Set(this.memoryChipsCache.map((c) => c.key));
-    for (const p of ChatPanel.MEMORY_PRESETS) {
+    const pNameEl = document.querySelector<HTMLInputElement>("#project-name");
+    const curTitle = `${this.explicitProjectTitle} ${pNameEl?.value || ""} ${pNameEl?.textContent || ""} ${document.title || ""}`.trim();
+    const domainPresets = /具身|实训|高校|科创|研讨/.test(curTitle)
+      ? [
+          { keyCheck: "具身底盘净宽", label: "+ 具身底盘净宽≥1200mm", note: "保障轮式与双足机器人巡航无干涉" },
+          { keyCheck: "研讨退椅包络", label: "+ 四岛研讨退椅≥850mm", note: "跨学科围合岛桌双侧退椅与路演视域畅通" },
+          { keyCheck: "算力机柜防震", label: "+ 算力机柜 7 度墙锚", note: "服务器与传感器高柜加装 304 不锈钢 L 型墙锚" },
+          { keyCheck: "多模态无盲区", label: "+ 感知雷达全域≥88%", note: "演练场与创客工坊空间传感无高柜遮挡盲区" },
+          { keyCheck: "开源鸿蒙联动", label: "+ 开源鸿蒙 PLC 实训", note: "联动智慧大屏与多模态教学照明声场" },
+        ]
+      : /旗舰|展厅|商业|办公/.test(curTitle)
+        ? [
+            { keyCheck: "展厅环形动线", label: "+ 旗舰客流净宽≥1400mm", note: "环形参观导览主通道双向错身零拥堵" },
+            { keyCheck: "影院声光联动", label: "+ 98寸影院五模联动", note: "智慧屏巨幕、电动梦幻帘与 Sound X 声场协同" },
+            { keyCheck: "展柜抗震锚固", label: "+ 展陈高柜防震入墙", note: "高宽比超限展柜全部施作隐式防倾覆墙锚" },
+            { keyCheck: "全域客流雷达", label: "+ 全舱 60GHz 空间感知", note: "各体验舱顶吸毫米波覆盖率≥88%" },
+            { keyCheck: "无障碍样板舱", label: "+ 适老体验舱国标示范", note: "展厅内置 GB 50763 无障碍回转示范区" },
+          ]
+        : /医养|康复|病房|诊/.test(curTitle)
+          ? [
+              { keyCheck: "医用轮椅担架", label: "+ 医用轮椅回转≥1500mm", note: "病房、分诊与助浴区无障碍净圆达标" },
+              { keyCheck: "病房跌倒雷达", label: "+ 病房助浴 60GHz 看护", note: "毫米波防跌倒雷达覆盖率≥88% 无盲区" },
+              { keyCheck: "药房冷链防震", label: "+ 药柜器械 8 度防倾锚固", note: "高大药架与理疗柜入墙防震固定" },
+              { keyCheck: "夜间巡护柔光", label: "+ 2700K 夜间低眩护眼", note: "起夜地脚柔光自动循迹不刺眼" },
+              { keyCheck: "零高差防滑", label: "+ 全院零门槛防滑地面", note: "助浴与走廊全程无高差顺接" },
+            ]
+          : /中式|合院|茶/.test(curTitle)
+            ? [
+                { keyCheck: "东方礼序动线", label: "+ 合院礼序动线≥1100mm", note: "影壁玄关、正堂与茶室洄游动线舒朗" },
+                { keyCheck: "博古架防倾覆", label: "+ 博古高柜隐式防震锚", note: "珍藏博古柜与衣柜 7 度抗震入墙固定" },
+                { keyCheck: "长辈茶歇看护", label: "+ 60GHz 隐式康养感知", note: "主卧与茶室顶吸雷达无感守护" },
+                { keyCheck: "胡桃木宣纸风", label: "+ 深胡桃木与宣纸留白", note: "延续东方禅意木作格栅与温润暖光" },
+              ]
+            : ChatPanel.MEMORY_PRESETS;
+    for (const p of domainPresets) {
       if (activeKeys.has(p.keyCheck)) continue;
       const btn = node("button", p.label, "chat-mem-preset");
       btn.type = "button";
@@ -1098,7 +1141,7 @@ export class ChatPanel {
       "div",
       this.memoryChipsCache.length > 0
         ? `已为本案锁定 ${this.memoryChipsCache.length} 项硬要求（换项目不串台），AI 改图自动遵守：`
-        : "点选标签告诉 AI「这套房给谁住」，后续本案改图自动遵守：",
+        : "已按当前空间业态智能匹配核心约束标签，点选即可锁定为 AI 改图硬要求：",
       "chat-memory-desc",
     );
     desc.style.cssText = "font-size:11px;color:#64748b;line-height:1.4;margin:3px 0 6px;";
@@ -1123,24 +1166,38 @@ export class ChatPanel {
     }
   }
 
-  mount(host: HTMLElement, projectId: string) {
+  private explicitProjectTitle = "";
+  mount(host: HTMLElement, projectId: string, projectTitle?: string) {
+    if (typeof projectTitle === "string" && projectTitle.trim()) {
+      this.explicitProjectTitle = projectTitle.trim();
+    }
     if (this.root.parentElement !== host) host.replaceChildren(this.root);
     const context = this.getContext();
     this.context.textContent = context.selectionLabel
       ? `当前选择：${context.selectionLabel}`
       : "可先选中家具，再说“这把椅子”或“它”。";
+    const liveTitleSig = (this.explicitProjectTitle || `${document.querySelector<HTMLInputElement>("#project-name")?.value || ""} ${document.querySelector("#project-name")?.textContent || ""}`).trim();
+    const titleChanged = Boolean(liveTitleSig && (this as any)._lastMountedTitleSig !== liveTitleSig);
+    (this as any)._lastMountedTitleSig = liveTitleSig;
     if (this.projectId !== projectId) {
       this.events?.close();
       this.events = undefined;
       this.watched = undefined;
       this.projectId = projectId;
-    this.starterUserToggled = false;
+      this.starterUserToggled = false;
       this.conversationId = undefined;
       this.tasks = [];
       this.input.value = "";
       this.briefTask = undefined;
       this.sequence++;
+      this.memoryChipsCache = [];
+      this.renderMemoryBar(this.memoryIsCloudSdk);
       void this.load();
+    } else if (titleChanged) {
+      this.starterUserToggled = false;
+      this.memoryChipsCache = [];
+      this.renderMemoryBar(this.memoryIsCloudSdk);
+      void this.refreshHouseholdMemory(true);
     }
     this.renderMode();
   }

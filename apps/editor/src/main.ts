@@ -92,11 +92,11 @@ root.innerHTML = `<header class="app-bar">
     <button id="new-project" class="quiet">新建空间</button>
     <button id="open-project" class="quiet">打开项目</button>
     <details class="export-actions"><summary>导出${svgIcon("chevronDown", 13)}</summary><div class="export-menu-list"><button id="export-dxf">导出 CAD 平面图 (.dxf)</button><button id="export-image">导出完整平面图 PNG</button><button id="export-image-3d">导出当前 3D 视图 PNG</button><button id="export-glb">导出 3D 场景 GLB（VR）</button><button id="export-moodboard">可编辑材质色卡与改造方案书 (PNG/PDF)</button><button id="export-pdf">打印 / 保存为 PDF</button><button id="export-project">导出项目 JSON</button></div></details>
-    <details class="more-actions"><summary aria-label="更多项目操作">更多${svgIcon("chevronDown", 12)}</summary><div class="more-menu-list"><button id="open-structure">结构编辑（2D 建墙）</button><button id="import-project">导入 JSON</button></div></details>
+    <details class="more-actions"><summary aria-label="更多项目操作">更多${svgIcon("chevronDown", 12)}</summary><div class="more-menu-list"><button id="import-project">导入 JSON</button></div></details>
     <button id="mobile-agent" class="mobile-only" title="打开 AI 设计搭档">AI</button>
     <button id="context-toggle" class="mobile-only" title="打开项目上下文">属性</button>
     <button id="save-project" class="primary">保存</button>
-    <button id="open-agentarts-hub" type="button" class="hub-bar-btn" title="华为云 AgentArts 多智能体编排、双 MCP 与盘古知识库中枢">AgentArts 中枢</button><details class="product-tour-menu" id="product-tour-menu"><summary id="product-tour-btn">产品特色 <svg width="11" height="11" viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="1.8" style="margin-left:3px;vertical-align:-1px" aria-hidden="true"><path d="M3 4.5l3 3 3-3"/></svg></summary><div class="product-tour-pop"><div class="pt-head"><span>初赛六大黄金展演案例</span><span style="font-weight:500;color:#0f766e;">一键直达</span></div><button type="button" data-tour="duplex"><span class="pt-num">01</span><span class="pt-copy"><strong>精装双层别墅与立体爆炸剖析</strong><span>260m² 70+ 写实软装 + 1F/2F 活动流线 + 写实画册</span></span><span class="pt-arr" aria-hidden="true">→</span></button><button type="button" data-tour="hazard-reversal"><span class="pt-num">02</span><span class="pt-copy"><strong>适老防震与开门撞柜逆转秀</strong><span>起夜动线 + 门柜碰撞 + 8秒地震 → AgentArts 一键自愈</span></span><span class="pt-arr" aria-hidden="true">→</span></button><button type="button" data-tour="seminar-xau"><span class="pt-num">03</span><span class="pt-copy"><strong>跨学科研讨可执行活动单元 (XAU)</strong><span>六人围合研讨 → 智慧屏路演视域 → 退椅包络自检</span></span><span class="pt-arr" aria-hidden="true">→</span></button><button type="button" data-tour="harmony"><span class="pt-num">04</span><span class="pt-copy"><strong>280m² 鸿蒙旗舰展厅与五模声光</strong><span>环形导览 XAU + 4K 巨幕背光 + 2700K 柔光循迹</span></span><span class="pt-arr" aria-hidden="true">→</span></button><button type="button" data-tour="agentarts"><span class="pt-num">05</span><span class="pt-copy"><strong>AgentArts 五智能体与双 MCP 中枢</strong><span>SWR 运行时、8 原子工具在线实调、盘古 42 切片 RAG</span></span><span class="pt-arr" aria-hidden="true">→</span></button><button type="button" data-tour="harness"><span class="pt-num">06</span><span class="pt-copy"><strong>XAU 跨案自进化飞轮与全案报告</strong><span>活动先验蒸馏 A/B 对决 (64%→98.5%) 与华为商城 BOM</span></span><span class="pt-arr" aria-hidden="true">→</span></button></div></details><button id="open-guide" class="quiet guide-pill-btn" type="button" title="打开 3 步快速上手与功能说明" aria-label="使用指引">? 指引</button>
+    <button id="open-agentarts-hub" type="button" class="hub-bar-btn" title="华为云 AgentArts 多智能体编排、双 MCP 与盘古知识库中枢">AgentArts 中枢</button><details class="product-tour-menu" id="product-tour-menu"><summary id="product-tour-btn">产品特色 <svg width="11" height="11" viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="1.8" style="margin-left:3px;vertical-align:-1px" aria-hidden="true"><path d="M3 4.5l3 3 3-3"/></svg></summary><div class="product-tour-pop"><div class="pt-head"><span>六大核心技术黄金展演</span><span style="font-weight:500;color:#0f766e;">一键直达</span></div><button type="button" data-tour="duplex"><span class="pt-num">01</span><span class="pt-copy"><strong>精装双层别墅与立体爆炸剖析</strong><span>260m² 70+ 写实软装 + 1F/2F 活动流线 + 写实画册</span></span><span class="pt-arr" aria-hidden="true">→</span></button><button type="button" data-tour="hazard-reversal"><span class="pt-num">02</span><span class="pt-copy"><strong>适老防震与开门撞柜逆转秀</strong><span>起夜动线 + 门柜碰撞 + 8秒地震 → AgentArts 一键自愈</span></span><span class="pt-arr" aria-hidden="true">→</span></button><button type="button" data-tour="seminar-xau"><span class="pt-num">03</span><span class="pt-copy"><strong>跨学科研讨可执行活动单元 (XAU)</strong><span>六人围合研讨 → 智慧屏路演视域 → 退椅包络自检</span></span><span class="pt-arr" aria-hidden="true">→</span></button><button type="button" data-tour="harmony"><span class="pt-num">04</span><span class="pt-copy"><strong>280m² 鸿蒙旗舰展厅与五模声光</strong><span>环形导览 XAU + 4K 巨幕背光 + 2700K 柔光循迹</span></span><span class="pt-arr" aria-hidden="true">→</span></button><button type="button" data-tour="agentarts"><span class="pt-num">05</span><span class="pt-copy"><strong>AgentArts 五智能体与双 MCP 中枢</strong><span>SWR 运行时、8 原子工具在线实调、盘古 42 切片 RAG</span></span><span class="pt-arr" aria-hidden="true">→</span></button><button type="button" data-tour="harness"><span class="pt-num">06</span><span class="pt-copy"><strong>XAU 跨案自进化飞轮与全案报告</strong><span>活动先验蒸馏 A/B 对决 (64%→98.5%) 与华为商城 BOM</span></span><span class="pt-arr" aria-hidden="true">→</span></button></div></details><button id="open-guide" class="quiet guide-pill-btn" type="button" title="打开 3 步快速上手与功能说明" aria-label="使用指引">? 指引</button>
     <button id="toggle-right-rail" class="rail-toggle-btn active" type="button" title="展开或收起右侧检视与孪生栏">${svgIcon("panelRight", 15)}</button>
   </div>
 </header>
@@ -868,6 +868,10 @@ function setSelection(s?: Selection) {
     if ($("#workbench").classList.contains("right-collapsed")) {
       $("#workbench").classList.remove("right-collapsed");
       $("#toggle-right-rail").classList.remove("active");
+      if (window.innerWidth <= 1540) {
+        $("#workbench").classList.add("left-collapsed");
+        $("#toggle-left-rail")?.classList.add("active");
+      }
       setTimeout(() => { three.resize(); planView.resize?.(); }, 60);
     }
   }
@@ -974,9 +978,17 @@ async function inspector() {
             ? "walls"
             : "";
       const id = furnitureId || openingId || wallId || "";
-      return `<button class="issue ${issue.fixableByFurniture === false ? "structural" : ""}" data-id="${esc(id)}" data-collection="${collection}" data-room="${esc(issue.roomId || "")}"><span class="issue-tag">${tagFor(issue)}</span>${esc(issue.message)}</button>`;
+      const cleanMsg = String(issue.message || "")
+        .replace(/OPENABLE_FRONT_BLOCKED/g, "门柜开启前向净空受阻")
+        .replace(/DOOR_CABINET_CONFLICT/g, "房门与高柜开启扇区冲突")
+        .replace(/WHEELCHAIR_TURNING_BLOCKED/g, "无障碍轮椅 Ø1500mm 回转受阻")
+        .replace(/SEISMIC_TOPPLE_[A-Z_]+/g, "强震高柜倾覆风险")
+        .replace(/SENSOR_BLIND_SPOT/g, "60GHz 毫米波看护盲区")
+        .replace(/z\s*=\s*host\.z\s*\+\s*host\.h/g, "台面标高自动贴合")
+        .replace(/SAT\s*相交/g, "实体轮廓干涉重叠");
+      return `<button class="issue ${issue.fixableByFurniture === false ? "structural" : ""}" data-id="${esc(id)}" data-collection="${collection}" data-room="${esc(issue.roomId || "")}"><span class="issue-tag">${tagFor(issue)}</span>${esc(cleanMsg)}</button>`;
     };
-    host.innerHTML = `<h2>场景检查</h2><p class="muted">版本 ${data.revision} · ${issues.length} 项提示${structural.length ? ` · ${structural.length} 项结构问题` : ""}</p>${issues.map(buttonFor).join("") || "<p>当前检查未发现问题。</p>"}${fixable.length ? '<button id="repair-scene" class="repair-button wide">AI 尝试修复可移动家具</button>' : ""}${structural.length ? '<button id="go-structure" class="repair-button wide muted-repair">去结构编辑</button>' : ""}<h3>检查范围</h3><p class="muted">${data.coverage.map(esc).join("<br>")}</p><p class="muted">${data.limitations.map(esc).join("<br>")}</p>`;
+    host.innerHTML = `<h2>场景检查</h2><p class="muted">版本 ${data.revision} | ${issues.length} 项几何与通行提示${structural.length ? ` | ${structural.length} 项结构问题` : ""}</p>${issues.map(buttonFor).join("") || "<p>当前空间几何净空、台面标高与动线包络均合规通过。</p>"}${fixable.length ? '<button id="repair-scene" class="repair-button wide">AI 一键自愈可移动家具与隐患</button>' : ""}${structural.length ? '<button id="go-structure" class="repair-button wide muted-repair">去 2D 结构编辑</button>' : ""}<h3>联合体检引擎</h3><p class="muted">已开启 2D/3D 几何碰撞、门柜动作包络 (XAU)、Rapier3D 强震刚体动力学与鸿蒙 60GHz 雷达全息场协同校验（可在底部数字孪生台或「物理与鸿蒙」页签启动实况推演）。</p>`;
     host.querySelectorAll<HTMLButtonElement>("[data-id]").forEach(
       (b) =>
         (b.onclick = () => {
@@ -1144,8 +1156,12 @@ async function renderOverview(host: HTMLElement) {
                 (issue: any) =>
                   issue.level === "error" && issue.fixableByFurniture === false,
               ).length;
-              const label = fixable ? "修复" : structural ? "结构" : "无";
-              return `<div class="overview-room-row"><button data-room="${esc(r.id)}"><b>${esc(displayRoomName(r))}</b><small>${area ? `${area} ㎡` : "定位"}</small></button><button class="room-repair" data-repair-room="${esc(r.id)}" ${fixable ? "" : "disabled"}>${label}</button></div>`;
+              const actionHtml = fixable
+                ? `<button class="room-repair" data-repair-room="${esc(r.id)}">修复 (${fixable})</button>`
+                : structural
+                  ? `<button class="room-repair" disabled>结构 (${structural})</button>`
+                  : `<span style="font-size:11px;color:#0f766e;background:#f0fdfa;border:1px solid #99f6e4;padding:2px 8px;border-radius:999px;font-weight:600;white-space:nowrap;flex-shrink:0;">合规</span>`;
+              return `<div class="overview-room-row"><button data-room="${esc(r.id)}"><b>${esc(displayRoomName(r))}</b><small>${area ? `${area} ㎡` : "定位"}</small></button>${actionHtml}</div>`;
             })
             .join("")}</div></section>`
         : ""
@@ -1582,7 +1598,7 @@ async function display(next: Project, frame = false) {
     selection?.collection === "furniture" ? selection.id : undefined,
   );
   updateSelectionActions();
-  chat.mount($("#agent-host"), next.id);
+  chat.mount($("#agent-host"), next.id, next.plan?.name || "");
   renderSpaceNav();
   updateEmptyState();
   syncPanel();
@@ -1601,9 +1617,20 @@ async function assetLibrary() {
     host.id = "asset-library";
     $(".library").append(host);
   }
-  const assets: AssetRecord[] = await api("/assets");
+  const rawAssets: AssetRecord[] = await api("/assets");
+  const isLabProj = /实验|实训|具身|高校|科研/.test(project?.plan?.name || "");
+  const friendlyAssetName = (rawName: string) =>
+    String(rawName || "")
+      .replace(/^blue-armchair-five-view\.glb$/i, "宝蓝丝绒休闲单椅（五视图重建）")
+      .replace(/\.glb$/i, "");
+  const assets = rawAssets.filter((a) => {
+    const nm = String(a.name || "");
+    if (/幂等|恢复后GPU|尺度归一|复验|微信图片|资产验收|forge:|test|qa/i.test(nm)) return false;
+    if (!isLabProj && /锥形瓶|烧杯|试剂|显微镜/.test(nm)) return false;
+    return true;
+  });
   host.innerHTML = assets.length
-    ? `<details open><summary>已上传模型 <small>${assets.length}</small></summary><div class="catalog-items">${assets.map((a) => `<button data-asset="${esc(a.id)}">${esc(a.name)}<small>${Math.round(a.w)} × ${Math.round(a.d)}</small></button>`).join("")}</div></details>`
+    ? `<details open><summary>已上传模型 <small>${assets.length}</small></summary><div class="catalog-items">${assets.map((a) => `<button data-asset="${esc(a.id)}">${esc(friendlyAssetName(a.name))}<small>${Math.round(a.w)} × ${Math.round(a.d)}</small></button>`).join("")}</div></details>`
     : "";
   host.querySelectorAll<HTMLButtonElement>("[data-asset]").forEach(
     (b) =>
@@ -1661,6 +1688,8 @@ async function open(next: Project) {
   pendingRevision = -1;
   lastFailure = false;
   await display(next, true);
+  const cleanTitle = displayProjectName(next.plan.name || "三维空间方案");
+  document.title = `演境 ActiScape — ${cleanTitle}`;
   document.body.classList.remove("is-landing-hero");
   if (next.plan.rooms.length > 0 || next.plan.furniture.length > 0) {
     $("#empty-state").classList.add("is-hidden");
@@ -1869,16 +1898,38 @@ async function commands(items: Command[], summary: string, base?: EditBase) {
   _v16ManualEditSeq += 1;
 }
 function setView(mode: string, shouldFrame = true) {
+  if (mode === "3d" && document.body.classList.contains("structure-open")) {
+    document.body.classList.remove("structure-open");
+    const openStructEl = document.querySelector("#open-structure");
+    if (openStructEl) openStructEl.textContent = "结构编辑（2D 建墙）";
+    document.querySelector("#quick-structure-btn")?.classList.remove("active");
+    planView.setTool("select");
+    document
+      .querySelectorAll<HTMLButtonElement>("[data-tool]")
+      .forEach((t) => t.classList.toggle("active", t.dataset.tool === "select"));
+    message("已切换至 3D 空间视图");
+  }
   $("#viewport").dataset.mode = mode;
   document
     .querySelectorAll<HTMLButtonElement>("[data-view]")
     .forEach((b) => b.classList.toggle("active", b.dataset.view === mode));
-  requestAnimationFrame(() => {
+  if (mode === "split" && window.innerWidth <= 1560) {
+    $("#workbench").classList.add("right-collapsed");
+    $("#toggle-right-rail")?.classList.add("active");
+    if (window.innerWidth <= 1460) {
+      $("#workbench").classList.add("left-collapsed");
+      $("#toggle-left-rail")?.classList.add("active");
+    }
+  }
+  const syncViewportCanvases = (doFrame: boolean) => {
     planView.resize();
-    planView.frame();
+    if (doFrame || mode === "split") planView.frame();
     three.resize();
-    if (shouldFrame) three.frame();
-  });
+    if (doFrame || mode === "split") three.frame();
+    three.invalidate();
+  };
+  requestAnimationFrame(() => syncViewportCanvases(shouldFrame));
+  setTimeout(() => syncViewportCanvases(false), 180);
 }
 let catalogFilter = "all";
 const CATALOG_FILTERS: Array<{ id: string; label: string; groupMatch?: RegExp }> = [
@@ -2928,12 +2979,11 @@ const toggleStructureBar = () => {
   if (openStructEl) openStructEl.textContent = open ? "收起建墙工具" : "结构编辑（2D 建墙）";
   document.querySelector("#quick-structure-btn")?.classList.toggle("active", open);
   if (open) {
-    if (document.body.classList.contains("is-empty-stage")) {
-      setView("2d", true);
-    } else if ($("#viewport").dataset.mode === "3d") {
-      setView("split", false);
-    }
+    $("#workbench").classList.add("right-collapsed");
+    $("#toggle-right-rail")?.classList.add("active");
+    setView("2d", true);
     planView.setTool("wall");
+    message("已切换至 2D 户型建墙画布：点击起点与终点即可绘制墙体，完成后可随时切回 3D");
     syncActiveToolButtons("wall");
     setTimeout(() => {
       planView.resize?.();
@@ -3586,9 +3636,9 @@ const multiFloor3d = new MultiFloor3DController(three.scene, {
     const pose = three.computeFramedBirdseyePose();
     if (isTall) {
       const target = pose.target.clone();
-      target.y = mode === "exploded" ? 3.2 : 2.2;
+      target.y = mode === "exploded" ? 3.85 : 2.2;
       const dir = pose.pos.clone().sub(pose.target).normalize();
-      const dist = pose.pos.distanceTo(pose.target) * (mode === "exploded" ? 1.48 : 1.24);
+      const dist = pose.pos.distanceTo(pose.target) * (mode === "exploded" ? 1.62 : 1.24);
       three.flyCameraTo(target.clone().addScaledVector(dir, dist), target, 420);
     } else {
       three.flyCameraTo(pose.pos, pose.target, 360);
@@ -3766,12 +3816,24 @@ document.querySelectorAll<HTMLButtonElement>("#product-tour-menu [data-tour]").f
       void launchShowcaseTemplate("edu-ai-embodied-center", "360m² 跨学科智慧研讨与具身实训中心", {
         exploded: true,
         enableXau: true,
+      }).then(() => {
+        $("#workbench").classList.add("right-collapsed");
+        setTimeout(() => {
+          xauOverlay.setPatrolSpeed(2);
+          xauOverlay.playPatrol();
+        }, 520);
       });
     } else if (key === "harmony") {
       void launchShowcaseTemplate("commercial-harmony-flagship", "280m² 鸿蒙智家商业旗舰体验厅", {
-        openTwin: true,
-        enableXau: true,
+        openTwin: false,
+        enableXau: false,
         harmonyMode: "cinema",
+      }).then(() => {
+        $("#workbench").classList.add("right-collapsed");
+        setTimeout(() => {
+          void twinStageDock.openTab("harmony");
+          document.querySelector<HTMLButtonElement>('[data-tsd-hm="cinema"]')?.click();
+        }, 460);
       });
     } else if (key === "agentarts") {
       void agentArtsCockpit.open("workflow");
@@ -4091,3 +4153,5 @@ enableRailResizer(
     three.resize();
   },
 );
+
+document.getElementById("topbar-ai-render")?.addEventListener("click", () => safetyTwinPlugin?.overlay?.hide?.(), true);

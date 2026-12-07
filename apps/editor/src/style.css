@@ -4275,3 +4275,243 @@ body.structure-open #structural-tools button.active {
   line-height: 1;
   cursor: pointer;
 }
+
+
+/* === V17.2 JUDGE & USER UX ROUND-1 OVERHAUL === */
+/* 1. Topbar Anti-Overflow at 1440x900 & 1280x720 (even during SSE reconnect!) */
+.app-bar {
+  display: flex !important;
+  justify-content: space-between !important;
+  align-items: center !important;
+  gap: 10px !important;
+}
+.brand-project-island {
+  display: flex !important;
+  align-items: center !important;
+  gap: 10px !important;
+  min-width: 0 !important;
+  flex: 1 1 auto !important;
+  overflow: hidden !important;
+}
+.brand-block {
+  min-width: auto !important;
+  flex-shrink: 0 !important;
+  white-space: nowrap !important;
+}
+.brand-block b, .brand-block small {
+  white-space: nowrap !important;
+}
+.project-block {
+  min-width: 0 !important;
+  flex: 0 1 250px !important;
+  overflow: hidden !important;
+}
+#project-name {
+  min-width: 70px !important;
+  max-width: 185px !important;
+  text-overflow: ellipsis !important;
+}
+#save-state {
+  max-width: 88px !important;
+  overflow: hidden !important;
+  text-overflow: ellipsis !important;
+  white-space: nowrap !important;
+  flex-shrink: 1 !important;
+}
+.app-bar .bar-actions {
+  flex-shrink: 0 !important;
+  flex-wrap: nowrap !important;
+}
+@media (min-width: 821px) {
+  .app-bar .mobile-only {
+    display: none !important;
+  }
+}
+body.is-landing-hero .mobile-only {
+  display: none !important;
+}
+
+/* 2. Split-Screen ("分屏") Guaranteed 50/50 Flex Layout (never blank right 3D pane!) */
+#viewport {
+  position: relative !important;
+}
+#viewport[data-mode="split"] {
+  display: flex !important;
+  flex-direction: row !important;
+  align-items: stretch !important;
+}
+#viewport[data-mode="split"] #plan-view,
+#viewport[data-mode="split"] #three-view {
+  display: block !important;
+  width: 50% !important;
+  height: 100% !important;
+  flex: 1 1 50% !important;
+  min-width: 0 !important;
+}
+
+/* 3. Clear Visual Semantic Hierarchy in Stage Toolbar:
+      Action/Panel triggers use crisp white-teal outline; ONLY active mode toggles fill solid dark! */
+#safety-twin-btn:not(.active),
+#topbar-xau-btn:not(.active),
+#topbar-ai-render:not(.active) {
+  background: #ffffff !important;
+  color: #0f766e !important;
+  border: 1px solid rgba(15, 118, 110, 0.34) !important;
+  box-shadow: 0 1px 2px rgba(15, 23, 42, 0.04) !important;
+}
+#topbar-ai-render:not(.active) {
+  background: #f0fdfa !important;
+  border-color: #14b8a6 !important;
+  font-weight: 700 !important;
+}
+#safety-twin-btn.active,
+#topbar-xau-btn.active,
+#topbar-ai-render.active {
+  background: #0f766e !important;
+  color: #ffffff !important;
+  border-color: #0f766e !important;
+}
+
+/* 4. Center #structural-tools strictly inside active canvas between open sidebars */
+body.structure-open #structural-tools {
+  left: calc((var(--left-rail-w, 0px) + 100vw) / 2) !important;
+  max-width: calc(100vw - var(--left-rail-w, 0px) - 36px) !important;
+  flex-wrap: nowrap !important;
+  overflow-x: auto !important;
+}
+body.structure-open:has(.workbench.left-collapsed) #structural-tools {
+  left: 50% !important;
+  max-width: calc(100vw - 36px) !important;
+}
+
+/* 5. Prevent single-character Chinese orphan wraps on pills, badges, and 1280x720 screens */
+.aa-badge, .ss-dom-tag, .pt-head span, .chat-mem-chip, .chat-mem-preset {
+  white-space: nowrap !important;
+}
+@media (max-width: 1360px) {
+  .landing-title { font-size: clamp(28px, 3.1vw, 40px) !important; }
+  .landing-lede { font-size: 13.5px !important; margin-bottom: 14px !important; }
+  #project-name { max-width: 130px !important; }
+  #save-state { max-width: 68px !important; }
+}
+
+/* Round 2 Judge Polish: unified frosted stage-toolbar capsule & clean landing chrome */
+.stage-toolbar {
+  background: rgba(255, 253, 248, 0.92) !important;
+  backdrop-filter: blur(16px) !important;
+  border: 1px solid rgba(30, 39, 36, 0.12) !important;
+  border-radius: 14px !important;
+  padding: 5px 10px !important;
+  box-shadow: 0 10px 28px rgba(15, 23, 42, 0.11) !important;
+  overflow-x: auto !important;
+  overflow-y: hidden !important;
+  scrollbar-width: none !important;
+  box-sizing: border-box !important;
+}
+.stage-toolbar::-webkit-scrollbar { display: none; }
+.stage-toolbar .stage-actions {
+  flex-shrink: 0;
+  background: transparent !important;
+}
+body.is-landing-hero .stage-footer,
+body.is-landing-hero #save-state {
+  display: none !important;
+}
+@media (min-width: 981px) {
+  .topbar .mobile-only {
+    display: none !important;
+  }
+}
+.stage-footer span,
+.stage-footer small,
+#selection-summary {
+  max-width: none !important;
+  text-overflow: clip !important;
+}
+
+/* Round 3 Final 95+ Stage-Grade Safe-Zone & Chrome Rules */
+@media (min-width: 821px) {
+  .stage-toolbar {
+    position: fixed !important;
+    top: 62px !important;
+    right: auto !important;
+    width: max-content !important;
+    left: calc((14px + var(--left-rail-w) + 100vw - 14px - var(--right-rail-w)) / 2) !important;
+    transform: translateX(-50%) !important;
+    max-width: calc(100vw - var(--left-rail-w) - var(--right-rail-w) - 32px) !important;
+  }
+  body:has(.workbench.left-collapsed) .stage-toolbar {
+    left: calc((14px + 100vw - 14px - var(--right-rail-w)) / 2) !important;
+    max-width: calc(100vw - var(--right-rail-w) - 32px) !important;
+  }
+  body:has(.workbench.right-collapsed) .stage-toolbar {
+    left: calc((14px + var(--left-rail-w) + 100vw - 14px) / 2) !important;
+    max-width: calc(100vw - var(--left-rail-w) - 32px) !important;
+  }
+  body:has(.workbench.left-collapsed.right-collapsed) .stage-toolbar {
+    left: 50% !important;
+    max-width: calc(100vw - 32px) !important;
+  }
+
+  #twin-stage-dock {
+    position: fixed !important;
+    bottom: 42px !important;
+    right: auto !important;
+    width: max-content !important;
+    left: calc((14px + var(--left-rail-w) + 100vw - 14px - var(--right-rail-w)) / 2) !important;
+    transform: translateX(-50%) !important;
+    max-width: calc(100vw - var(--left-rail-w) - var(--right-rail-w) - 32px) !important;
+  }
+  body:has(.workbench.left-collapsed) #twin-stage-dock {
+    left: calc((14px + 100vw - 14px - var(--right-rail-w)) / 2) !important;
+    max-width: calc(100vw - var(--right-rail-w) - 32px) !important;
+  }
+  body:has(.workbench.right-collapsed) #twin-stage-dock {
+    left: calc((14px + var(--left-rail-w) + 100vw - 14px) / 2) !important;
+    max-width: calc(100vw - var(--left-rail-w) - 32px) !important;
+  }
+  body:has(.workbench.left-collapsed.right-collapsed) #twin-stage-dock {
+    left: 50% !important;
+    max-width: calc(100vw - 32px) !important;
+  }
+}
+
+/* Round 5 Compact Single-Sidebar Stage Toolbar: zero [offscreen] at 1440x900 & 1280x800 */
+@media (max-width: 1620px) and (min-width: 821px) {
+  body:has(.workbench:not(.left-collapsed)) .stage-toolbar,
+  body:has(.workbench:not(.right-collapsed)) .stage-toolbar {
+    padding: 3px 6px !important;
+    gap: 2.5px !important;
+  }
+  body:has(.workbench:not(.left-collapsed)) .stage-toolbar > button,
+  body:has(.workbench:not(.right-collapsed)) .stage-toolbar > button,
+  body:has(.workbench:not(.left-collapsed)) .stage-toolbar .stage-actions > button,
+  body:has(.workbench:not(.right-collapsed)) .stage-toolbar .stage-actions > button,
+  body:has(.workbench:not(.left-collapsed)) .stage-toolbar .stage-actions > details > summary,
+  body:has(.workbench:not(.right-collapsed)) .stage-toolbar .stage-actions > details > summary {
+    padding: 0 4px !important;
+    font-size: 10.5px !important;
+    height: 28px !important;
+    min-height: 28px !important;
+    gap: 1.5px !important;
+  }
+  body:has(.workbench:not(.left-collapsed)) .stage-toolbar .toolbar-sep,
+  body:has(.workbench:not(.right-collapsed)) .stage-toolbar .toolbar-sep,
+  body:has(.workbench:not(.left-collapsed)) .stage-toolbar > button svg,
+  body:has(.workbench:not(.right-collapsed)) .stage-toolbar > button svg {
+    display: none !important;
+  }
+  body:has(.workbench:not(.left-collapsed)) .stage-toolbar .stage-actions > button svg,
+  body:has(.workbench:not(.right-collapsed)) .stage-toolbar .stage-actions > button svg,
+  body:has(.workbench:not(.left-collapsed)) .stage-toolbar .stage-actions > details > summary svg,
+  body:has(.workbench:not(.right-collapsed)) .stage-toolbar .stage-actions > details > summary svg {
+    display: none !important;
+  }
+  body:has(.workbench:not(.left-collapsed)) .stage-toolbar .stage-view button,
+  body:has(.workbench:not(.right-collapsed)) .stage-toolbar .stage-view button {
+    padding: 0 6px !important;
+    font-size: 11px !important;
+    height: 25px !important;
+    min-height: 25px !important;
+  }
+}

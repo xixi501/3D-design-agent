@@ -1507,7 +1507,7 @@ export const SHOWCASE_TEMPLATES: ShowcaseTemplateMeta[] = [
     styleLabel: "暗调电竞",
     roomCount: 1,
     areaSummary: "4.0m × 3.5m（14.0㎡）",
-    highlights: ["深胡桃木地板 + 炭灰地毯 + 拉开窗帘", "双屏电竞工作站 + 侧透主机 + 监听音箱 + RGB 氛围灯", "手办玻璃展示柜 + 洞洞板收纳墙（全部 V100 精模）"],
+    highlights: ["深胡桃木地板 + 炭灰地毯 + 拉开窗帘", "双屏电竞工作站 + 侧透主机 + 监听音箱 + RGB 氛围灯", "手办玻璃展示柜 + 洞洞板收纳墙（全套高精度 PBR 资产）"],
     spec: {
       name: "演境 · 现代暗调电竞房",
       height: 2800,
@@ -1847,6 +1847,7 @@ export function buildTemplatePlan(
           { id: "eh-s2", kind: "control_panel_s2", name: "入户适老语音中控屏 S2", model: "HarmonyOS S2", floor: 1, x: 7960, y: 2250, z: 1350, rot: 270, roomName: "防滑入户玄关" },
           { id: "eh-plc", kind: "plc_host", name: "全屋智能主机 SE", model: "PLC Host", floor: 1, x: 10050, y: 1200, z: 1250, rot: 90, roomName: "防滑入户玄关" },
           { id: "eh-tv", kind: "smart_screen_v5", name: "起居厅智慧屏 S5", model: "Vision S5", floor: 1, x: 6650, y: 3160, z: 1380, rot: 0, roomName: "开放式起居餐厨厅" },
+          { id: "eh-sx", kind: "sound_x", name: "起居厅华为 Sound X 智联音箱", model: "Sound X", floor: 1, x: 5620, y: 3320, z: 0, rot: 0, roomName: "开放式起居餐厨厅" },
         ],
         activityUnits: [
           {
@@ -2169,6 +2170,67 @@ export function buildTemplatePlan(
     plan.source = {
       ...(plan.source || { kind: "safety-profile" }),
       templateId,
+    } as any;
+  }
+  plan.name = meta.name;
+  const derivedRadars = (meta.harmonyDevices || [])
+    .filter((d: any) => (d.floor || 1) === 1 && d.kind === "radar_60g")
+    .map((d: any) => ({
+      id: d.id,
+      name: d.name,
+      x: d.x,
+      y: d.y,
+      z: d.z || 3000,
+      fovDeg: 360,
+      maxRangeMm: 9500,
+    }));
+  if ((derivedRadars.length > 0 || meta.domain === "commercial_showroom" || meta.domain === "edu_lab") && Array.isArray(plan.rooms)) {
+    const ceilZ = Math.min(3350, Math.max(2750, (plan.height || 3000) - 70));
+    const nodes = plan.nodes || [];
+    const minNx = nodes.length ? Math.min(...nodes.map((n: any) => n.x)) + 650 : 650;
+    const maxNx = nodes.length ? Math.max(...nodes.map((n: any) => n.x)) - 650 : 14000;
+    const minNy = nodes.length ? Math.min(...nodes.map((n: any) => n.y)) + 650 : 650;
+    const maxNy = nodes.length ? Math.max(...nodes.map((n: any) => n.y)) - 650 : 10000;
+    const pushIfClear = (id: string, name: string, px: number, py: number, minDist = 1450) => {
+      const x = Math.round(Math.max(minNx, Math.min(maxNx, px)));
+      const y = Math.round(Math.max(minNy, Math.min(maxNy, py)));
+      if (!derivedRadars.some((s: any) => Math.hypot(s.x - x, s.y - y) < minDist)) {
+        derivedRadars.push({
+          id,
+          name,
+          x,
+          y,
+          z: ceilZ,
+          fovDeg: 360,
+          maxRangeMm: 9500,
+        });
+      }
+    };
+    plan.rooms.forEach((rm: any, rIdx: number) => {
+      const rx = Number(rm.x || 0);
+      const ry = Number(rm.y || 0);
+      if (!rx && !ry) return;
+      const rName = rm.name || `空间${rIdx + 1}`;
+      pushIfClear(`auto-rad-${rIdx + 1}-c`, `${rName} 60GHz 顶吸雷达`, rx, ry, 1200);
+      pushIfClear(`auto-rad-${rIdx + 1}-nw`, `${rName} 60GHz 辅传感器 A`, rx - 1450, ry - 1150, 1250);
+      pushIfClear(`auto-rad-${rIdx + 1}-se`, `${rName} 60GHz 辅传感器 B`, rx + 1450, ry + 1150, 1250);
+      pushIfClear(`auto-rad-${rIdx + 1}-ne`, `${rName} 60GHz 辅传感器 C`, rx + 1450, ry - 1150, 1250);
+      pushIfClear(`auto-rad-${rIdx + 1}-sw`, `${rName} 60GHz 辅传感器 D`, rx - 1450, ry + 1150, 1250);
+    });
+  }
+  const isNonGeriatricPublic = meta.domain === "commercial_showroom" || meta.domain === "edu_lab";
+  if (derivedRadars.length || isNonGeriatricPublic) {
+    const prevSp = (plan.source as any)?.safetyProfile || {};
+    plan.source = {
+      ...(plan.source || { kind: "safety-profile" }),
+      safetyProfile: {
+        ...prevSp,
+        enabled: true,
+        elderlyWheelchair: isNonGeriatricPublic ? false : (prevSp.elderlyWheelchair ?? true),
+        radarCheck: true,
+        minRadarCoverageRatio: 0.85,
+        ...(derivedRadars.length ? { radarSensors: derivedRadars } : {}),
+      },
     } as any;
   }
   return { meta, plan };

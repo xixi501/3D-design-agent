@@ -620,7 +620,7 @@ export function initSafetyTwinPlugin(host: SafetyTwinHostBridge) {
   rootEl.innerHTML = `
     <div class="st-intro-card">
       <div class="st-intro-head">
-        <strong>${svgIcon("shield", 15)}居家安全与鸿蒙看护体检</strong>
+        <strong>${svgIcon("shield", 15)}空间安全与鸿蒙感知体检</strong>
         <span class="st-tech-pill" id="st-kb-chip">国标 + 鸿蒙 60GHz</span>
       </div>
       <p class="st-desc">自动检查老人轮椅通行宽度、高柜地震倾倒风险与华为鸿蒙防跌倒雷达盲区，支持一键优化布局并生成改造清单。</p>

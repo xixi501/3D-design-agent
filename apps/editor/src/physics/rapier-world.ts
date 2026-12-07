@@ -597,6 +597,7 @@ export class RapierSeismicDrillController {
     this.finished = false;
     this.startTimeMs = performance.now();
     this.lastFrameMs = this.startTimeMs;
+    this.lastFrameMs = this.startTimeMs;
     this.emitStatus(0, 0);
     this.rafId = requestAnimationFrame((now) => this.step(now));
   }
@@ -653,7 +654,7 @@ export class RapierSeismicDrillController {
 
   private step(nowMs: number) {
     if (!this.running || !this.world) return;
-    const rawDt = Math.min(0.06, Math.max(0.001, (nowMs - (this.lastFrameMs || nowMs)) / 1000));
+    const rawDt = Math.min(1.6, Math.max(0.001, (nowMs - (this.lastFrameMs || nowMs)) / 1000));
     this.lastFrameMs = nowMs;
     this.wallClockElapsedSec = Math.min(this.durationSec, this.wallClockElapsedSec + rawDt * this.timeScale);
     const elapsedSec = this.wallClockElapsedSec;
@@ -682,10 +683,10 @@ export class RapierSeismicDrillController {
     };
 
     // Advance Rapier3D WASM in fixed 60Hz substeps locked 1:1 to real wall-clock elapsedSec
-    const dtStep = 1 / 60;
+    const dtStep = 1 / 30;
     let steps = 0;
     let latest = evalWave(elapsedSec);
-    while (this.simTimeSec + dtStep * 0.5 <= elapsedSec && steps < 24) {
+    while (this.simTimeSec + dtStep * 0.5 <= elapsedSec && steps < 56) {
       this.simTimeSec = Math.min(this.durationSec, this.simTimeSec + dtStep);
       latest = evalWave(this.simTimeSec);
       this.world.gravity = { x: -latest.ax, y: -9.81, z: -latest.az };

@@ -6,16 +6,17 @@ export type TwinDockTab = "xau" | "seismic" | "radar" | "harmony";
 
 const DOCK_CSS = `
 #twin-stage-dock {
-  position: fixed;
+  position: absolute;
   left: 50%;
-  bottom: 58px;
+  bottom: 44px;
   transform: translateX(-50%);
-  z-index: 46;
+  z-index: 36;
   display: flex;
   flex-direction: column;
   gap: 8px;
-  min-width: 680px;
-  max-width: min(940px, calc(100vw - 380px));
+  width: max-content;
+  min-width: 0;
+  max-width: calc(100% - 24px);
   padding: 10px 14px;
   border-radius: 16px;
   background: rgba(15, 23, 42, 0.88);
@@ -26,8 +27,11 @@ const DOCK_CSS = `
   font-size: 12.5px;
   transition: opacity 0.2s ease, transform 0.2s ease;
 }
+#twin-stage-dock [hidden] { display: none !important; }
 body.is-landing-hero #twin-stage-dock,
-body.structure-open #twin-stage-dock {
+body.structure-open #twin-stage-dock,
+#viewport[data-mode="2d"] #twin-stage-dock,
+#viewport:has(#selection-actions:not([hidden])) #twin-stage-dock {
   display: none !important;
 }
 #twin-stage-dock.is-collapsed .tsd-body {
@@ -279,7 +283,71 @@ export function initTwinStageDock(host: TwinStageDockHost) {
       </div>
     </div>
   `;
-  document.body.appendChild(dock);
+  (document.getElementById("viewport") || document.body).appendChild(dock);
+
+  const enforceSingleSidebarAt1560 = (preferKeep: "left" | "right" = "left") => {
+    const wb = document.getElementById("workbench");
+    if (!wb || window.innerWidth > 1560) return;
+    if (!wb.classList.contains("left-collapsed") && !wb.classList.contains("right-collapsed")) {
+      if (preferKeep === "right") {
+        wb.classList.add("left-collapsed");
+        document.getElementById("toggle-left-rail")?.classList.remove("active");
+      } else {
+        wb.classList.add("right-collapsed");
+        document.getElementById("toggle-right-rail")?.classList.remove("active");
+      }
+    }
+  };
+  const syncCanvasSafeChrome = () => {
+    dock.style.removeProperty("left");
+    dock.style.removeProperty("max-width");
+    const stageTb = document.querySelector<HTMLElement>(".stage-toolbar");
+    if (stageTb) {
+      stageTb.style.removeProperty("left");
+      stageTb.style.removeProperty("right");
+      stageTb.style.removeProperty("max-width");
+    }
+  };
+  enforceSingleSidebarAt1560("left");
+  new MutationObserver(() => enforceSingleSidebarAt1560("left")).observe(document.body, {
+    attributes: true,
+    attributeFilter: ["class"],
+  });
+  window.addEventListener("resize", syncCanvasSafeChrome);
+  const wbEl = document.getElementById("workbench");
+  if (wbEl) {
+    let lastLeftCollapsed = wbEl.classList.contains("left-collapsed");
+    let mutGuard = false;
+    new MutationObserver(() => {
+      if (!mutGuard && window.innerWidth <= 1560) {
+        const curL = wbEl.classList.contains("left-collapsed");
+        const curR = wbEl.classList.contains("right-collapsed");
+        if (!curL && !curR) {
+          mutGuard = true;
+          if (lastLeftCollapsed && !curL) {
+            wbEl.classList.add("right-collapsed");
+            document.getElementById("toggle-right-rail")?.classList.remove("active");
+          } else {
+            wbEl.classList.add("left-collapsed");
+            document.getElementById("toggle-left-rail")?.classList.remove("active");
+          }
+          mutGuard = false;
+        }
+        lastLeftCollapsed = wbEl.classList.contains("left-collapsed");
+      }
+      requestAnimationFrame(syncCanvasSafeChrome);
+      setTimeout(syncCanvasSafeChrome, 240);
+    }).observe(wbEl, { attributes: true, attributeFilter: ["class"] });
+  }
+  if (typeof ResizeObserver !== "undefined") {
+    const ro = new ResizeObserver(() => requestAnimationFrame(syncCanvasSafeChrome));
+    const lr = document.querySelector(".agent-rail");
+    const rp = document.querySelector(".context-panel");
+    if (lr) ro.observe(lr);
+    if (rp) ro.observe(rp);
+  }
+  requestAnimationFrame(syncCanvasSafeChrome);
+  setTimeout(syncCanvasSafeChrome, 350);
 
   let activeTab: TwinDockTab | null = null;
   let quakeIntensity: 6 | 7 | 8 = 7;
@@ -312,7 +380,7 @@ export function initTwinStageDock(host: TwinStageDockHost) {
     const slice = pgaSamples.slice(-maxN);
     slice.forEach((pt, idx) => {
       const x = (idx / Math.max(1, maxN - 1)) * w;
-      const y = h / 2 - Math.max(-1, Math.min(1, pt.g / 0.55)) * (h * 0.44);
+      const y = h / 2 - Math.max(-1, Math.min(1, pt.g / 0.24)) * (h * 0.45);
       if (idx === 0) pgaCtx.moveTo(x, y);
       else pgaCtx.lineTo(x, y);
     });
@@ -347,15 +415,19 @@ export function initTwinStageDock(host: TwinStageDockHost) {
 
     const proj = host.getProject();
     if (tab === "xau") {
+      host.getSafetyPlugin()?.overlay?.hide?.();
       host.xauOverlay.setEnabled(true, proj?.plan);
       syncXauUi(host.xauOverlay.getPatrolStatus());
     } else {
-      if (host.xauOverlay.getPatrolStatus().playing) host.xauOverlay.pausePatrol();
+      host.xauOverlay.setEnabled(false);
+      document.getElementById("topbar-xau-btn")?.classList.remove("active");
     }
 
     if (tab === "radar" && proj) {
       await host.getSafetyPlugin()?.runAudit?.();
       refreshRadarKpi();
+    } else {
+      host.getSafetyPlugin()?.overlay?.hide?.();
     }
   };
 
@@ -363,7 +435,9 @@ export function initTwinStageDock(host: TwinStageDockHost) {
     const nextCollapsed = !dock.classList.contains("is-collapsed");
     setCollapsed(nextCollapsed);
     if (nextCollapsed) {
-      host.xauOverlay.pausePatrol();
+      host.xauOverlay.setEnabled(false);
+      host.getSafetyPlugin()?.overlay?.hide?.();
+      document.getElementById("topbar-xau-btn")?.classList.remove("active");
       dock.querySelectorAll(".tsd-tab").forEach((b) => b.classList.remove("active"));
       activeTab = null;
     } else if (!activeTab) {
@@ -377,6 +451,7 @@ export function initTwinStageDock(host: TwinStageDockHost) {
       if (activeTab === tab && !dock.classList.contains("is-collapsed")) {
         setCollapsed(true);
         if (tab === "xau") host.xauOverlay.setEnabled(false);
+        if (tab === "radar") host.getSafetyPlugin()?.overlay?.hide?.();
         btn.classList.remove("active");
         activeTab = null;
         return;
@@ -426,10 +501,17 @@ export function initTwinStageDock(host: TwinStageDockHost) {
     else host.xauOverlay.playPatrol();
   });
   dock.querySelector("#tsd-xau-reset")?.addEventListener("click", () => host.xauOverlay.resetPatrol());
-  scrubEl.addEventListener("input", () => {
+  const handleScrub = () => {
+    const proj = host.getProject();
+    if (!host.xauOverlay.isEnabled() && proj?.plan) {
+      host.xauOverlay.setEnabled(true, proj.plan);
+    }
     host.xauOverlay.pausePatrol();
     host.xauOverlay.seekPatrol(Number(scrubEl.value) / 100);
-  });
+    syncXauUi(host.xauOverlay.getPatrolStatus());
+  };
+  scrubEl.addEventListener("input", handleScrub);
+  scrubEl.addEventListener("change", handleScrub);
   speedBtn.addEventListener("click", () => {
     const next = host.xauOverlay.getPatrolStatus().speed === 1 ? 2 : 1;
     host.xauOverlay.setPatrolSpeed(next);
@@ -539,6 +621,9 @@ export function initTwinStageDock(host: TwinStageDockHost) {
   dock.querySelectorAll<HTMLButtonElement>("[data-tsd-hm]").forEach((btn) => {
     btn.addEventListener("click", () => {
       const mode = btn.dataset.tsdHm as HarmonySceneMode;
+      if (mode !== "away_guard") {
+        host.getSafetyPlugin()?.overlay?.hide?.();
+      }
       dock.querySelectorAll("[data-tsd-hm]").forEach((b) => b.classList.toggle("active", b === btn));
       host.getSafetyPlugin()?.setHarmonySceneMode?.(mode);
       const cfg = HARMONY_SCENE_MODES[mode];
@@ -553,10 +638,20 @@ export function initTwinStageDock(host: TwinStageDockHost) {
     onProjectChanged: () => {
       pgaSamples.length = 0;
       drawSeismograph();
+      radarKpi.textContent = "60GHz 覆盖率检测中…";
+      radarKpi.classList.remove("alert");
+      radarHealBtn.hidden = true;
+      if (activeTab !== "radar") {
+        host.getSafetyPlugin()?.overlay?.hide?.();
+      } else {
+        void host.getSafetyPlugin()?.runAudit?.().then(() => refreshRadarKpi());
+      }
       if (activeTab === "xau") {
+        const proj = host.getProject();
+        if (proj?.plan) host.xauOverlay.setEnabled(true, proj.plan);
         syncXauUi(host.xauOverlay.getPatrolStatus());
-      } else if (activeTab === "radar") {
-        refreshRadarKpi();
+      } else {
+        host.xauOverlay.setEnabled(false);
       }
     },
   };

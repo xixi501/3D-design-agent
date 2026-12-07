@@ -1,3 +1,12 @@
+function sanitizeGalleryCopy(raw: string): string {
+  return String(raw || "")
+    .replace(/obsidianStone/g, "曜石黑奢石")
+    .replace(/sagePanel/g, "法式鼠尾草护墙")
+    .replace(/walnutSlats/g, "胡桃木格栅")
+    .replace(/sinteredStone/g, "暖灰岩板")
+    .replace(/microcement/g, "艺术微水泥")
+    .replace(/V100\s*精模/g, "高精度 PBR 资产");
+}
 import { enhanceStudioModal } from "../ui/window-chrome.js";
 import { api, post } from "../api.js";
 import type { Project } from "../../../../packages/scene-core/src/index.js";
@@ -209,6 +218,10 @@ const GALLERY_CSS = `
   pointer-events: none;
 }
 .sg-cover-area {
+  max-width: calc(100% - 16px);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
   position: absolute;
   left: 8px;
   bottom: 8px;
@@ -235,8 +248,10 @@ const GALLERY_CSS = `
   margin-bottom: 6px;
 }
 .sg-badge {
-  font-size: 11px;
-  padding: 2px 8px;
+  font-size: 10px;
+  padding: 1.5px 6px;
+  backdrop-filter: blur(6px);
+  opacity: 0.92;
   border-radius: 999px;
   background: #f3ede2;
   color: #5a5246;
@@ -475,11 +490,11 @@ export function initSceneGalleryPlugin(host: SceneGalleryHostBridge) {
           <div>
             <div class="sg-kicker">ACTISCAPE CURATED GALLERY · MULTI-TIER SCENES</div>
             <h2>${svgIcon("grid", 17)}精品样板与多房空间画廊</h2>
-            <p class="sg-sub">涵盖高密度精品单间、无障碍连通套间、130㎡三室两厅复杂全屋及安全推演靶场，全部经双重几何与净空门禁验收。</p>
+            <p class="sg-sub">涵盖双层空中别墅、江南新中式合院、三甲医养康复中心、高校具身智能实训楼、商业旗舰展厅及安全自愈靶场，全系通过双重物理门禁验收。</p>
           </div>
           <div class="sg-head-actions" style="display:flex;align-items:center;gap:8px;flex-shrink:0;"><button type="button" class="sg-close" aria-label="关闭">×</button></div>
         </div>
-        <div class="sg-style-bar">
+        <div class="sg-style-bar" ${!hasRooms || document.body.classList.contains("is-landing-hero") ? "style=\"display:none\"" : ""}>
           <strong>${svgIcon("palette")}当前空间一键换装：</strong>
           ${styles
             .map(
@@ -521,7 +536,7 @@ export function initSceneGalleryPlugin(host: SceneGalleryHostBridge) {
                 <div>
                   <h3>${t.name}</h3>
                   <ul class="sg-highlights">
-                    ${(t.highlights || []).slice(0, 3).map((h) => `<li>${h}</li>`).join("")}
+                    ${(t.highlights || []).slice(0, 3).map((h) => `<li>${sanitizeGalleryCopy(h)}</li>`).join("")}
                   </ul>
                 </div>
                 <button type="button" class="sg-open-btn" data-tpl-id="${t.id}" ${

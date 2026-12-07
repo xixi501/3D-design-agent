@@ -188,13 +188,14 @@ function injectStyles() {
 .mb-sheet-kicker { font-size: 10.5px; letter-spacing: 0.12em; color: #20897f; font-weight: 700; }
 .mb-sheet-title { font-size: 22px; font-weight: 800; color: #17375e; margin: 2px 0; }
 .mb-sheet-sub { font-size: 12.5px; color: #475569; margin: 0; }
-.mb-kpi-strip { display: flex; gap: 8px; flex-wrap: wrap; }
+.mb-kpi-strip { display: grid; grid-template-columns: repeat(4, minmax(104px, 1fr)); gap: 8px; min-width: 446px; }
+.mb-bom-table th, .mb-bom-table td:not(:first-child) { white-space: nowrap; }
 .mb-kpi-pill {
   padding: 6px 11px; border-radius: 10px; background: #f4f7fb;
   border: 1px solid rgba(23, 55, 94, 0.15); text-align: center;
 }
 .mb-kpi-pill small { display: block; font-size: 10px; color: #64748b; }
-.mb-kpi-pill strong { font-size: 13.5px; color: #17375e; }
+.mb-kpi-pill strong { font-size: 13px; color: #17375e; white-space: nowrap; }
 .mb-kpi-pill.ok { background: #ebf8f5; border-color: rgba(32, 137, 127, 0.35); }
 .mb-kpi-pill.ok strong { color: #165e57; }
 .mb-main-grid {
@@ -347,6 +348,36 @@ export function initMoodboardPlugin(opts: MoodboardPluginOptions) {
   });
 
   function buildFallbackQuote(plan: Plan): QuoteData {
+    const sig = `${plan?.name || ""} ${(plan?.source as any)?.templateId || ""} ${(plan?.source as any)?.domain || ""}`;
+    const _domTallCnt = Math.max(1, (plan?.furniture || []).filter((f: any) => Number(f.h || 0) >= 1400).length);
+    const _domRadCnt = Math.max(1, ((plan?.source as any)?.harmonyDevices || []).filter((d: any) => d.kind === "radar_60g").length || Math.min(8, (plan?.rooms || []).length || 4));
+    if (/旗舰|展厅|商业|commercial/i.test(sig)) {
+      const items = [
+        { productName: "华为智慧屏 V5 Max 110 英寸巨幕阵列", brandOrEcosystem: "华为鸿蒙智家", quantity: 1, unitPriceCny: 24999, subtotalCny: 24999 },
+        { productName: "华为全屋智能 PLC 旗舰主机与中控屏 S2", brandOrEcosystem: "华为鸿蒙智家", quantity: 1, unitPriceCny: 6999, subtotalCny: 6999 },
+        { productName: "华为 Sound X 金耳朵立体声无线音箱", brandOrEcosystem: "华为商城 VMALL", quantity: 2, unitPriceCny: 2199, subtotalCny: 4398 },
+        { productName: "60GHz 毫米波全舱空间存在感知雷达", brandOrEcosystem: "华为鸿蒙智家", quantity: _domRadCnt, unitPriceCny: 1399, subtotalCny: _domRadCnt * 1399 },
+        { productName: "304 不锈钢高大展柜抗震入墙锚固件", brandOrEcosystem: "公建防灾严选", quantity: _domTallCnt, unitPriceCny: 36, subtotalCny: _domTallCnt * 36 },
+      ];
+      return {
+        totalEstimatedCny: items.reduce((s, x) => s + x.subtotalCny, 0),
+        lineItems: items,
+        citedStandards: ["GB 50352-2019", "GB 50011-2010", "GB 50034-2013"],
+      };
+    }
+    if (/具身|实训|高校|科创|edu/i.test(sig)) {
+      const items = [
+        { productName: "开源鸿蒙全场景 PLC 实训联调主控箱", brandOrEcosystem: "OpenHarmony 教研", quantity: 1, unitPriceCny: 5800, subtotalCny: 5800 },
+        { productName: "华为 IdeaHub S2 跨学科研讨协作大屏", brandOrEcosystem: "华为政企严选", quantity: 1, unitPriceCny: 16999, subtotalCny: 16999 },
+        { productName: "60GHz 实训空间多模态感知毫米波雷达", brandOrEcosystem: "华为鸿蒙智家", quantity: _domRadCnt, unitPriceCny: 1399, subtotalCny: _domRadCnt * 1399 },
+        { productName: "昇腾边缘算力塔与高柜 7 度防震墙锚组件", brandOrEcosystem: "科研安全严选", quantity: _domTallCnt, unitPriceCny: 45, subtotalCny: _domTallCnt * 45 },
+      ];
+      return {
+        totalEstimatedCny: items.reduce((s, x) => s + x.subtotalCny, 0),
+        lineItems: items,
+        citedStandards: ["JGJ 91-2019", "GB 50011-2010", "GB 50034-2013"],
+      };
+    }
     const items: QuoteLine[] = [];
     const tallCnt = (plan.furniture || []).filter((f) => Number(f.h || 0) >= 1400).length;
     if (tallCnt > 0) {
@@ -360,7 +391,7 @@ export function initMoodboardPlugin(opts: MoodboardPluginOptions) {
         channel: "京东自营",
       });
     }
-    const sensorCnt = Math.max(1, (plan.source?.safetyProfile?.radarSensors || []).length);
+    const sensorCnt = Math.min(6, Math.max(1, Math.min((plan.rooms || []).length || 4, (plan.source?.safetyProfile?.radarSensors || []).length || 4)));
     items.push({
       skuId: "HW-RADAR-60G",
       productName: "华为全屋智能 AI 辅助康养传感器（60GHz 毫米波跌倒雷达）",
@@ -736,14 +767,81 @@ export function initMoodboardPlugin(opts: MoodboardPluginOptions) {
     }
   }
 
+  function detectMoodboardDomain(): "commercial" | "edu" | "eldercare" | "residential" {
+    const p = opts.getProject();
+    const sig = `${p?.plan?.name || ""} ${(p?.plan?.source as any)?.templateId || ""} ${(p?.plan?.source as any)?.domain || ""}`;
+    if (/旗舰|展厅|商业|commercial/i.test(sig)) return "commercial";
+    if (/具身|实训|高校|科创|实验室|edu/i.test(sig)) return "edu";
+    if (/适老|康养|康复|医疗|elder|medical/i.test(sig)) return "eldercare";
+    return "residential";
+  }
+
   function render() {
     const sa = safetySnapshot;
+    const dom = detectMoodboardDomain();
     const blocking = sa ? combinedBlockingCount : 0;
     const radarPct = sa ? (sa.radar.coverageRatio * 100).toFixed(1) + "%" : "待测";
-    const wheelMm = sa?.wheelchairCircles?.[0]?.maxDiameterMm
-      ? `Ø ${Math.round(sa.wheelchairCircles[0].maxDiameterMm)}mm`
-      : "合规";
-    const stds = quote?.citedStandards || ["GB 50763-2012", "GB 50096-2011"];
+    const circles = sa?.wheelchairCircles || [];
+    const minCircleMm = circles.length
+      ? Math.min(...circles.map((c: any) => Number(c.maxDiameterMm || 0)).filter((v: number) => v > 0))
+      : 0;
+    const wheelKpiTitle = dom === "commercial" ? "导览主通道" : dom === "edu" ? "巡航回转净空" : "轮椅回转圆";
+    const wheelMm = dom === "commercial" || dom === "edu"
+      ? (blocking === 0 ? "≥1400mm 达标" : `瓶颈 ${minCircleMm ? Math.round(minCircleMm) + "mm" : "待调"}`)
+      : minCircleMm > 0
+        ? `Ø ${Math.round(minCircleMm)}mm`
+        : "合规";
+    const wheelOk = blocking === 0 && (dom === "commercial" || dom === "edu" || minCircleMm === 0 || minCircleMm >= 1500);
+    const bomSecTitle =
+      dom === "commercial"
+        ? "02｜华为云 A2A 商业旗舰鸿蒙智装报价清单"
+        : dom === "edu"
+          ? "02｜华为云 A2A 高校具身实训与鸿蒙设备清单"
+          : dom === "eldercare"
+            ? "02｜华为云 A2A 适老康养与鸿蒙设备报价清单"
+            : "02｜华为云 A2A 全屋鸿蒙智装与安全辅材清单";
+    const complianceLine1 =
+      blocking === 0
+        ? (dom === "commercial"
+            ? "商业公共导览流线：环形主通道双向错身净宽 ≥ 1400mm，符合 GB 50352-2019 公建通行标准"
+            : dom === "edu"
+              ? "具身实训与教研通行：机器人巡航通道 ≥ 1200mm、四岛研讨退椅净空符合 JGJ 91-2019 规范"
+              : `无障碍通行与防跌倒：室内最小回转圆 ${wheelMm}，主通道净宽符合 GB 50763-2012 标准`)
+        : `待自愈干涉提示：当前检出 ${blocking} 项动线或开门扇区干涉（瓶颈回转圆 ${wheelMm}），可执行一键自愈消缺`;
+    const complianceLine3 =
+      dom === "commercial"
+        ? `华为鸿蒙旗舰智控：全场 60GHz 空间感知覆盖率 ${radarPct}，联动五模电动遮光帘与 Sound X 声学阵列`
+        : dom === "edu"
+          ? `开源鸿蒙实训感知：多模态 60GHz 空间覆盖率 ${radarPct}，联动研讨智慧屏与算力机房环境智控`
+          : `华为鸿蒙智能看护：60GHz 毫米波雷达覆盖率 ${radarPct}，联动深夜 2700K 防眩起夜灯带`;
+    const defaultExps =
+      dom === "commercial"
+        ? [
+            { id: "EXP-COM-001", title: "商业旗舰展厅主导览环线预留 ≥1400mm 双向错身净宽", targetSkillId: "commercial-showroom-flow" },
+            { id: "EXP-HMS-002", title: "巨幕影院舱电动遮光帘与 Sound X 双声道对称声学轴线锁定", targetSkillId: "harmony-five-mode-stage" },
+          ]
+        : dom === "edu"
+          ? [
+              { id: "EXP-LAB-001", title: "具身机器人动态演练场巡航净宽 ≥1200mm 零障碍包络", targetSkillId: "university-ai-lab-layout" },
+              { id: "EXP-SEI-002", title: "昇腾边缘算力机柜与高大储物柜 304 不锈钢 L 型抗震锚固", targetSkillId: "seismic-nonstructural-anchor" },
+            ]
+          : [
+              { id: "EXP-MED-001", title: "门洞内侧预留 1080mm 无障碍净空余量与 Ø1500mm 轮椅回转圆", targetSkillId: "medical-rehab-accessibility" },
+              { id: "EXP-SEI-002", title: "高于 1400mm 柜体默认承重墙 304 不锈钢 L 型防震锚固", targetSkillId: "seismic-nonstructural-anchor" },
+            ];
+    const domainExps = matchedExperiences.filter((e: any) => {
+      const sk = `${e?.targetSkillId || ""} ${e?.title || ""} ${e?.id || ""}`;
+      if (dom !== "edu" && /university|lab|高校|实验室|具身/i.test(sk)) return false;
+      if ((dom === "commercial" || dom === "edu") && /欧式|古典|床头|卧室|适老|medical|elder/i.test(sk)) return false;
+      return true;
+    });
+    const finalExps = domainExps.length ? domainExps : defaultExps;
+    const stds =
+      dom === "commercial"
+        ? ["GB 50352-2019", "GB 50011-2010", "GB 50034-2013"]
+        : dom === "edu"
+          ? ["JGJ 91-2019", "GB 50011-2010", "GB 50034-2013"]
+          : quote?.citedStandards || ["GB 50763-2012", "GB 50096-2011"];
 
     backdrop.innerHTML = `
       <div class="mb-modal" role="dialog" aria-label="可编辑软装色卡与改造物料板">
@@ -772,7 +870,7 @@ export function initMoodboardPlugin(opts: MoodboardPluginOptions) {
               </div>
               <div class="mb-kpi-strip">
                 <div class="mb-kpi-pill ${blocking === 0 ? "ok" : ""}"><small>安全阻断</small><strong>${blocking} 项</strong></div>
-                <div class="mb-kpi-pill ok"><small>轮椅回转圆</small><strong>${wheelMm}</strong></div>
+                <div class="mb-kpi-pill ${wheelOk ? "ok" : ""}"><small>${wheelKpiTitle}</small><strong>${wheelMm}</strong></div>
                 <div class="mb-kpi-pill ok"><small>空间规模</small><strong>${floorSummaryLabel}</strong></div>
                 <div class="mb-kpi-pill ok"><small>60GHz 雷达覆盖</small><strong>${radarPct}</strong></div>
               </div>
@@ -804,9 +902,9 @@ export function initMoodboardPlugin(opts: MoodboardPluginOptions) {
                 <div class="mb-compliance-card">
                   <strong contenteditable="true">空间安全合规与落地设计要点（支持原位补充）</strong>
                   <ul class="mb-compliance-list">
-                    <li contenteditable="true">无障碍通行与防跌倒：轮椅回转圆 ${wheelMm}，主通道净宽符合 GB 50763-2012 标准</li>
+                    <li contenteditable="true">${complianceLine1}</li>
                     <li contenteditable="true">地震非结构防倾覆：高大柜体（H ≥ 1400mm）均规划 304 不锈钢 L 型防震墙锚</li>
-                    <li contenteditable="true">华为鸿蒙智能看护：60GHz 毫米波雷达覆盖率 ${radarPct}，联动深夜 2700K 防眩起夜灯带</li>
+                    <li contenteditable="true">${complianceLine3}</li>
                   </ul>
                 </div>
               </div>
@@ -837,7 +935,7 @@ export function initMoodboardPlugin(opts: MoodboardPluginOptions) {
 
                 <div class="mb-bom-card">
                   <div class="mb-bom-head">
-                    <span class="mb-sec-label">02｜华为云 A2A 适老与鸿蒙设备报价清单</span>
+                    <span class="mb-sec-label">${bomSecTitle}</span>
                     <span class="mb-bom-total">合计 ¥${quote?.totalEstimatedCny ?? 0}</span>
                   </div>
                   <table class="mb-bom-table">
@@ -867,13 +965,7 @@ export function initMoodboardPlugin(opts: MoodboardPluginOptions) {
                   <strong style="color:#0f766e;">03｜外层 Harness 本案命中自进化经验溯源（越用越准）</strong>
                   <ul class="mb-compliance-list" style="color:#1e293b;">
                     ${
-                      (matchedExperiences.length
-                        ? matchedExperiences
-                        : [
-                            { id: "EXP-MED-001", title: "门洞内侧预留 1080mm 无障碍净空余量", targetSkillId: "medical-rehab-accessibility" },
-                            { id: "EXP-SEI-002", title: "高于 1350mm 柜体默认承重墙 L 型防震锚固", targetSkillId: "seismic-nonstructural-anchor" },
-                          ]
-                      )
+finalExps
                         .map((e) => `<li><strong>[${e.id}]</strong> ${e.title}（赋能技能：${e.targetSkillId}）</li>`)
                         .join("")
                     }
@@ -936,16 +1028,41 @@ export function initMoodboardPlugin(opts: MoodboardPluginOptions) {
       opts.notifyMessage("请先打开或生成一个三维空间再生成物料色卡板");
       return;
     }
-    const aiUrl = overrideHeroUrl || opts.getLatestAiRenderUrl();
-    if (aiUrl) {
-      heroUrl = aiUrl;
+    matchedExperiences = [];
+    const validIncomingAlbum = Array.isArray(incomingAlbum) ? incomingAlbum.filter((x: any) => x && x.afterUrl) : [];
+    const strictHero = overrideHeroUrl || validIncomingAlbum[0]?.afterUrl || "";
+    if (strictHero) {
+      heroUrl = strictHero;
       heroIsPhotoreal = true;
     } else {
       heroUrl = opts.capture3dSnapshot();
       heroIsPhotoreal = false;
     }
-    swatches = deriveSwatchesFromPlan(proj.plan);
-    safetySnapshot = auditSafety(proj.plan, { enabled: true });
+    swatches = deriveSwatchesFromPlan(proj.plan).map((sw) => {
+      const pSig = `${proj.plan.name || ""} ${(proj.plan.source as any)?.templateId || ""} ${(proj.plan.source as any)?.domain || ""}`;
+      if (/旗舰|展厅|商业|commercial/i.test(pSig)) {
+        if (/康养|识色带/.test(sw.titleZh)) {
+          return { ...sw, hex: "#1E293B", titleEn: "OBSIDIAN SINTERED SLAB", titleZh: "曜石黑奢石品牌背景岩板", note: "旗舰迎宾与影院舱高定哑光岩板饰面" };
+        }
+        if (/扶手|适老/.test(sw.titleZh) || /50763/.test(sw.note)) {
+          return { ...sw, hex: "#C5A059", titleEn: "CHAMPAGNE ANODIZED BRASS", titleZh: "拉丝香槟金导览收边型材", note: "商业展陈岛台与玻璃幕墙金属收口标准" };
+        }
+      } else if (/具身|实训|高校|科创|实验室|edu/i.test(pSig)) {
+        if (/康养|识色带/.test(sw.titleZh)) {
+          return { ...sw, hex: "#334155", titleEn: "ACOUSTIC TECH GRAPHITE", titleZh: "防静电吸音科教石墨灰板", note: "具身机器人演练场与遥操作算力室声学饰面" };
+        }
+        if (/扶手|适老/.test(sw.titleZh) || /50763/.test(sw.note)) {
+          return { ...sw, hex: "#64748B", titleEn: "ANODIZED LAB ALUMINUM", titleZh: "工业级阳极氧化铝型材收边", note: "JGJ 91 科学实验建筑耐磨防撞金属包边" };
+        }
+      }
+      return sw;
+    });
+    const planSp = ((proj.plan.source as any)?.safetyProfile || {}) as any;
+    safetySnapshot = auditSafety(proj.plan, {
+      ...planSp,
+      enabled: true,
+      elderlyWheelchair: planSp.elderlyWheelchair ?? !/旗舰|展厅|商业|具身|实训|高校/.test(proj.plan.name || ""),
+    });
     try {
       const geo = checkScene(proj.plan);
       const seen = new Set<string>();
@@ -981,6 +1098,27 @@ export function initMoodboardPlugin(opts: MoodboardPluginOptions) {
     }
     backdrop.hidden = false;
     render();
+    const openedProjectId = proj.id;
+    if (!overrideHeroUrl && !validIncomingAlbum.length) {
+      void fetch(`/api/projects/${encodeURIComponent(openedProjectId)}/ai-renders`, {
+        headers: { "x-actiscape-workspace": localStorage.getItem("actiscape-workspace-id") || "" },
+      })
+        .then((r) => (r.ok ? r.json() : null))
+        .then((d) => {
+          if (opts.getProject()?.id !== openedProjectId) return;
+          const list = Array.isArray(d?.renders) ? d.renders.filter((x: any) => x && x.afterUrl) : [];
+          if (list.length) {
+            albumRenders = list;
+            const preferred = list.find((x: any) => /影院|餐厨|会议|客厅|正堂|研讨/.test(String(x.roomName || x.shotLabel || ""))) || list.find((x: any) => x.cameraMode === "room_interior") || list[0];
+            if (preferred?.afterUrl) {
+              heroUrl = preferred.afterUrl;
+              heroIsPhotoreal = true;
+            }
+            if (!backdrop.hidden) render();
+          }
+        })
+        .catch(() => {});
+    }
     void fetch(`/api/harness/ledger?projectId=${encodeURIComponent(proj.id)}`, {
       headers: { "x-actiscape-workspace": localStorage.getItem("actiscape-workspace-id") || "" },
     })

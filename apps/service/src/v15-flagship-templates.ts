@@ -249,7 +249,7 @@ export const V15_FLAGSHIP_TEMPLATES: V15FlagshipTemplateExt[] = [
       },
     ],
     spec: {
-      name: "1F 首层 L 型挑空会客与中西双厨长辈层",
+      name: "260㎡ 鸿蒙全屋智能双层空中别墅",
       height: 3150,
       phase: "renovate",
       autoElec: false,
@@ -535,6 +535,7 @@ export const V15_FLAGSHIP_TEMPLATES: V15FlagshipTemplateExt[] = [
         { key: "chair", name: "团圆餐椅东", at: [9230, 2450], rot: 90 },
         { key: "counter", name: "中厨双灶洗切橱柜", at: [11900, 4250], rot: 0, w: 2400, d: 600, h: 880 },
         { key: "hood", name: "中式深腔油烟机", at: [11350, 4180], z: 1680, rot: 0 },
+        { key: "cabWall", name: "中厨实木格栅吊柜", at: [12450, 4050], z: 1650, rot: 0, w: 1200, d: 350, h: 720, placement: "wall" },
         { key: "fridgeDouble", name: "嵌入式对开门冰箱", at: [13120, 5450], rot: 90 },
         // Guest Washroom & Stair Hall
         { key: "vanity", name: "客卫青石洗手台", at: [9200, 9720], rot: 180 },
@@ -606,7 +607,7 @@ export const V15_FLAGSHIP_TEMPLATES: V15FlagshipTemplateExt[] = [
     areaSummary: "12.8m × 9.8m 挑空退台跃层（212㎡ | 8大法式分区 | 鼠尾草绿护墙板+挑空沙龙+花园露台）",
     highlights: [
       "法式艺术挑空跃层：1F 法式护墙玄关、吹拔奶油沙龙客厅、瀑布岛台餐厨、精致客卫；2F 挑空画廊、法式主卧、鹅卵石浴缸主卫与阳光花园露台",
-      "全屋搭载法式线条护墙板（sagePanel）、圆润羊羔绒弧形沙发、立式钢琴、抛物线钓鱼灯与双层柔光纱帘",
+      "全屋搭载法式线条护墙板（法式鼠尾草护墙）、圆润羊羔绒弧形沙发、立式钢琴、抛物线钓鱼灯与双层柔光纱帘",
       "内置鸿蒙五模柔光声场联动与双层浪漫居家 XAU 动态走位流线",
     ],
     domain: "duplex_villa",
@@ -992,6 +993,7 @@ export const V15_FLAGSHIP_TEMPLATES: V15FlagshipTemplateExt[] = [
         { at: [14000, 3100], name: "1F 精密传感器与电池库", mat: "matteTile", wallMat: "latexWhite", ceil: { type: "none" } },
         { at: [2800, 8000], name: "1F 科创迎宾与成果展厅", mat: "marble", wallMat: "latexWarm", ceil: { type: "edge", drop: 120, edgeW: 300, cove: true } },
         { at: [8800, 8500], name: "1F 开源鸿蒙硬件创客工坊", mat: "oak", wallMat: "latexWarm", ceil: { type: "flat", drop: 90, edgeW: 280, cove: true } },
+        { at: [13800, 8500], name: "1F 科创折跑楼梯前厅", mat: "marble", wallMat: "latexWarm", ceil: { type: "none" } },
       ],
       furniture: [
         // Embodied Robot Arena + Operator Stations
@@ -1110,7 +1112,7 @@ export const V15_FLAGSHIP_TEMPLATES: V15FlagshipTemplateExt[] = [
     areaSummary: "15.4m × 11.2m L型街角高挑展厅（276㎡ | 7大商业体验舱 | 迎宾厅+影院舱+餐厨舱+康养舱+会议签约）",
     highlights: [
       "非方盒 L 型街角商业展厅：含玻璃幕墙迎宾接待前厅、98寸全屋影院沉浸舱、智慧餐厨 PLC 体验舱、适老康养样板舱、十人远程会议室、VIP 签约室与研发工位区",
-      "黑曜石奢石品牌背景墙（obsidianStone）配圆弧木格栅总控迎宾台、瀑布岩板岛台与全套高精陈列软装",
+      "黑曜石奢石品牌背景墙（曜石黑奢石）配圆弧木格栅总控迎宾台、瀑布岩板岛台与全套高精陈列软装",
       "一键切换「归家迎宾 / 专注研学 / 影院沉浸 / 适老起夜 / 离家布防」五模，全场窗帘、Sound X 声波环与灯光同步物理级演出",
     ],
     domain: "commercial_showroom",
@@ -1121,7 +1123,13 @@ export const V15_FLAGSHIP_TEMPLATES: V15FlagshipTemplateExt[] = [
       { id: "com-tv-cinema", kind: "smart_screen_v5", name: "华为智慧屏 V5 Max 110英寸", model: "Vision V5 Max", floor: 1, x: 2900, y: 240, z: 1550, rot: 0, roomName: "98寸全屋影院沉浸体验舱" },
       { id: "com-sx-l", kind: "sound_x", name: "华为 Sound X 金耳朵左声道", model: "Sound X 2024", floor: 1, x: 1350, y: 520, z: 0, rot: 0, roomName: "98寸全屋影院沉浸体验舱" },
       { id: "com-sx-r", kind: "sound_x", name: "华为 Sound X 金耳朵右声道", model: "Sound X 2024", floor: 1, x: 4450, y: 520, z: 0, rot: 0, roomName: "98寸全屋影院沉浸体验舱" },
-      { id: "com-rad-care", kind: "radar_60g", name: "60GHz 康养样板舱演示雷达", model: "AI 康养传感器", floor: 1, x: 13400, y: 5600, z: 3350, rot: 0, roomName: "鸿蒙适老康养样板舱" },
+      { id: "com-rad-care", kind: "radar_60g", name: "60GHz 康养样板舱演示雷达", model: "AI 康养传感器", floor: 1, x: 13500, y: 5400, z: 3350, rot: 0, roomName: "鸿蒙适老康养样板舱" },
+      { id: "com-rad-cinema", kind: "radar_60g", name: "60GHz 影院舱空间感知雷达", model: "AI 空间传感器", floor: 1, x: 2900, y: 3300, z: 3350, rot: 0, roomName: "98寸全屋影院沉浸体验舱" },
+      { id: "com-rad-kitchen", kind: "radar_60g", name: "60GHz 餐厨舱空间感知雷达", model: "AI 空间传感器", floor: 1, x: 8700, y: 3300, z: 3350, rot: 0, roomName: "智慧餐厨 PLC 联动体验舱" },
+      { id: "com-rad-lobby", kind: "radar_60g", name: "60GHz 迎宾前厅客流感知雷达", model: "AI 空间传感器", floor: 1, x: 2900, y: 8900, z: 3350, rot: 0, roomName: "玻璃幕墙迎宾接待前厅" },
+      { id: "com-rad-meet", kind: "radar_60g", name: "60GHz 协作会议室存在雷达", model: "AI 空间传感器", floor: 1, x: 7800, y: 8900, z: 3350, rot: 0, roomName: "IdeaHub 远程协作会议室" },
+      { id: "com-rad-vip", kind: "radar_60g", name: "60GHz VIP 签约室感知雷达", model: "AI 空间传感器", floor: 1, x: 11200, y: 9100, z: 3350, rot: 0, roomName: "VIP 尊享签约洽谈室" },
+      { id: "com-rad-rd", kind: "radar_60g", name: "60GHz 研发工位区节能雷达", model: "AI 空间传感器", floor: 1, x: 14000, y: 9100, z: 3350, rot: 0, roomName: "后区全屋方案研发工位区" },
     ],
     activityUnits: [
       {
@@ -1233,7 +1241,6 @@ export const V15_FLAGSHIP_TEMPLATES: V15FlagshipTemplateExt[] = [
         { key: "rug", name: "影院舱吸音羊毛地毯", at: [2900, 2900], rot: 0, w: 3600, d: 2600 },
         { key: "coffeeTable", name: "无线充岩板茶几", at: [2900, 2850], rot: 0 },
         { key: "theaterSofa", name: "头等舱电动影院沙发", at: [2900, 4450], rot: 180 },
-        { key: "chandelier", name: "影院舱星环水晶吊灯", at: [2900, 2850], z: 2650, rot: 0, w: 1150, d: 1150, h: 580, placement: "ceiling" },
         { key: "curtain", name: "影院舱西幕墙电动遮光帘", at: [220, 3300], rot: 270, w: 3600 },
 
         // Pod 2: Smart Kitchen & Dining Pod

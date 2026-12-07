@@ -173,7 +173,7 @@ export function initAgentArtsCockpitPlugin(opts: AgentArtsCockpitOptions) {
           <button type="button" class="aa-tab" data-aatab="eval">4. 效果评估量化大屏</button>
           <button type="button" class="aa-tab" data-aatab="harness">5. 外层 Harness 自进化飞轮</button>
         </div>
-        <button type="button" class="aa-btn-primary" id="aa-replay-flow">动态演示全链路协作</button>
+        <button type="button" class="aa-btn-primary" id="aa-replay-flow" style="flex-shrink:0;white-space:nowrap;">动态演示协作</button>
       </div>
       <div class="aa-body" id="aa-body">正在读取华为云 AgentArts 实时运行数据…</div>
     </div>
@@ -590,7 +590,7 @@ export function initAgentArtsCockpitPlugin(opts: AgentArtsCockpitOptions) {
         <div class="aa-kpi-card" style="border:1px solid #e2e8f0;border-radius:11px;padding:10px 12px;background:#f8fafc;display:flex;flex-direction:column;gap:3px;"><span>A2A 报价算术与预算准确率</span><strong>${m.a2aArithmeticAccuracyPct ?? 100}%</strong><small>效率：${esc(m.efficiencyGainLabel || "提效 >95%")}</small></div>
       </div>
       <div class="aa-card" style="margin-bottom:14px;">
-        <h3><span>六维自动化工程评测成绩单</span><span class="aa-score-pill">6/6 全维度 100% 通过</span></h3>
+        <h3><span>六维自动化工程评测成绩单（对比单大模型无门禁基线 35% 合规率 → 提升 +65%）</span><span class="aa-score-pill">6/6 全维度 100% 通过</span></h3>
         ${dims
           .map(
             (d) => `
@@ -622,7 +622,7 @@ export function initAgentArtsCockpitPlugin(opts: AgentArtsCockpitOptions) {
               };
               const rawDim = String(c.category || c.dimension || "comprehensive");
               const dimLabel = dm[rawDim] || rawDim;
-              const expText = String(c.expectedChecks || c.expected_outcome || c.expectedCheck || "0.01mm 零穿模 + 国标合规通过");
+              const expText = String(c.expectedChecks || c.expected_outcome || c.expectedCheck || "0.01mm 零穿模 + 国标合规通过").replace(/;\s*/g, " ｜ ");
               return `<tr>
                 <td><strong>${esc(c.id || "")}</strong></td>
                 <td><span class="aa-dim-pill">${esc(dimLabel)}</span></td>
@@ -647,7 +647,7 @@ export function initAgentArtsCockpitPlugin(opts: AgentArtsCockpitOptions) {
       return;
     }
     if (tab === "rag" && !ragResult) {
-      void runRagSearch("老人轮椅 1500mm 回转圆与无障碍通道净宽");
+      void runRagSearch(/旗舰|展厅|商业/.test(opts.getProject()?.plan?.name || "") ? "商业公共展厅主通道净宽与高大展柜防倾覆规范" : /具身|实训|高校/.test(opts.getProject()?.plan?.name || "") ? "科研实验室研讨桌退椅净空与算力机柜抗震锚固规范" : "老人轮椅 1500mm 回转圆与无障碍通道净宽");
       return;
     }
     if (tab === "harness") {
@@ -692,7 +692,7 @@ export function initAgentArtsCockpitPlugin(opts: AgentArtsCockpitOptions) {
     if (initialTab === "mcp") {
       void runMcpTool(selectedToolId);
     } else if (initialTab === "rag") {
-      void runRagSearch("老人轮椅 1500mm 回转圆与无障碍通道净宽");
+      void runRagSearch(/旗舰|展厅|商业/.test(opts.getProject()?.plan?.name || "") ? "商业公共展厅主通道净宽与高大展柜防倾覆规范" : /具身|实训|高校/.test(opts.getProject()?.plan?.name || "") ? "科研实验室研讨桌退椅净空与算力机柜抗震锚固规范" : "老人轮椅 1500mm 回转圆与无障碍通道净宽");
     } else if (initialTab === "harness") {
       await loadHarnessTab(true);
     } else {

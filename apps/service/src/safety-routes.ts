@@ -162,14 +162,22 @@ export function safetyRoutes(
           label: String(fl.label || "").replace(/（受阻报警.*?）/, "（全绿无障碍畅通 PASS）"),
         }));
       }
+      const curPlanName = String(project.plan.name || "");
+      const healedName = /待自愈/.test(curPlanName)
+        ? curPlanName.replace(/（四重隐患待自愈）|（待自愈）/g, "（四重隐患已自愈达标）")
+        : undefined;
       const existingProjCmd = repaired.commands.find((c) => c.type === "project") as any;
       if (existingProjCmd) {
         existingProjCmd.patch = {
           ...(existingProjCmd.patch || {}),
+          ...(healedName ? { name: healedName } : {}),
           source: { ...(existingProjCmd.patch?.source || {}), ...healedSource },
         };
       } else {
-        repaired.commands.push({ type: "project", patch: { source: healedSource } } as any);
+        repaired.commands.push({
+          type: "project",
+          patch: { ...(healedName ? { name: healedName } : {}), source: healedSource },
+        } as any);
       }
     }
     if (!dryRun && repaired.commands.length > 0) {
@@ -396,8 +404,17 @@ export function safetyRoutes(
     const project = store.get(id);
     const body = ((req.body as Partial<SafetyProfile> | undefined) || {});
     const geometry = checkScene(project.plan);
+    const planSp = ((project.plan.source as any)?.safetyProfile || {}) as Partial<SafetyProfile>;
+    const respectNonGeriatric = planSp.elderlyWheelchair === false && !(body as any).forceElderlyWheelchair;
     const safety = auditSafety(project.plan, {
+      ...planSp,
       ...body,
+      ...(respectNonGeriatric ? { elderlyWheelchair: false } : {}),
+      ...(Array.isArray(body.radarSensors)
+        ? { radarSensors: body.radarSensors }
+        : Array.isArray(planSp.radarSensors) && planSp.radarSensors.length
+          ? { radarSensors: planSp.radarSensors }
+          : {}),
       enabled: body.enabled ?? true,
     });
 

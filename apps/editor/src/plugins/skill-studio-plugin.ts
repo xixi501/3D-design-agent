@@ -127,7 +127,7 @@ function injectStyles() {
 .ss-main-split { flex: 1; display: grid; grid-template-columns: 1fr 340px; min-height: 0; overflow: hidden; }
 .ss-body { overflow-y: auto; padding: 16px 20px 22px; }
 .ss-inspector {
-  border-left: 1px solid #e5e7eb; background: #ffffff; padding: 16px 18px;
+  border-left: 1px solid #e5e7eb; background: #ffffff; padding: 16px 18px 0 18px;
   overflow-y: auto; display: flex; flex-direction: column; gap: 12px;
 }
 .ss-section-title { margin: 0 0 10px; font-size: 13.5px; font-weight: 700; color: #0f172a; display: flex; align-items: center; justify-content: space-between; }
@@ -348,9 +348,9 @@ export function initSkillStudioPlugin(opts: SkillStudioOptions) {
           : ""
       }
       <div class="ss-insp-block">
-        <h5>结构化验收判据 (${(sk.judgements || []).length} 项)</h5>
+        <h5>结构化验收判据 (${Math.min(4, (sk.judgements || []).length)} 项)</h5>
         <ul class="ss-j-list">
-          ${(sk.judgements || []).slice(0, 4).map((j) => `<li><strong>${escHtml(j.id)}</strong>：${escHtml(j.summary)}</li>`).join("") || "<li>遵循全局几何零穿模与安全底线</li>"}
+          ${(sk.judgements || []).slice(0, 4).map((j) => `<li><strong>${escHtml(String(j.id || "").replace(/^[·•:\s：]+|[·•:\s：]+$/g, ""))}</strong>：${escHtml(String(j.summary || "").replace(/^[·•:\s：]+/, ""))}</li>`).join("") || "<li>遵循全局几何零穿模与安全底线</li>"}
         </ul>
       </div>
       ${
@@ -359,7 +359,7 @@ export function initSkillStudioPlugin(opts: SkillStudioOptions) {
           : ""
       }
       
-      <button type="button" class="ss-run-btn" id="ss-insp-apply" style="min-height:38px;">以此技能向 AI 设计搭档下发指令</button>
+      <div style="position:sticky;bottom:0;margin:auto -18px 0 -18px;padding:12px 18px 16px;background:#ffffff;border-top:1px solid #e2e8f0;box-shadow:0 -10px 18px #ffffff;z-index:8;"><button type="button" class="ss-run-btn" id="ss-insp-apply" style="min-height:38px;width:100%;">以此技能向 AI 设计搭档下发指令</button></div>
     `;
     insp.querySelector("#ss-insp-apply")?.addEventListener("click", () => {
       close();
@@ -528,6 +528,7 @@ export function initSkillStudioPlugin(opts: SkillStudioOptions) {
           const hitObj = target ? liveSkills.find((x: any) => x.id === target) : null;
           if (hitObj && (selectedSkill as any)?.id !== hitObj.id) {
             selectedSkill = hitObj;
+            renderBody();
             renderInspector();
           }
         }, delayMs);

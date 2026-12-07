@@ -238,6 +238,7 @@ export class ThreeView {
     this.renderer.setPixelRatio(
       software ? 1 : Math.min(devicePixelRatio, integrated ? 1.0 : useRealism ? 1.25 : 1.5),
     );
+    (window as any).__actiscapeThreeView = this;
     this.renderer.shadowMap.enabled = true;
     this.renderer.shadowMap.autoUpdate = false;
     this.renderer.shadowMap.needsUpdate = true;
@@ -1057,27 +1058,27 @@ export class ThreeView {
       this.realism.setMood(this.lightingMood);
     } else {
       this.scene.background = createStudioBackdropTexture(this.lightingMood);
-      if ("environmentIntensity" in this.scene) {
-        (this.scene as any).environmentIntensity = nightSleep ? 0.46 : evening ? 0.62 : 1.02;
-      }
+    }
+    if ("environmentIntensity" in this.scene) {
+      (this.scene as any).environmentIntensity = nightSleep ? 0.15 : evening ? 0.42 : 1.02;
     }
     this.renderer.toneMappingExposure = this.realism
-      ? (nightSleep ? 1.02 : evening ? 1.06 : 1.08)
-      : (nightSleep ? 0.98 : evening ? 1.04 : 1.18);
-    this.sunLight.color.set(nightSleep ? "#6488c4" : evening ? "#94b0e0" : "#fff1dc");
+      ? (nightSleep ? 0.74 : evening ? 0.92 : 1.08)
+      : (nightSleep ? 0.76 : evening ? 0.94 : 1.18);
+    this.sunLight.color.set(nightSleep ? "#4f6da8" : evening ? "#94b0e0" : "#fff1dc");
     this.sunLight.intensity = this.realism
-      ? (nightSleep ? 0.68 : evening ? 0.96 : 2.52)
-      : (nightSleep ? 0.78 : evening ? 1.08 : 2.62);
-    this.fillLight.color.set(nightSleep ? "#466296" : evening ? "#6884b8" : "#dceaff");
-    this.fillLight.intensity = nightSleep ? 0.38 : evening ? 0.48 : (this.realism ? 0.64 : 0.34);
-    this.hemiLight.color.set(nightSleep ? "#4d6aa3" : evening ? "#6b88bd" : "#fffaf2");
-    this.hemiLight.groundColor.set(nightSleep ? "#6b4f35" : evening ? "#7d5e40" : "#8f7f6e");
+      ? (nightSleep ? 0.14 : evening ? 0.52 : 2.52)
+      : (nightSleep ? 0.18 : evening ? 0.62 : 2.62);
+    this.fillLight.color.set(nightSleep ? "#334b78" : evening ? "#6884b8" : "#dceaff");
+    this.fillLight.intensity = nightSleep ? 0.10 : evening ? 0.26 : (this.realism ? 0.64 : 0.34);
+    this.hemiLight.color.set(nightSleep ? "#3b558a" : evening ? "#6b88bd" : "#fffaf2");
+    this.hemiLight.groundColor.set(nightSleep ? "#5c4028" : evening ? "#7d5e40" : "#8f7f6e");
     this.hemiLight.intensity = this.realism
-      ? (nightSleep ? 0.46 : evening ? 0.56 : 0.66)
-      : (nightSleep ? 0.92 : evening ? 1.22 : 2.08);
+      ? (nightSleep ? 0.16 : evening ? 0.38 : 0.66)
+      : (nightSleep ? 0.34 : evening ? 0.82 : 2.08);
 
     for (const cm of this.coveMaterials) {
-      cm.emissiveIntensity = nightSleep ? 0.22 : evening ? 3.8 : 1.6;
+      cm.emissiveIntensity = nightSleep ? 2.4 : evening ? 4.2 : 1.6;
     }
     // Cap active interior PointLights to <=3 in evening to stay smooth on integrated GPUs;
     // in night_sleep mode, dim overhead interior lamps down so 2700K under-bed & floor guide lights lead the scene.
@@ -1100,7 +1101,7 @@ export class ThreeView {
         const mats = Array.isArray(obj.material) ? obj.material : [obj.material];
         for (const m of mats) {
           if (m instanceof THREE.MeshStandardMaterial && m.userData?.isAmbientLightStrip) {
-            m.emissiveIntensity = nightSleep ? 0.35 : evening ? 3.4 : 1.25;
+            m.emissiveIntensity = nightSleep ? 3.2 : evening ? 4.2 : 1.25;
           }
           if (m instanceof THREE.MeshBasicMaterial && m.userData?.isWindowDaylightGlow) {
             m.opacity = nightSleep ? 0.02 : evening ? 0.04 : 0.26;
@@ -1111,15 +1112,16 @@ export class ThreeView {
     });
     lamps.sort((a, b) => b.base - a.base);
     const maxActive = nightSleep ? 2 : evening ? 4 : 1;
-    const lampScale = nightSleep ? 1.45 : evening ? 2.85 : 0.85;
+    const lampScale = nightSleep ? 0.12 : evening ? 2.65 : 0.85;
     const chosen: THREE.Vector3[] = [];
     for (const entry of lamps) {
+      entry.light.color.set(nightSleep ? "#ff9e3b" : evening ? "#ffdca8" : "#fff7eb");
       const farEnough = chosen.every((p) => p.distanceTo(entry.pos) >= 1.6);
       if (entry.base > 0 && chosen.length < maxActive && farEnough) {
         entry.light.intensity = entry.base * lampScale;
         chosen.push(entry.pos);
       } else {
-        entry.light.intensity = nightSleep ? entry.base * 0.03 : 0;
+        entry.light.intensity = nightSleep ? entry.base * 0.015 : 0;
       }
     }
   }
@@ -2180,6 +2182,9 @@ export class ThreeView {
       bumpScale: accentKey === "walnutSlats" ? 0.022 : isStone ? 0.005 : 0.01,
       roughness: accentKey === "walnutSlats" ? 0.48 : isStone ? 0.34 : accentKey === "sagePanel" ? 0.68 : 0.86,
       metalness: accentKey === "obsidianStone" ? 0.08 : isStone ? 0.04 : 0.02,
+      polygonOffset: true,
+      polygonOffsetFactor: -2,
+      polygonOffsetUnits: -2,
     });
     this.transientMaterials.push(mat);
     return mat;
@@ -2374,7 +2379,8 @@ export class ThreeView {
         );
         sprite.visible = !this.walking && this.labelsVisible;
         this.root.add(sprite);
-        sprite.visible = !this.walking && this.cameraPreset !== "eyelevel" && this.labelsVisible;
+        const overlayHiding = Boolean((window as any).__actiscapeXauOverlay?.isEnabled?.() || (window as any).__actiscapeSafetyOverlayActive);
+        sprite.visible = !overlayHiding && !this.walking && this.cameraPreset !== "eyelevel" && this.labelsVisible;
         this.roomLabels.push(sprite);
       }
       const ceiling = ei(label);
@@ -3268,7 +3274,8 @@ export class ThreeView {
   }
   setLabelsVisible(on: boolean) {
     this.labelsVisible = on;
-    for (const label of this.roomLabels) label.visible = !this.groundFloorHidden && !this.walking && this.cameraPreset !== "eyelevel" && on;
+    const ovHide = Boolean((window as any).__actiscapeXauOverlay?.isEnabled?.() || (window as any).__actiscapeSafetyOverlayActive);
+    for (const label of this.roomLabels) label.visible = !ovHide && !this.groundFloorHidden && !this.walking && this.cameraPreset !== "eyelevel" && on;
     this.invalidate();
   }
   private roomSprite(text: string) {

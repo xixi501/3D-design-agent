@@ -728,7 +728,16 @@ export class PlanView {
       c.fillStyle = "#6d7684";
       c.font = `${11 * unit}px sans-serif`;
       c.textAlign = "center";
-      c.fillText(`${Math.round(g.len)}`, g.len / 2, -g.ht - 10 * unit);
+      const wAng = Math.atan2(g.u.y, g.u.x);
+      if (wAng > Math.PI / 2 || wAng <= -Math.PI / 2) {
+        c.save();
+        c.translate(g.len / 2, -g.ht - 10 * unit);
+        c.rotate(Math.PI);
+        c.fillText(`${Math.round(g.len)}`, 0, 0);
+        c.restore();
+      } else {
+        c.fillText(`${Math.round(g.len)}`, g.len / 2, -g.ht - 10 * unit);
+      }
       c.restore();
     }
     for (const f of plan.structs) {

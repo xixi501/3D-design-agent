@@ -325,7 +325,7 @@ export function initAgentArtsCockpitPlugin(opts: AgentArtsCockpitOptions) {
             </h3>
             <div style="display:flex;gap:6px;flex-wrap:wrap;">
               <button type="button" class="aa-btn-secondary ${selectedAbCase === "elderly_wardrobe_door" ? "active" : ""}" data-ab-case="elderly_wardrobe_door" style="${selectedAbCase === "elderly_wardrobe_door" ? "border-color:#18181b;color:#18181b;background:#f5f0e8;" : ""}">靶场 1：适老房高柜+轮椅门洞</button>
-              <button type="button" class="aa-btn-secondary ${selectedAbCase === "medical_hall_radar" ? "active" : ""}" data-ab-case="medical_hall_radar" style="${selectedAbCase === "medical_hall_radar" ? "border-color:#18181b;color:#18181b;background:#f5f0e8;" : ""}">案例 2：多房间顶装感应防遮挡</button>
+              <button type="button" class="aa-btn-secondary ${selectedAbCase === "medical_hall_radar" ? "active" : ""}" data-ab-case="medical_hall_radar" style="${selectedAbCase === "medical_hall_radar" ? "border-color:#18181b;color:#18181b;background:#f5f0e8;" : ""}">靶场 2：多房间顶装感应防遮挡</button>
               <button type="button" class="aa-btn-secondary ${selectedAbCase === "commercial_desk_swing" ? "active" : ""}" data-ab-case="commercial_desk_swing" style="${selectedAbCase === "commercial_desk_swing" ? "border-color:#18181b;color:#18181b;background:#f5f0e8;" : ""}">靶场 3：商业展厅工位门扇避让</button>
               <button type="button" class="aa-btn-secondary ${selectedAbCase === "seminar_chair_sightline" ? "active" : ""}" data-ab-case="seminar_chair_sightline" style="${selectedAbCase === "seminar_chair_sightline" ? "border-color:#18181b;color:#18181b;background:#f5f0e8;" : ""}">靶场 4：研讨室围合退椅+主屏视域</button>
             </div>
@@ -374,9 +374,40 @@ export function initAgentArtsCockpitPlugin(opts: AgentArtsCockpitOptions) {
             </div>
           </div>
 
-          <div class="aa-card" style="display:flex;flex-direction:column;gap:8px;max-height:430px;overflow:auto;">
+          <div class="aa-card" style="display:flex;flex-direction:column;gap:10px;max-height:460px;overflow:auto;">
+            ${(() => {
+              const up = hl?.userPersona;
+              const activeP = up?.activePersona;
+              const habits: any[] = up?.learnedHabits || [];
+              return activeP
+                ? `
+              <div style="border:1px solid #dfd6c7;border-radius:10px;padding:10px 12px;background:#faf9f5;display:flex;flex-direction:column;gap:6px;">
+                <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;">
+                  <strong style="font-size:12.5px;color:#18181b;">用户画像与手调习惯（当前：${esc(activeP.label)}）</strong>
+                  <span class="aa-score-pill">已学会 ${habits.length} 条个人习惯</span>
+                </div>
+                <div style="font-size:11.5px;color:#57554f;line-height:1.5;">${esc(activeP.summary)}</div>
+                <div style="display:flex;flex-wrap:wrap;gap:5px;">
+                  ${(activeP.tags || []).map((t: string) => `<span class="aa-dim-pill">${esc(t)}</span>`).join("")}
+                </div>
+                ${
+                  habits.length
+                    ? `<div style="border-top:1px dashed #dfd6c7;padding-top:6px;display:flex;flex-direction:column;gap:4px;">
+                        ${habits
+                          .slice(0, 4)
+                          .map(
+                            (h: any) => `<div style="font-size:11.5px;color:#6e4730;">• <strong>${esc(h.title)}</strong>（命中 ${h.hitCount ?? 1} 次）</div>`,
+                          )
+                          .join("")}
+                      </div>`
+                    : `<div style="font-size:11px;color:#78756e;">在 3D 视口手动拖拽家具并点击「记住经验」，即可实时沉淀为该画像的长期偏好。</div>`
+                }
+              </div>
+              `
+                : "";
+            })()}
             <h3>
-              <span>三源结构化经验账本（actiscape.experience.v1）</span>
+              <span>场景画像先验账本（actiscape.experience.v1）</span>
               <span class="aa-score-pill">仅 0.01mm 门禁通过轨迹可入库</span>
             </h3>
             ${exps
@@ -386,9 +417,9 @@ export function initAgentArtsCockpitPlugin(opts: AgentArtsCockpitOptions) {
                 <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;">
                   <div style="display:flex;align-items:center;gap:6px;">
                     <span class="aa-dim-pill">${esc(r.id)}</span>
-                    <span style="font-size:11px;font-weight:700;color:#18181b;background:#ccfbf1;padding:2px 8px;border-radius:999px;">${esc(r.xauPrimitive || "XAU 活动单元先验")}</span>
+                    <span style="font-size:11px;font-weight:700;color:#6e4730;background:#f3ece5;padding:2px 8px;border-radius:999px;">${esc(r.xauPrimitive || "场景空间先验")}</span>
                     <span style="font-size:11px;font-weight:600;color:#475569;background:#f1f5f9;padding:2px 7px;border-radius:999px;">${esc(srcLabel[r.sourceKind] || r.sourceKind)}</span>
-                    <span style="font-size:11px;color:#64748b;">命中 ${r.hitCount ?? 1} 次 · 置信度 ${Math.round((r.confidence ?? 0.92) * 100)}%</span>
+                    <span style="font-size:11px;color:#64748b;">命中 ${r.hitCount ?? 1} 次 ｜ 置信度 ${Math.round((r.confidence ?? 0.92) * 100)}%</span>
                   </div>
                   ${
                     r.promotedPatchStatus === "promoted"

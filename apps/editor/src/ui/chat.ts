@@ -447,6 +447,60 @@ const CHAT_UX_CSS = `
   border-color: #18181b !important;
   color: #18181b !important;
 }
+.chat-persona-tabs {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 4px;
+  margin: 4px 0 6px;
+}
+.chat-persona-pill {
+  appearance: none;
+  border: 1px solid #ddd8cd !important;
+  background: #faf9f5 !important;
+  color: #3f3f46 !important;
+  border-radius: 7px !important;
+  padding: 5px 4px !important;
+  font-size: 11px !important;
+  font-weight: 500 !important;
+  cursor: pointer;
+  text-align: center;
+  line-height: 1.25;
+  transition: all 0.14s ease;
+}
+.chat-persona-pill:hover {
+  border-color: #8c5a3c !important;
+  color: #18181b !important;
+}
+.chat-persona-pill.active {
+  background: #18181b !important;
+  border-color: #18181b !important;
+  color: #faf9f5 !important;
+  font-weight: 600 !important;
+}
+.chat-persona-habit-pill {
+  font-size: 10.5px;
+  font-weight: 600;
+  color: #6e4730;
+  background: #f3ece5;
+  border: 1px solid #decbb8;
+  border-radius: 999px;
+  padding: 1px 7px;
+}
+.chat-mem-chip.learned {
+  background: #f3ece5;
+  border-color: #decbb8;
+  color: #6e4730;
+}
+.chat-evo-banner {
+  margin-top: 6px;
+  padding: 5px 8px;
+  border-radius: 7px;
+  background: #f4f1ea;
+  border: 1px solid #e2dacb;
+  font-size: 11px;
+  color: #6e4730;
+  line-height: 1.45;
+}
 `;
 
 function node<K extends keyof HTMLElementTagNameMap>(
@@ -514,6 +568,10 @@ function buildDirectorDiagnosisCard(task: any, result: any, checkLabel: string):
   );
   badges.append(node("span", "其余未选家具保持原位", "chat-dir-badge cloud"));
   box.append(head, summary, badges);
+  const evo = task?.generation?.appliedProfileEvolution || result?.generation?.appliedProfileEvolution;
+  if (evo?.appliedSummaryText) {
+    box.append(node("div", String(evo.appliedSummaryText), "chat-evo-banner"));
+  }
   return box;
 }
 
@@ -679,6 +737,22 @@ export class ChatPanel {
   private memoryPendingOps = 0;
   private memoryIsCloudSdk = false;
   private memoryChipsCache: Array<{ key: string; label: string }> = [];
+  private personaState: {
+    activePersonaId: string;
+    activePersona?: { id: string; label: string; shortLabel: string; summary: string; tags: string[] };
+    learnedHabits: Array<{ id: string; title: string; hitCount?: number }>;
+    learnedHabitCount: number;
+    presets: Array<{ id: string; label: string; shortLabel: string; summary: string; tags: string[] }>;
+  } = {
+    activePersonaId: "family_three_gen",
+    learnedHabits: [],
+    learnedHabitCount: 0,
+    presets: [
+      { id: "elderly_care", label: "独居长辈适老家庭", shortLabel: "独居长辈适老", summary: "强调 1.5 米轮椅转身、高柜防倒与起夜 2700K 柔和夜灯", tags: ["1.5m 轮椅转身", "高柜靠墙防倒", "起夜 2700K 柔光"] },
+      { id: "family_three_gen", label: "三代同堂品质宅", shortLabel: "三代同堂品质宅", summary: "兼顾长辈起居顺畅与儿童圆角防撞，偏好温润胡桃木", tags: ["长辈房无障碍", "儿童圆角防撞", "温润胡桃木"] },
+      { id: "young_pet_wfh", label: "年轻养宠居家办公", shortLabel: "年轻养宠办公", summary: "偏好书桌靠采光窗、退椅 ≥ 800mm 与耐抓宠物友好面料", tags: ["书桌靠窗采光", "退椅 ≥ 800mm", "宠物耐抓友好"] },
+    ],
+  };
   private starterUserToggled = false;
   private quick = node("div", undefined, "chat-quick");
   private stylePicker = node("div", undefined, "chat-styles");
@@ -753,7 +827,7 @@ export class ChatPanel {
     }
 
     this.floorplanUpload.type = "button";
-    this.floorplanUpload.innerHTML = `${svgIcon("blueprint")}上传户型图 · 识别并排校对后生成 3D`;
+    this.floorplanUpload.innerHTML = `${svgIcon("blueprint")}上传本地户型图（识别转 3D）`;
     this.floorplanDraftUpload.type = "button";
     this.floorplanDraftUpload.innerHTML = `${svgIcon("file")}上传户型图（分步草稿核对模式）`;
     this.floorplanFile.type = "file";
@@ -771,12 +845,19 @@ export class ChatPanel {
     const sampleFpBtn = node("button", undefined, "chat-fp-secondary");
     sampleFpBtn.type = "button";
     sampleFpBtn.dataset.testid = "sample-floorplan-btn";
-    sampleFpBtn.innerHTML = `${svgIcon("sparkle")}一键试用官方标准三室两厅示例户型图（免本地找图）`;
-    sampleFpBtn.onclick = () => void this.loadSampleFloorplan();
-    this.floorplanGroup.append(this.floorplanUpload, sampleFpBtn, this.floorplanDraftUpload);
+    sampleFpBtn.innerHTML = `${svgIcon("sparkle")}样例 01：115 m² 标准三室两厅户型图`;
+    sampleFpBtn.onclick = () =>
+      void this.loadSampleFloorplan("/demo-samples/sample-3bhk-floorplan.png", "115㎡标准三室两厅户型图.png");
+    const sampleFp2Btn = node("button", undefined, "chat-fp-secondary");
+    sampleFp2Btn.type = "button";
+    sampleFp2Btn.dataset.testid = "sample-floorplan-2bhk-btn";
+    sampleFp2Btn.innerHTML = `${svgIcon("sparkle")}样例 02：78 m² 精致两室一厅小户型图`;
+    sampleFp2Btn.onclick = () =>
+      void this.loadSampleFloorplan("/demo-samples/sample-2bhk-floorplan.png", "78㎡精致两室一厅户型图.png");
+    this.floorplanGroup.append(this.floorplanUpload, sampleFpBtn, sampleFp2Btn, this.floorplanDraftUpload);
 
     this.photoUpload.type = "button";
-    this.photoUpload.innerHTML = `${svgIcon("camera")}拍一张家具照片，生成三维模型放进房间`;
+    this.photoUpload.innerHTML = `${svgIcon("camera")}实物照片转 3D 单品入场`;
     this.photoUpload.dataset.testid = "chat-photo-import";
     this.photoUpload.onclick = () => this.onPhotoImport?.();
     this.floorplanFile.onchange = () => {
@@ -864,11 +945,11 @@ export class ChatPanel {
     form.append(this.freePlayRow, this.editScopeLockBar, this.input, actions);
 
     this.quick.append(
-      this.suggestion("电竞房", "给我生成一个电竞房"),
-      this.suggestion("家庭健身房", "设计一间 4.0×3.2 米的现代家庭健身房，南墙门居中，北墙窗居中，自由发挥"),
-      this.suggestion("奶油风主卧", "生成一个法式奶油风主卧，你自由发挥"),
-      this.suggestion("猫咪客厅", "设计一间 4.8×3.8 米的现代原木猫咪友好客厅，带猫爬架和猫砂盆，自由发挥"),
-      this.suggestion("115 m² 三室两厅", "帮我生成一套 115 m² 现代极简三室两厅全屋，自由发挥"),
+      this.suggestion("115 m² 现代三室两厅", "帮我生成一套 115 m² 现代原木风三室两厅一厨两卫，全屋自然采光，自由发挥"),
+      this.suggestion("局部微调沙发（其余不动）", "把客厅主沙发换成温润胡桃木配米白布艺，再在沙发旁加一盏暖光落地灯，其余家具位置不变"),
+      this.suggestion("长辈轮椅与高柜安全优化", "按适老康养标准核查全屋轮椅 1.5 米转身、高柜靠墙防倒固定与起夜柔和照明并自动优化"),
+      this.suggestion("奶油风静谧主卧", "生成一个 4.5×3.8 米的法式奶油风主卧，采光柔和，自由发挥"),
+      this.suggestion("养宠原木客厅", "设计一间 4.8×3.8 米的现代原木猫咪友好客厅，带猫爬架和猫砂盆，自由发挥"),
       this.suggestion("补齐软装", "给当前空间补齐软装摆件、地毯、窗帘和挂画"),
     );
 
@@ -905,6 +986,15 @@ export class ChatPanel {
       ),
     );
     void this.refreshHouseholdMemory();
+    window.addEventListener("actiscape:persona-updated", (ev: any) => {
+      if (ev?.detail?.activePersonaId) {
+        this.personaState = ev.detail;
+        (window as any).__actiscapeActivePersonaId = this.personaState.activePersonaId;
+        this.renderMemoryBar(this.memoryIsCloudSdk);
+      } else {
+        void this.refreshHouseholdMemory(true);
+      }
+    });
     form.onsubmit = (e) => {
       e.preventDefault();
       void this.submit();
@@ -1027,17 +1117,46 @@ export class ChatPanel {
     });
   }
 
+  public async switchPersonaPreset(personaId: string) {
+    this.personaState = {
+      ...this.personaState,
+      activePersonaId: personaId,
+      activePersona: this.personaState.presets.find((p) => p.id === personaId) || this.personaState.activePersona,
+    };
+    (window as any).__actiscapeActivePersonaId = personaId;
+    this.renderMemoryBar(this.memoryIsCloudSdk);
+    try {
+      const res = await post<any>("/memory/persona", {
+        scopeKey: workspaceId() || "default",
+        personaId,
+      });
+      if (res?.activePersonaId) {
+        this.personaState = res;
+        (window as any).__actiscapeActivePersonaId = res.activePersonaId;
+        this.renderMemoryBar(this.memoryIsCloudSdk);
+        window.dispatchEvent(new CustomEvent("actiscape:persona-updated", { detail: res }));
+      }
+    } catch {
+      // keep optimistic UI
+    }
+  }
+
   public async refreshHouseholdMemory(force = false) {
     if (!force && this.memoryPendingOps > 0) return;
     try {
       const scope = encodeURIComponent(`${workspaceId()}:${this.projectId || "default"}:${(this.explicitProjectTitle || document.querySelector<HTMLInputElement>("#project-name")?.value || document.querySelector("#project-name")?.textContent || "default").trim()}`);
-      const res = await api<{
-        provider?: string;
-        chips?: Array<{ key: string; label: string }>;
-      }>(`/agent/memory?scopeKey=${scope}`);
+      const wsScope = encodeURIComponent(workspaceId() || "default");
+      const [res, pRes] = await Promise.all([
+        api<{ provider?: string; chips?: Array<{ key: string; label: string }> }>(`/agent/memory?scopeKey=${scope}`).catch(() => ({})),
+        api<any>(`/memory/persona?scopeKey=${wsScope}`).catch(() => null),
+      ]);
       if (this.memoryPendingOps > 0) return;
-      this.memoryIsCloudSdk = res?.provider === "agentarts-memory-sdk";
-      this.memoryChipsCache = Array.isArray(res?.chips) ? res.chips : [];
+      this.memoryIsCloudSdk = (res as any)?.provider === "agentarts-memory-sdk";
+      this.memoryChipsCache = Array.isArray((res as any)?.chips) ? (res as any).chips : [];
+      if (pRes?.activePersonaId) {
+        this.personaState = pRes;
+        (window as any).__actiscapeActivePersonaId = pRes.activePersonaId;
+      }
       this.renderMemoryBar(this.memoryIsCloudSdk);
       setTimeout(() => this.renderMemoryBar(this.memoryIsCloudSdk), 180);
     } catch {
@@ -1051,6 +1170,12 @@ export class ChatPanel {
       (this.memoryBar as any).__delegated = true;
       this.memoryBar.addEventListener("click", (ev) => {
         const target = ev.target as HTMLElement | null;
+        const personaBtn = target?.closest<HTMLButtonElement>("button[data-persona-id]");
+        if (personaBtn?.dataset.personaId) {
+          ev.preventDefault();
+          void this.switchPersonaPreset(personaBtn.dataset.personaId);
+          return;
+        }
         const addBtn = target?.closest<HTMLButtonElement>("button[data-mem-add]");
         if (addBtn?.dataset.memAdd) {
           ev.preventDefault();
@@ -1065,12 +1190,33 @@ export class ChatPanel {
       });
     }
     this.memoryBar.innerHTML = "";
+    const activeP =
+      this.personaState.presets.find((p) => p.id === this.personaState.activePersonaId) ||
+      this.personaState.presets[1];
+    const learnedCnt = Number(this.personaState.learnedHabitCount || this.personaState.learnedHabits?.length || 0);
+
     const head = node("div", undefined, "chat-memory-head");
-    head.innerHTML = `<span>${svgIcon("shield", 12)} 居住偏好与要求</span><small>当前空间偏好</small>`;
+    head.innerHTML = `<span>${svgIcon("shield", 12)} 当前居住画像</span><span class="chat-persona-habit-pill">已学会 ${learnedCnt} 条个人习惯</span>`;
+
+    const personaTabs = node("div", undefined, "chat-persona-tabs");
+    for (const pr of this.personaState.presets) {
+      const btn = node("button", pr.shortLabel, `chat-persona-pill ${pr.id === activeP.id ? "active" : ""}`);
+      btn.type = "button";
+      btn.dataset.personaId = pr.id;
+      btn.title = pr.summary;
+      personaTabs.append(btn);
+    }
+
     const chipsWrap = node("div", undefined, "chat-memory-chips");
+    // Render active persona core tags + learned habits from manual tweaks
+    for (const h of (this.personaState.learnedHabits || []).slice(0, 2)) {
+      const hp = node("span", `习惯：${h.title.slice(0, 18)}`, "chat-mem-chip learned");
+      hp.title = h.title;
+      chipsWrap.append(hp);
+    }
     for (const chip of this.memoryChipsCache) {
       const pill = node("span", undefined, "chat-mem-chip");
-      pill.append(node("span", chip.label));
+      pill.append(node("span", chip.label.replace(/·/g, "｜")));
       const del = node("button", "×");
       del.type = "button";
       del.title = "移除该项偏好";
@@ -1086,34 +1232,21 @@ export class ChatPanel {
           { keyCheck: "具身底盘净宽", label: "+ 设备通道留足 1.2 米", note: "保障轮式与双足机器人巡航无干涉" },
           { keyCheck: "研讨退椅包络", label: "+ 多人围坐拉椅不挤", note: "跨学科围合岛桌双侧退椅与路演视域畅通" },
           { keyCheck: "算力机柜防震", label: "+ 高大机柜靠墙固定", note: "服务器与传感器高柜加装 304 不锈钢 L 型墙锚" },
-          { keyCheck: "多模态无盲区", label: "+ 顶装感应避开高柜", note: "演练场与创客工坊空间传感无高柜遮挡盲区" },
-          { keyCheck: "开源鸿蒙联动", label: "+ 研讨大屏与灯光联动", note: "联动智慧大屏与多模态教学照明声场" },
         ]
       : /旗舰|展厅|商业|办公/.test(curTitle)
         ? [
             { keyCheck: "展厅环形动线", label: "+ 参观过道宽敞能并排走", note: "环形参观导览主通道双向错身零拥堵" },
             { keyCheck: "影院声光联动", label: "+ 观影区窗帘灯光联动", note: "智慧屏巨幕、电动梦幻帘与 Sound X 声场协同" },
             { keyCheck: "展柜抗震锚固", label: "+ 展示高柜靠墙防倒固定", note: "高宽比超限展柜全部施作隐式防倾覆墙锚" },
-            { keyCheck: "全域客流雷达", label: "+ 顶装感应无高柜遮挡", note: "各体验舱顶吸毫米波覆盖率≥88%" },
-            { keyCheck: "无障碍样板舱", label: "+ 预留无障碍体验空间", note: "展厅内置 GB 50763 无障碍回转示范区" },
           ]
-        : /医养|康复|病房|诊/.test(curTitle)
+        : /中式|合院|茶/.test(curTitle)
           ? [
-              { keyCheck: "医用轮椅担架", label: "+ 留足轮椅原地转身空地", note: "病房、分诊与助浴区无障碍净圆达标" },
-              { keyCheck: "病房跌倒雷达", label: "+ 卧室卫浴防跌倒感应", note: "顶装防跌倒感应器覆盖 ≥ 88% 无死角" },
-              { keyCheck: "药房冷链防震", label: "+ 药柜器械靠墙防倒固定", note: "高大药架与理疗柜入墙防震固定" },
-              { keyCheck: "夜间巡护柔光", label: "+ 夜里起夜柔和低位灯", note: "起夜地脚柔光自动循迹不刺眼" },
-              { keyCheck: "零高差防滑", label: "+ 全屋平铺防滑无门槛", note: "助浴与走廊全程无高差顺接" },
+              { keyCheck: "东方礼序动线", label: "+ 茶室与正堂过道舒朗", note: "影壁玄关、正堂与茶室洄游动线舒朗" },
+              { keyCheck: "博古架防倾覆", label: "+ 博古高架隐式靠墙固定", note: "珍藏博古柜与衣柜 7 度抗震入墙固定" },
+              { keyCheck: "胡桃木宣纸风", label: "+ 深胡桃木配素白墙面", note: "延续东方禅意木作格栅与温润暖光" },
             ]
-          : /中式|合院|茶/.test(curTitle)
-            ? [
-                { keyCheck: "东方礼序动线", label: "+ 茶室与正堂过道舒朗", note: "影壁玄关、正堂与茶室洄游动线舒朗" },
-                { keyCheck: "博古架防倾覆", label: "+ 博古高架隐式靠墙固定", note: "珍藏博古柜与衣柜 7 度抗震入墙固定" },
-                { keyCheck: "长辈茶歇看护", label: "+ 长辈卧房起夜柔光陪伴", note: "主卧与茶室顶吸雷达无感守护" },
-                { keyCheck: "胡桃木宣纸风", label: "+ 深胡桃木配素白墙面", note: "延续东方禅意木作格栅与温润暖光" },
-              ]
-            : ChatPanel.MEMORY_PRESETS;
-    for (const p of domainPresets) {
+          : ChatPanel.MEMORY_PRESETS;
+    for (const p of domainPresets.slice(0, 4)) {
       if (activeKeys.has(p.keyCheck)) continue;
       const btn = node("button", p.label, "chat-mem-preset");
       btn.type = "button";
@@ -1123,13 +1256,11 @@ export class ChatPanel {
     }
     const desc = node(
       "div",
-      this.memoryChipsCache.length > 0
-        ? `已记录 ${this.memoryChipsCache.length} 项居住要求，后续改图都会按此排布：`
-        : "点选下方习惯标签，改图时会自动照着安排：",
+      `${activeP.label}：${activeP.tags.slice(0, 3).join(" / ")}`,
       "chat-memory-desc",
     );
-    desc.style.cssText = "font-size:11px;color:#64748b;line-height:1.4;margin:3px 0 6px;";
-    this.memoryBar.append(head, desc, chipsWrap);
+    desc.style.cssText = "font-size:11px;color:#57554f;line-height:1.45;margin:1px 0 5px;";
+    this.memoryBar.append(head, personaTabs, desc, chipsWrap);
   }
 
   openFloorplan() {
@@ -1137,13 +1268,16 @@ export class ChatPanel {
     this.floorplanFile.click();
   }
 
-  async loadSampleFloorplan(sampleUrl = "/demo-samples/sample-3bhk-floorplan.png") {
+  async loadSampleFloorplan(
+    sampleUrl = "/demo-samples/sample-3bhk-floorplan.png",
+    fileName = "115㎡标准三室两厅户型图.png",
+  ) {
     if (this.sending) return;
     try {
       const resp = await fetch(sampleUrl);
       if (!resp.ok) throw new Error(`HTTP ${resp.status}`);
       const blob = await resp.blob();
-      const file = new File([blob], "演境官方标准三室两厅户型图.png", { type: blob.type || "image/png" });
+      const file = new File([blob], fileName, { type: blob.type || "image/png" });
       await this.uploadFloorplan(file, true);
     } catch (err) {
       console.error("Failed to load sample floorplan:", err);
@@ -2109,6 +2243,15 @@ export class ChatPanel {
       this.update(task);
       this.watchActive();
       void this.refreshHouseholdMemory();
+    window.addEventListener("actiscape:persona-updated", (ev: any) => {
+      if (ev?.detail?.activePersonaId) {
+        this.personaState = ev.detail;
+        (window as any).__actiscapeActivePersonaId = this.personaState.activePersonaId;
+        this.renderMemoryBar(this.memoryIsCloudSdk);
+      } else {
+        void this.refreshHouseholdMemory(true);
+      }
+    });
       this.input.value = "";
       return true;
     } catch (error) {
@@ -2210,6 +2353,15 @@ export class ChatPanel {
       this.update(task);
       this.watchActive();
       void this.refreshHouseholdMemory();
+    window.addEventListener("actiscape:persona-updated", (ev: any) => {
+      if (ev?.detail?.activePersonaId) {
+        this.personaState = ev.detail;
+        (window as any).__actiscapeActivePersonaId = this.personaState.activePersonaId;
+        this.renderMemoryBar(this.memoryIsCloudSdk);
+      } else {
+        void this.refreshHouseholdMemory(true);
+      }
+    });
     } catch (error) {
       this.notice.textContent = (error as Error).message;
       await this.load();
@@ -2385,6 +2537,15 @@ export class ChatPanel {
       this.update(task);
       this.watchActive();
       void this.refreshHouseholdMemory();
+    window.addEventListener("actiscape:persona-updated", (ev: any) => {
+      if (ev?.detail?.activePersonaId) {
+        this.personaState = ev.detail;
+        (window as any).__actiscapeActivePersonaId = this.personaState.activePersonaId;
+        this.renderMemoryBar(this.memoryIsCloudSdk);
+      } else {
+        void this.refreshHouseholdMemory(true);
+      }
+    });
     } catch (error) {
       this.notice.textContent = (error as Error).message;
       await this.load();
@@ -2437,6 +2598,15 @@ export class ChatPanel {
       this.update(task);
       this.watchActive();
       void this.refreshHouseholdMemory();
+    window.addEventListener("actiscape:persona-updated", (ev: any) => {
+      if (ev?.detail?.activePersonaId) {
+        this.personaState = ev.detail;
+        (window as any).__actiscapeActivePersonaId = this.personaState.activePersonaId;
+        this.renderMemoryBar(this.memoryIsCloudSdk);
+      } else {
+        void this.refreshHouseholdMemory(true);
+      }
+    });
       return task;
     } catch (error) {
       this.notice.textContent = (error as Error).message;

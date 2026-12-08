@@ -189,6 +189,36 @@ const GALLERY_CSS = `
   border-color: #1e2724;
   font-weight: 600;
 }
+.sg-section-head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 10px;
+  margin: 4px 0 10px;
+  padding-bottom: 6px;
+  border-bottom: 1px solid #e6dfd3;
+}
+.sg-section-head h3 {
+  margin: 0;
+  font-family: var(--font-serif, "ActiScapeSerif", serif);
+  font-size: 15px;
+  font-weight: 600;
+  color: #18181b;
+}
+.sg-section-head span {
+  font-size: 11.5px;
+  color: #8c5a3c;
+}
+.sg-card.is-gold-master {
+  border-color: #d6c5b0;
+  box-shadow: 0 6px 20px rgba(140, 90, 60, 0.08);
+}
+.sg-badge.gold-master {
+  background: #8c5a3c;
+  border-color: #8c5a3c;
+  color: #faf9f5;
+  font-weight: 600;
+}
 .sg-grid {
   display: grid;
   grid-template-columns: repeat(auto-fill, minmax(285px, 1fr));
@@ -473,11 +503,17 @@ export function initSceneGalleryPlugin(host: SceneGalleryHostBridge) {
       "bio-chem-teaching-lab": "/showcase-thumbs/lab-bio.jpg?v=v11",
       "multimedia-seminar-room": "/showcase-thumbs/classroom.jpg?v=v11",
     };
-    const TEMPLATE_ORDER = [
+    const GOLD_MASTER_IDS = [
       "duplex-harmony-villa",
-      "duplex-chinese-courtyard",
-      "duplex-cream-loft",
       "modern-3bhk-fullhome",
+      "elderly-care-hazard",
+      "duplex-chinese-courtyard",
+      "edu-ai-embodied-center",
+    ];
+    const GOLD_MASTER_SET = new Set(GOLD_MASTER_IDS);
+    const TEMPLATE_ORDER = [
+      ...GOLD_MASTER_IDS,
+      "duplex-cream-loft",
       "elderly-master-suite",
       "chinese-zen-tearoom",
       "cream-media-lounge",
@@ -485,11 +521,9 @@ export function initSceneGalleryPlugin(host: SceneGalleryHostBridge) {
       "euro-banquet-dining",
       "modern-home-gym",
       "modern-esports-studio",
-      "elderly-care-hazard",
       "seismic-bedroom-hazard",
       "commercial-harmony-flagship",
       "med-rehab-care-center",
-      "edu-ai-embodied-center",
       "edu-science-hub",
       "edu-wisdom-atelier",
       "multimedia-seminar-room",
@@ -501,6 +535,7 @@ export function initSceneGalleryPlugin(host: SceneGalleryHostBridge) {
     };
     const tiers: Array<[string, string]> = [
       ["all", `全部空间 (${templates.length})`],
+      ["flagship", "五大王牌样板 (5)"],
       ["duplex", "双层别墅与合院"],
       ["full_home", "多居室全屋"],
       ["suite", "舒适套间"],
@@ -513,7 +548,53 @@ export function initSceneGalleryPlugin(host: SceneGalleryHostBridge) {
     const filtered =
       activeTier === "all"
         ? sorted
-        : sorted.filter((t) => t.tier === activeTier);
+        : activeTier === "flagship"
+          ? sorted.filter((t) => GOLD_MASTER_SET.has(t.id))
+          : sorted.filter((t) => t.tier === activeTier);
+
+    const renderCard = (t: TemplateMeta) => {
+      const isGold = GOLD_MASTER_SET.has(t.id);
+      return `
+            <article class="sg-card ${isGold ? "is-gold-master" : ""}">
+              <div class="sg-cover">
+                ${TEMPLATE_THUMB[t.id] ? `<img src="${TEMPLATE_THUMB[t.id]}" alt="${t.name}" loading="eager" onerror="this.remove()" />` : ""}
+                <div class="sg-cover-top">
+                  <span class="sg-badge ${isGold ? "gold-master" : `tier-${t.tier}`}">${isGold ? "王牌样板" : t.tierLabel}</span>
+                  <span class="sg-badge">${svgIcon(styleIconName(t.styleId), 12)}${stripLeadingEmoji(t.styleLabel)}</span>
+                </div>
+              </div>
+              <div class="sg-card-body">
+                <div>
+                  <h3>${sanitizeGalleryCopy(t.name)}</h3>
+                  <span class="sg-cover-area">${sanitizeGalleryCopy(t.areaSummary)}</span>
+                  <ul class="sg-highlights">
+                    ${(t.highlights || []).slice(0, 3).map((h) => `<li>${sanitizeGalleryCopy(h)}</li>`).join("")}
+                  </ul>
+                </div>
+                <button type="button" class="sg-open-btn" data-tpl-id="${t.id}" ${
+                  busy ? "disabled" : ""
+                }>${busy ? "正在构建 3D 空间…" : `${svgIcon("sparkle", 13)}新建并打开此样板`}</button>
+              </div>
+            </article>
+          `;
+    };
+    const goldList = filtered.filter((t) => GOLD_MASTER_SET.has(t.id));
+    const otherList = filtered.filter((t) => !GOLD_MASTER_SET.has(t.id));
+    const gridHtml =
+      activeTier === "all" && goldList.length > 0 && otherList.length > 0
+        ? `
+          <div class="sg-section-head">
+            <h3>五大王牌精修样板间</h3>
+            <span>均已实测 A* 避障试住、华为全屋空间预调试与实景效果图册</span>
+          </div>
+          <div class="sg-grid" style="margin-bottom:20px;">${goldList.map(renderCard).join("")}</div>
+          <div class="sg-section-head">
+            <h3>更多精选空间样板（${otherList.length} 套）</h3>
+            <span>按单间、套间与行业场景分类，支持一键风格换装</span>
+          </div>
+          <div class="sg-grid">${otherList.map(renderCard).join("")}</div>
+        `
+        : `<div class="sg-grid">${filtered.map(renderCard).join("")}</div>`;
 
     backdrop.innerHTML = `
       <div class="sg-modal" role="dialog" aria-label="精品样板与多房画廊">
@@ -550,35 +631,7 @@ export function initSceneGalleryPlugin(host: SceneGalleryHostBridge) {
             )
             .join("")}
         </div>
-        <div class="sg-grid">
-          ${filtered
-            .map(
-              (t) => `
-            <article class="sg-card">
-              <div class="sg-cover">
-                ${TEMPLATE_THUMB[t.id] ? `<img src="${TEMPLATE_THUMB[t.id]}" alt="${t.name}" loading="eager" onerror="this.remove()" />` : ""}
-                <div class="sg-cover-top">
-                  <span class="sg-badge tier-${t.tier}">${t.tierLabel}</span>
-                  <span class="sg-badge">${svgIcon(styleIconName(t.styleId), 12)}${stripLeadingEmoji(t.styleLabel)}</span>
-                </div>
-              </div>
-              <div class="sg-card-body">
-                <div>
-                  <h3>${sanitizeGalleryCopy(t.name)}</h3>
-                  <span class="sg-cover-area">${sanitizeGalleryCopy(t.areaSummary)}</span>
-                  <ul class="sg-highlights">
-                    ${(t.highlights || []).slice(0, 3).map((h) => `<li>${sanitizeGalleryCopy(h)}</li>`).join("")}
-                  </ul>
-                </div>
-                <button type="button" class="sg-open-btn" data-tpl-id="${t.id}" ${
-                  busy ? "disabled" : ""
-                }>${busy ? "正在构建 3D 空间…" : `${svgIcon("sparkle", 13)}新建并打开此样板`}</button>
-              </div>
-            </article>
-          `,
-            )
-            .join("")}
-        </div>
+        ${gridHtml}
       </div>
     `;
 

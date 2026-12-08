@@ -1,6 +1,7 @@
 import * as THREE from "three";
 import {
   compileUniversalAuXau,
+  type DailyScriptStep,
   type UniversalExecutableUnitSpec,
   checkScene,
   detectRooms,
@@ -22,6 +23,9 @@ export interface XauPatrolLiveStatus {
   blocked: boolean;
   blockedMessage?: string;
   doorsOpenedCount: number;
+  activeStepIndex: number;
+  activeStep?: DailyScriptStep;
+  scriptSteps: DailyScriptStep[];
 }
 
 export interface ExecutableActivityUnitSpec {
@@ -234,6 +238,7 @@ export class XauActivityOverlayController {
   private inferUnitsAndFlows(plan: Plan, floorNum: 1 | 2): {
     units: ExecutableActivityUnitSpec[];
     flows: ActivityFlowPathSpec[];
+    steps: DailyScriptStep[];
   } {
     const rootPlan = this.lastPlan || plan;
     const compiled = compileUniversalAuXau(rootPlan);
@@ -262,7 +267,8 @@ export class XauActivityOverlayController {
         clearanceMm: f.clearanceMm,
         status: f.status,
       }));
-    return { units, flows };
+    const steps = (compiled.scriptSteps || []).filter((s) => s.floor === floorNum);
+    return { units, flows, steps };
   }
 
   private renderFloorLayer(plan: Plan, floorNum: 1 | 2, baseY: number): {
@@ -306,7 +312,7 @@ export class XauActivityOverlayController {
       }
     }
 
-    const { units, flows } = this.inferUnitsAndFlows(plan, floorNum);
+    const { units, flows, steps } = this.inferUnitsAndFlows(plan, floorNum);
     let blockedCount = 0;
     const placedBadgeCenters: Array<[number, number]> = [];
 
@@ -423,30 +429,34 @@ export class XauActivityOverlayController {
         ribbon.position.copy(mid);
         floorRoot.add(ribbon);
 
-        // Directional arrow cones every 1.1m along the flow path
-        const arrowCount = Math.max(1, Math.floor(segLen / 1.1));
-        for (let a = 1; a <= arrowCount; a++) {
-          const t = a / (arrowCount + 1);
-          const ap = p0.clone().addScaledVector(segVec, t);
-          const cone = new THREE.Mesh(
-            this.tg(new THREE.ConeGeometry(0.09, 0.22, 12)),
-            this.tm(new THREE.MeshBasicMaterial({ color: "#ffffff", transparent: true, opacity: 0.92 })),
-          );
-          cone.position.set(ap.x, 0.042, ap.z);
-          cone.rotation.order = "YXZ";
-          cone.rotation.y = yaw;
-          cone.rotation.x = Math.PI / 2;
-          floorRoot.add(cone);
+        // Subtle directional chevrons spaced cleanly every 1.45m along A* corridors
+        if (segLen >= 0.72) {
+          const arrowCount = Math.max(1, Math.floor(segLen / 1.45));
+          for (let a = 1; a <= arrowCount; a++) {
+            const t = a / (arrowCount + 1);
+            const ap = p0.clone().addScaledVector(segVec, t);
+            const cone = new THREE.Mesh(
+              this.tg(new THREE.ConeGeometry(0.075, 0.19, 12)),
+              this.tm(new THREE.MeshBasicMaterial({ color: "#faf9f5", transparent: true, opacity: 0.9 })),
+            );
+            cone.position.set(ap.x, 0.042, ap.z);
+            cone.rotation.order = "YXZ";
+            cone.rotation.y = yaw;
+            cone.rotation.x = Math.PI / 2;
+            floorRoot.add(cone);
+          }
         }
       }
+    }
 
-      fl.points.forEach(([px, py], stepIdx) => {
-        const node = makeStepNodeSprite(stepIdx + 1, flowBlocked);
-        this.tt(node.tex);
-        this.tm(node.mat);
-        node.sprite.position.set(px / 1000, 0.26, py / 1000);
-        floorRoot.add(node.sprite);
-      });
+    // Place numbered badges ONLY at real Daily Living Script stops (never cluttering A* corner vertices)
+    for (const step of steps) {
+      const [sx, sy] = step.anchorPointMm;
+      const node = makeStepNodeSprite(step.order, !step.reachable);
+      this.tt(node.tex);
+      this.tm(node.mat);
+      node.sprite.position.set(sx / 1000, 0.28, sy / 1000);
+      floorRoot.add(node.sprite);
     }
 
     // 3. Render Dynamic Door Swing & Cabinet/Drawer/Chair Action Envelopes (openEnvelope)
@@ -614,12 +624,56 @@ export class XauActivityOverlayController {
   private patrolRaf = 0;
   private patrolLastMs = 0;
   private patrolPauseUntilMs = 0;
+  private patrolDwellLookAt?: THREE.Vector3;
   private patrolCurrentBlocked = false;
   private patrolBlockedMsg = "";
   private patrolTriggeredHazards = new Set<string>();
   private patrolHazardZones: Array<{ x: number; z: number; floor: 1 | 2; id: string; caliperLabel: string }> = [];
+  private compiledScriptSteps: DailyScriptStep[] = [];
+  private stepTriggerDistances: Array<{ stepIndex: number; dist: number; step: DailyScriptStep }> = [];
+  private firedStepIndices = new Set<number>();
+  private activeStepIndex = -1;
   private onPatrolStatusChange?: (status: XauPatrolLiveStatus) => void;
   private savedPreFollowPose?: any;
+
+  public getScriptSteps(): DailyScriptStep[] {
+    return this.compiledScriptSteps;
+  }
+
+  public jumpToScriptStep(stepIndex: number) {
+    this.ensurePatrolMounted();
+    const hit = this.stepTriggerDistances.find((s) => s.stepIndex === stepIndex);
+    if (!hit) return;
+    this.pausePatrol();
+    this.patrolDist = hit.dist;
+    this.activeStepIndex = hit.stepIndex;
+    this.firedStepIndices.clear();
+    for (let i = 0; i <= hit.stepIndex; i++) this.firedStepIndices.add(i);
+    this.caliperGroup.clear();
+    this.patrolCurrentBlocked = !hit.step.reachable;
+    this.patrolBlockedMsg = hit.step.blockedReason || "";
+    this.patrolDwellLookAt = new THREE.Vector3(hit.step.lookAtMm[0] / 1000, 0, hit.step.lookAtMm[1] / 1000);
+    if (!hit.step.reachable) {
+      const targetPt = hit.step.blockedAtMm || hit.step.anchorPointMm;
+      const sample = this.samplePatrolAt(this.patrolDist);
+      this.renderCollisionCaliper(sample.pos, {
+        x: targetPt[0] / 1000,
+        z: targetPt[1] / 1000,
+        caliperLabel: hit.step.blockedReason || "前方通行路径受阻",
+      });
+    }
+    this.applyAvatarPoseAtCurrentDist(performance.now(), false);
+    this.emitScriptStepEvent(hit.step, hit.stepIndex);
+    this.onPatrolStatusChange?.(this.getPatrolStatus());
+  }
+
+  private emitScriptStepEvent(step: DailyScriptStep, index: number) {
+    window.dispatchEvent(
+      new CustomEvent("actiscape:script-step-trigger", {
+        detail: { step, index, total: this.compiledScriptSteps.length },
+      }),
+    );
+  }
 
   public setPatrolStatusListener(fn: (status: XauPatrolLiveStatus) => void) {
     this.onPatrolStatusChange = fn;
@@ -648,6 +702,10 @@ export class XauActivityOverlayController {
   public getPatrolStatus(): XauPatrolLiveStatus {
     const role = this.detectRoleKind();
     const curSample = this.samplePatrolAt(this.patrolDist);
+    const activeStep =
+      this.activeStepIndex >= 0 && this.activeStepIndex < this.compiledScriptSteps.length
+        ? this.compiledScriptSteps[this.activeStepIndex]
+        : this.compiledScriptSteps[0];
     return {
       playing: this.patrolPlaying,
       progress: this.patrolTotalLen > 0.01 ? Math.min(1, Math.max(0, this.patrolDist / this.patrolTotalLen)) : 0,
@@ -659,6 +717,9 @@ export class XauActivityOverlayController {
       blocked: this.patrolCurrentBlocked,
       blockedMessage: this.patrolBlockedMsg || undefined,
       doorsOpenedCount: this.lastOpenedDoorCount,
+      activeStepIndex: this.activeStepIndex,
+      activeStep,
+      scriptSteps: this.compiledScriptSteps,
     };
   }
 
@@ -668,9 +729,9 @@ export class XauActivityOverlayController {
     const root = new THREE.Group();
     const haloMat = this.tm(
       new THREE.MeshBasicMaterial({
-        color: kind === "wheelchair" ? "#10b981" : "#14b8a6",
+        color: kind === "wheelchair" ? "#3f624d" : "#8c5a3c",
         transparent: true,
-        opacity: 0.42,
+        opacity: 0.44,
         side: THREE.DoubleSide,
         depthWrite: false,
       }),
@@ -780,15 +841,15 @@ export class XauActivityOverlayController {
       return { root, roleKind: "robot", leftArm, rightArm, lidarSpinner, haloRing };
     }
 
-    // Translucent emerald-cyan ergonomic articulated human avatar
+    // Warm sage-slate editorial articulated human avatar (high contrast on oak & travertine floors)
     const humanM = this.tm(
       new THREE.MeshStandardMaterial({
-        color: "#2dd4bf",
-        emissive: "#0d9488",
-        emissiveIntensity: 0.48,
+        color: "#3f624d",
+        emissive: "#263d30",
+        emissiveIntensity: 0.34,
         transparent: true,
-        opacity: 0.85,
-        roughness: 0.25,
+        opacity: 0.9,
+        roughness: 0.32,
       }),
     );
     const head = new THREE.Mesh(this.tg(new THREE.SphereGeometry(0.115, 18, 14)), humanM);
@@ -844,6 +905,15 @@ export class XauActivityOverlayController {
     this.patrolCumulativeLengths = [0];
     this.patrolTotalLen = 0;
     this.patrolHazardZones = [];
+    this.compiledScriptSteps = [];
+    this.stepTriggerDistances = [];
+    this.firedStepIndices.clear();
+    this.activeStepIndex = -1;
+    this.patrolDwellLookAt = undefined;
+    this.patrolCurrentBlocked = false;
+    this.patrolBlockedMsg = "";
+    this.patrolTriggeredHazards.clear();
+    this.caliperGroup.clear();
 
     const mf = (plan.source as any)?.multiFloor;
     const l1Plan: Plan = mf?.levels?.find((l: any) => l.level === 1)?.plan || plan;
@@ -852,8 +922,11 @@ export class XauActivityOverlayController {
     const elevM = ((l2Entry?.elevationMm || 3200) as number) / 1000;
     this.currentFloorElevM = elevM;
 
-    const f1 = this.inferUnitsAndFlows(l1Plan, 1).flows;
-    for (const fl of f1) {
+    const compiled = compileUniversalAuXau(plan);
+    this.compiledScriptSteps = compiled.scriptSteps || [];
+
+    const f1Flows = compiled.flows.filter((f) => (f.floor || 1) === 1);
+    for (const fl of f1Flows) {
       for (const [px, py] of fl.points || []) {
         this.patrolWaypoints.push({ pos: new THREE.Vector3(px / 1000, 0, py / 1000), floor: 1 });
       }
@@ -861,21 +934,27 @@ export class XauActivityOverlayController {
 
     if (l2Plan && mf?.stairwell) {
       const st = mf.stairwell;
-      const sxFoot = (st.x + st.w * 0.42) / 1000;
-      const sxTop = (st.x - st.w * 0.42) / 1000;
-      const szMid = st.y / 1000;
-      this.patrolWaypoints.push({ pos: new THREE.Vector3(sxFoot, 0, szMid), floor: 1 });
-      this.patrolWaypoints.push({ pos: new THREE.Vector3((sxFoot + sxTop) / 2, elevM * 0.5, szMid), floor: 1 });
-      this.patrolWaypoints.push({ pos: new THREE.Vector3(sxTop, elevM, szMid), floor: 2 });
-      const f2 = this.inferUnitsAndFlows(l2Plan, 2).flows;
-      for (const fl2 of f2) {
+      const runAlongY = (st.d || 0) > (st.w || 0) * 1.15;
+      const x0 = runAlongY ? st.x / 1000 : (st.x + st.w * 0.42) / 1000;
+      const x1 = runAlongY ? st.x / 1000 : (st.x - st.w * 0.42) / 1000;
+      const z0 = runAlongY ? (st.y + st.d * 0.42) / 1000 : st.y / 1000;
+      const z1 = runAlongY ? (st.y - st.d * 0.42) / 1000 : st.y / 1000;
+      for (let k = 0; k <= 4; k++) {
+        const t = k / 4;
+        this.patrolWaypoints.push({
+          pos: new THREE.Vector3(x0 + (x1 - x0) * t, elevM * t, z0 + (z1 - z0) * t),
+          floor: t >= 0.75 ? 2 : 1,
+        });
+      }
+      const f2Flows = compiled.flows.filter((f) => f.floor === 2);
+      for (const fl2 of f2Flows) {
         for (const [px, py] of fl2.points || []) {
           this.patrolWaypoints.push({ pos: new THREE.Vector3(px / 1000, elevM, py / 1000), floor: 2 });
         }
       }
     }
 
-    // Mark wheelchair spin-check nodes & collect real blocking hazard callouts for 3D millimeter laser caliper!
+    // Collect real blocking hazard callouts from checkScene AND A* nav blockers for millimeter laser caliper
     const rep = checkScene(l1Plan);
     for (const iss of rep.issues || []) {
       if (iss.level !== "error") continue;
@@ -886,10 +965,10 @@ export class XauActivityOverlayController {
         const metricMm = typeof (iss as any).metric === "number" ? Math.round((iss as any).metric) : 150;
         const caliperLabel =
           iss.code === "WHEELCHAIR_TURNING_BLOCKED"
-            ? `[阻断] 实测轮椅回转净圆 Ø${metricMm}mm < 国标 Ø1500mm`
+            ? `轮椅转身净空仅 ${(metricMm / 1000).toFixed(2)}m（需留足 1.50m）`
             : iss.code === "OPENABLE_FRONT_BLOCKED"
-              ? `[阻断] 实测柜门开启受阻（差值 ${metricMm}mm，需 ≥600mm）`
-              : `[阻断] 门洞无障碍净空受阻（被 ${fObj.name.slice(0, 8)} 侵占）`;
+              ? `柜门开启受阻（缺口 ${metricMm}mm，需 ≥600mm）`
+              : `门口通道被「${fObj.name.slice(0, 8)}」挡住`;
         this.patrolHazardZones.push({
           x: fObj.x / 1000,
           z: fObj.y / 1000,
@@ -905,6 +984,37 @@ export class XauActivityOverlayController {
       this.patrolTotalLen += seg;
       this.patrolCumulativeLengths.push(this.patrolTotalLen);
     }
+
+    // Map each DailyScriptStep anchor to its exact cumulative distance along the A* route
+    let minSearchIdx = 0;
+    this.compiledScriptSteps.forEach((step, stepIndex) => {
+      const tx = step.anchorPointMm[0] / 1000;
+      const tz = step.anchorPointMm[1] / 1000;
+      let bestIdx = minSearchIdx;
+      let bestD = Infinity;
+      for (let wi = minSearchIdx; wi < this.patrolWaypoints.length; wi++) {
+        const wp = this.patrolWaypoints[wi];
+        if (wp.floor !== step.floor) continue;
+        const d = Math.hypot(wp.pos.x - tx, wp.pos.z - tz);
+        if (d < bestD) {
+          bestD = d;
+          bestIdx = wi;
+        }
+      }
+      minSearchIdx = bestIdx;
+      const dist = this.patrolCumulativeLengths[bestIdx] ?? 0;
+      this.stepTriggerDistances.push({ stepIndex, dist, step });
+
+      if (!step.reachable && step.blockedAtMm) {
+        this.patrolHazardZones.push({
+          x: step.blockedAtMm[0] / 1000,
+          z: step.blockedAtMm[1] / 1000,
+          floor: step.floor,
+          id: `nav-block:${step.id}`,
+          caliperLabel: step.blockedReason || "前方家具挡道，净宽不足",
+        });
+      }
+    });
   }
 
   private samplePatrolAt(dist: number): { pos: THREE.Vector3; dir: THREE.Vector3; floor: 1 | 2 } {
@@ -1029,7 +1139,16 @@ export class XauActivityOverlayController {
     this.avatarRig.root.visible = !this.patrolFollowCam;
     const sample = this.samplePatrolAt(this.patrolDist);
     this.avatarRig.root.position.copy(sample.pos);
-    const targetYaw = Math.atan2(sample.dir.x, sample.dir.z);
+    let lookDir = sample.dir;
+    if (!moving && this.patrolDwellLookAt) {
+      const toObj = new THREE.Vector3(
+        this.patrolDwellLookAt.x - sample.pos.x,
+        0,
+        this.patrolDwellLookAt.z - sample.pos.z,
+      );
+      if (toObj.lengthSq() > 0.04) lookDir = toObj.normalize();
+    }
+    const targetYaw = Math.atan2(lookDir.x, lookDir.z);
     // Smooth shortest-arc yaw interpolation
     let diff = targetYaw - this.avatarRig.root.rotation.y;
     while (diff > Math.PI) diff -= Math.PI * 2;
@@ -1087,6 +1206,9 @@ export class XauActivityOverlayController {
     if (this.patrolDist >= this.patrolTotalLen - 0.05) {
       this.patrolDist = 0;
       this.patrolTriggeredHazards.clear();
+      this.firedStepIndices.clear();
+      this.activeStepIndex = -1;
+      this.patrolDwellLookAt = undefined;
       this.caliperGroup.clear();
       this.patrolCurrentBlocked = false;
       this.patrolBlockedMsg = "";
@@ -1103,9 +1225,10 @@ export class XauActivityOverlayController {
         this.patrolLastMs = now;
 
         if (now < this.patrolPauseUntilMs) {
-          // Spin wheelchair 360 deg or pulse halo while showcasing laser caliper!
-          if (this.avatarRig?.roleKind === "wheelchair") {
-            this.avatarRig.root.rotation.y += dt * 2.6;
+          if (this.patrolCurrentBlocked && this.avatarRig?.roleKind === "wheelchair") {
+            this.avatarRig.root.rotation.y += dt * 2.1;
+          } else {
+            this.applyAvatarPoseAtCurrentDist(now, false);
           }
           this.three.invalidate();
           this.onPatrolStatusChange?.(this.getPatrolStatus());
@@ -1113,26 +1236,63 @@ export class XauActivityOverlayController {
           return;
         } else if (this.patrolCurrentBlocked) {
           this.patrolCurrentBlocked = false;
+          this.patrolDwellLookAt = undefined;
+        } else {
+          this.patrolDwellLookAt = undefined;
         }
 
-        const baseSpeedMps = Math.max(2.6, (this.patrolTotalLen || 24) / 10.0) * this.patrolSpeed;
+        const baseSpeedMps = Math.max(2.1, Math.min(3.8, (this.patrolTotalLen || 22) / 12.0)) * this.patrolSpeed;
         this.patrolDist = Math.min(this.patrolTotalLen, this.patrolDist + baseSpeedMps * dt);
         const sample = this.samplePatrolAt(this.patrolDist);
 
-        // Check if avatar hit a real blocking hazard zone!
-        for (const hz of this.patrolHazardZones) {
-          if (hz.floor === sample.floor && !this.patrolTriggeredHazards.has(hz.id)) {
-            const d = Math.hypot(sample.pos.x - hz.x, sample.pos.z - hz.z);
-            if (d < 1.38) {
-              this.patrolTriggeredHazards.add(hz.id);
+        // Trigger Daily Living Script step dwell + live Huawei Whole-House Smart Home linkage!
+        for (const trig of this.stepTriggerDistances) {
+          if (!this.firedStepIndices.has(trig.stepIndex) && this.patrolDist >= trig.dist - 0.18) {
+            this.firedStepIndices.add(trig.stepIndex);
+            this.activeStepIndex = trig.stepIndex;
+            this.patrolDwellLookAt = new THREE.Vector3(trig.step.lookAtMm[0] / 1000, 0, trig.step.lookAtMm[1] / 1000);
+            this.emitScriptStepEvent(trig.step, trig.stepIndex);
+            if (!trig.step.reachable) {
               this.patrolCurrentBlocked = true;
-              this.patrolBlockedMsg = hz.caliperLabel;
-              this.patrolPauseUntilMs = now + 2100;
+              this.patrolBlockedMsg = trig.step.blockedReason || "前方家具挡道，净宽不足";
+              this.patrolPauseUntilMs = now + (this.patrolSpeed === 2 ? 1200 : 1900);
               if (this.avatarRig?.haloRing) {
-                (this.avatarRig.haloRing.material as THREE.MeshBasicMaterial).color.set("#ef4444");
+                (this.avatarRig.haloRing.material as THREE.MeshBasicMaterial).color.set("#a63a2b");
               }
-              this.renderCollisionCaliper(sample.pos, hz);
-              break;
+              const bPt = trig.step.blockedAtMm || trig.step.anchorPointMm;
+              this.renderCollisionCaliper(sample.pos, {
+                x: bPt[0] / 1000,
+                z: bPt[1] / 1000,
+                caliperLabel: this.patrolBlockedMsg,
+              });
+            } else {
+              this.patrolPauseUntilMs = now + Math.round(trig.step.dwellMs / (this.patrolSpeed === 2 ? 1.7 : 1.0));
+              if (this.avatarRig?.haloRing) {
+                (this.avatarRig.haloRing.material as THREE.MeshBasicMaterial).color.set(
+                  this.avatarRig.roleKind === "wheelchair" ? "#3f624d" : "#8c5a3c",
+                );
+              }
+            }
+            break;
+          }
+        }
+
+        // Check if avatar hit a real blocking hazard zone!
+        if (!this.patrolCurrentBlocked) {
+          for (const hz of this.patrolHazardZones) {
+            if (hz.floor === sample.floor && !this.patrolTriggeredHazards.has(hz.id)) {
+              const d = Math.hypot(sample.pos.x - hz.x, sample.pos.z - hz.z);
+              if (d < 1.32) {
+                this.patrolTriggeredHazards.add(hz.id);
+                this.patrolCurrentBlocked = true;
+                this.patrolBlockedMsg = hz.caliperLabel;
+                this.patrolPauseUntilMs = now + 1850;
+                if (this.avatarRig?.haloRing) {
+                  (this.avatarRig.haloRing.material as THREE.MeshBasicMaterial).color.set("#a63a2b");
+                }
+                this.renderCollisionCaliper(sample.pos, hz);
+                break;
+              }
             }
           }
         }
@@ -1167,6 +1327,9 @@ export class XauActivityOverlayController {
     this.patrolCurrentBlocked = false;
     this.patrolBlockedMsg = "";
     this.patrolTriggeredHazards.clear();
+    this.firedStepIndices.clear();
+    this.activeStepIndex = -1;
+    this.patrolDwellLookAt = undefined;
     this.caliperGroup.clear();
     if (this.patrolFollowCam) this.setFollowCamera(false);
     // Reset proximity doors

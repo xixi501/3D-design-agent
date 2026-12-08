@@ -100,7 +100,7 @@ root.innerHTML = `<header class="app-bar">
     <details class="more-actions"><summary aria-label="更多项目操作">更多${svgIcon("chevronDown", 12)}</summary><div class="more-menu-list"><button id="import-project">导入项目文件 (.json)</button><button id="open-harness-flywheel" type="button">跨案例设计经验 (<span id="harness-exp-count">6</span>)</button></div></details>
     <button id="mobile-agent" class="mobile-only" title="打开设计助手">助手</button>
     <button id="context-toggle" class="mobile-only" title="打开空间检视">检视</button>
-    <details class="product-tour-menu" id="product-tour-menu"><summary id="product-tour-btn">案例导览 <svg width="11" height="11" viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="1.8" style="margin-left:3px;vertical-align:-1px" aria-hidden="true"><path d="M3 4.5l3 3 3-3"/></svg></summary><div class="product-tour-pop"><div class="pt-head"><span>代表空间与场景导览</span><span style="font-weight:500;">点击直达</span></div><button type="button" data-tour="duplex"><span class="pt-num">01</span><span class="pt-copy"><strong>双层挑空别墅（265 m²）</strong><span>上下两层立体剖视、全屋家具与动线</span></span><span class="pt-arr" aria-hidden="true">→</span></button><button type="button" data-tour="hazard-reversal"><span class="pt-num">02</span><span class="pt-copy"><strong>老人房安全隐患改造</strong><span>开门磕碰、轮椅转身与高柜防倒前后对比</span></span><span class="pt-arr" aria-hidden="true">→</span></button><button type="button" data-tour="seminar-xau"><span class="pt-num">03</span><span class="pt-copy"><strong>跨学科研讨与实验室（360 m²）</strong><span>多人围坐拉椅空间与设备走动通道检查</span></span><span class="pt-arr" aria-hidden="true">→</span></button><button type="button" data-tour="harmony"><span class="pt-num">04</span><span class="pt-copy"><strong>全屋智能灯光音响体验厅</strong><span>电动窗帘、灯光色温与音响五种场景切换</span></span><span class="pt-arr" aria-hidden="true">→</span></button><button type="button" data-tour="remy-3dgs"><span class="pt-num">05</span><span class="pt-copy"><strong>手机旧房扫描转三维房间</strong><span>实拍点云提取墙线并自动摆顺老房家具</span></span><span class="pt-arr" aria-hidden="true">→</span></button><button type="button" data-tour="plc-dossier"><span class="pt-num">06</span><span class="pt-copy"><strong>全屋智能联动与设计方案册</strong><span>感应器联动柔光演示与 6+1 章交付图册</span></span><span class="pt-arr" aria-hidden="true">→</span></button></div></details>
+    <details class="product-tour-menu" id="product-tour-menu"><summary id="product-tour-btn">案例导览 <svg width="11" height="11" viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="1.8" style="margin-left:3px;vertical-align:-1px" aria-hidden="true"><path d="M3 4.5l3 3 3-3"/></svg></summary><div class="product-tour-pop"><div class="pt-head"><span>五大王牌样板与特色入口</span><span style="font-weight:500;">点击直达</span></div><button type="button" data-tour="duplex"><span class="pt-num">01</span><span class="pt-copy"><strong>265 m² 退台挑空双层别墅</strong><span>双层 A* 避障试住、步梯上下与华为全屋联动</span></span><span class="pt-arr" aria-hidden="true">→</span></button><button type="button" data-tour="modern-3bhk"><span class="pt-num">02</span><span class="pt-copy"><strong>130 m² 现代轻奢三室两厅全屋</strong><span>主力家庭六区全配与方案册实景图集</span></span><span class="pt-arr" aria-hidden="true">→</span></button><button type="button" data-tour="hazard-reversal"><span class="pt-num">03</span><span class="pt-copy"><strong>68 m² 父母适老五区改造公寓</strong><span>轮椅起夜受阻实测 -> 一键摆顺 -> 60GHz 康养守护</span></span><span class="pt-arr" aria-hidden="true">→</span></button><button type="button" data-tour="courtyard"><span class="pt-num">04</span><span class="pt-copy"><strong>240 m² 新中式 L 型合院雅墅</strong><span>双层东方雅集游园与茶室照明预调试</span></span><span class="pt-arr" aria-hidden="true">→</span></button><button type="button" data-tour="seminar-xau"><span class="pt-num">05</span><span class="pt-copy"><strong>360 m² 高校具身实训与研讨中心</strong><span>机器人通道净宽校验与多人拉椅空间检查</span></span><span class="pt-arr" aria-hidden="true">→</span></button><button type="button" data-tour="remy-3dgs"><span class="pt-num">06</span><span class="pt-copy"><strong>手机旧房扫描转三维（双样例）</strong><span>内置父母旧卧室与旧书房实拍点云，免找图纸</span></span><span class="pt-arr" aria-hidden="true">→</span></button><button type="button" data-tour="photo-3d"><span class="pt-num">07</span><span class="pt-copy"><strong>实物照片转 3D 单品入场（双样例）</strong><span>青瓷花瓶桌面落位 + 宝蓝单椅地面空位入场</span></span><span class="pt-arr" aria-hidden="true">→</span></button><button type="button" data-tour="plc-dossier"><span class="pt-num">08</span><span class="pt-copy"><strong>华为智家与康养空间预调试</strong><span>端边云联动体验与 6+1 章装前交付方案册</span></span><span class="pt-arr" aria-hidden="true">→</span></button></div></details>
     <button id="open-agentarts-hub" type="button" class="hub-bar-btn" title="查看底层多智能体协同、空间校验与知识库技术架构">技术内核</button>
     <button id="open-guide" class="quiet guide-pill-btn" type="button" title="查看快速上手说明" aria-label="使用指引">指引</button>
     <button id="save-project" class="primary">保存</button>
@@ -2187,41 +2187,81 @@ async function openPhotoAssetHub() {
   const dialog = $<HTMLDialogElement>("#dialog"),
     body = $("#dialog-body");
   if (dialog.open) dialog.close();
-  body.innerHTML = `<h2>${svgIcon("camera", 17)}实物照片转 3D · 资产一键入场</h2>
-    <p class="muted">支持上传实验器材/物品照片经混元 3D-2 重建标定，或直接复用已标定资产库通过台面支撑 DAG 一键校验入场。</p>
-    <div class="photo-hub-upload" style="display:flex;flex-wrap:wrap;gap:8px;align-items:center;">
-      <button id="hub-upload-photo" class="primary">＋ 上传新照片重建 3D（Hunyuan3D-2）</button>
-      <button id="hub-sample-photo" type="button" class="subtle" style="border-color:#99f6e4;background:#f0fdfa;color:#0f766e;font-weight:700;">✦ 一键试用官方示例单品照片</button>
-      <span class="muted">支持 PNG / JPG / WebP，自动去背、减面至 20 000 面并标定毫米尺寸</span>
+  body.innerHTML = `<h2>${svgIcon("camera", 17)}实物照片转 3D 与单品入场</h2>
+    <p class="muted">上传一张家具或摆件照片经 Hunyuan3D-2 重建并标定真实尺寸，或直接体验下方两套精选已标定样例（桌面摆件与地面单椅）。</p>
+    <div class="photo-hub-upload" style="display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-bottom:12px;">
+      <button id="hub-upload-photo" class="primary">＋ 上传本地照片重建 3D（Hunyuan3D-2）</button>
+      <span class="muted">支持 PNG / JPG / WebP，自动去背并标定真实毫米尺寸</span>
     </div>
-    <h3 class="gallery-heading">${svgIcon("cube")}已有 3D 标定资产库（一键校验入场）</h3>
+    <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:14px;">
+      <div style="border:1px solid #dfd8ca;border-radius:10px;padding:11px 12px;background:#faf9f5;display:flex;flex-direction:column;gap:6px;">
+        <div style="font-size:11px;color:#8c5a3c;font-weight:600;">精选样例 01 ｜ 桌面摆件自动落位</div>
+        <strong style="font-size:13.5px;color:#18181b;">新中式青瓷莲瓣花瓶（高 280mm）</strong>
+        <span style="font-size:11.5px;color:#57554f;line-height:1.5;flex:1;">自动识别茶几或餐桌可用台面，完成防悬空与零碰撞校验后一键摆放。</span>
+        <button id="hub-sample-photo" type="button" class="primary" style="margin-top:auto;">一键体验花瓶桌面落位 →</button>
+      </div>
+      <div style="border:1px solid #dfd8ca;border-radius:10px;padding:11px 12px;background:#faf9f5;display:flex;flex-direction:column;gap:6px;">
+        <div style="font-size:11px;color:#3f624d;font-weight:600;">精选样例 02 ｜ 地面大件空位入场</div>
+        <strong style="font-size:13.5px;color:#18181b;">北欧宝蓝丝绒休闲单椅（高 783mm）</strong>
+        <span style="font-size:11.5px;color:#57554f;line-height:1.5;flex:1;">已标定五视图写实 GLB 模型，默认落位地面空位并实时预览尺寸。</span>
+        <button id="hub-sample-chair" type="button" class="primary" style="margin-top:auto;">一键体验单椅地面入场 →</button>
+      </div>
+    </div>
+    <h3 class="gallery-heading">${svgIcon("cube")}已标定三维模型库</h3>
     <div id="hub-asset-list" class="photo-hub-list"><p class="muted">正在读取资产库…</p></div>`;
   dialog.showModal();
   $("#hub-upload-photo").onclick = () => {
     dialog.close();
     $<HTMLInputElement>("#photo-file").click();
   };
+  let cachedList: AssetRecord[] = [];
   const samplePhotoBtn = document.getElementById("hub-sample-photo");
   if (samplePhotoBtn) {
     samplePhotoBtn.onclick = async () => {
+      const vaseHit = cachedList.find((a) => /vase|花瓶|陶瓷|青瓷/i.test(String(a.name || "")));
+      if (vaseHit) {
+        showPhotoPreview(vaseHit, { id: "", status: "succeeded", provider: "real-cache", name: "新中式青瓷莲瓣花瓶" }, target, undefined, "surface");
+        return;
+      }
       try {
         dialog.close();
-        message("正在载入官方示例单品照片并提交混元 3D 重建…");
+        message("正在载入青瓷花瓶示例照片并提交 Hunyuan3D-2 重建…");
         const resp = await fetch("/demo-samples/sample-item-photo.png");
         const blob = await resp.blob();
-        const file = new File([blob], "演境官方示例单品照片.png", { type: blob.type || "image/png" });
+        const file = new File([blob], "新中式青瓷莲瓣花瓶.png", { type: blob.type || "image/png" });
         await importPhotoAsset(file);
       } catch (e) {
         fail(e);
       }
     };
   }
+  const sampleChairBtn = document.getElementById("hub-sample-chair");
+  if (sampleChairBtn) {
+    sampleChairBtn.onclick = async () => {
+      const chairHit =
+        cachedList.find((a) => /blue-armchair|armchair|单椅|丝绒|chair/i.test(String(a.name || ""))) ||
+        cachedList.find((a) => Number(a.h || 0) >= 650);
+      if (chairHit) {
+        showPhotoPreview(chairHit, { id: "", status: "succeeded", provider: "real-cache", name: "北欧宝蓝丝绒休闲单椅" }, target, undefined, "floor");
+        return;
+      }
+      const fallback = cachedList[0];
+      if (fallback) {
+        showPhotoPreview(fallback, { id: "", status: "succeeded", provider: "real-cache", name: fallback.name }, target, undefined, "floor");
+      } else {
+        dialog.close();
+        $<HTMLInputElement>("#photo-file").click();
+      }
+    };
+  }
   try {
     const raw = await api<any>("/assets");
-    const list: AssetRecord[] = Array.isArray(raw) ? raw : raw?.assets || [];
+    const rawList: AssetRecord[] = Array.isArray(raw) ? raw : raw?.assets || [];
+    const list = rawList.filter((a) => !/幂等|恢复后GPU|尺度归一|复验|微信图片|资产验收|forge:|test|qa/i.test(String(a.name || "")));
+    cachedList = list.length ? list : rawList;
     const container = $("#hub-asset-list");
     if (!list.length) {
-      container.innerHTML = `<p class="muted">暂无已保存的 3D 资产，请点击上方按钮上传照片生成。</p>`;
+      container.innerHTML = `<p class="muted">暂无额外自定义上传模型，可直接点选上方两套精选样例或上传本地照片生成。</p>`;
       return;
     }
     const sorted = [...list].reverse().slice(0, 12);
@@ -2230,13 +2270,16 @@ async function openPhotoAssetHub() {
         const bytes = (a as any).size ?? (a as any).byteLength ?? 0;
         const kb = bytes ? `${(bytes / (1024 * 1024)).toFixed(2)} MB` : "";
         const dims = `${Math.round(a.w)}×${Math.round(a.d)}×${Math.round(a.h)} mm`;
+        const cleanNm = String(a.name || a.id)
+          .replace(/^blue-armchair-five-view\.glb$/i, "北欧宝蓝丝绒休闲单椅（五视图重建）")
+          .replace(/\.glb$/i, "");
         return `<div class="photo-asset-row" data-asset-id="${esc(a.id)}">
           <div class="photo-asset-info">
-            <strong>${esc(a.name || a.id)}</strong>
-            <small class="muted">${esc(dims)}${kb ? ` · ${kb}` : ""}</small>
+            <strong>${esc(cleanNm)}</strong>
+            <small class="muted">${esc(dims)}${kb ? ` ｜ ${kb}` : ""}</small>
           </div>
           <div class="photo-asset-btns">
-            <button type="button" class="primary" data-hub-auto="${esc(a.id)}">✦ 一键 AI 入场</button>
+            <button type="button" class="primary" data-hub-auto="${esc(a.id)}">一键 AI 入场</button>
             <button type="button" class="subtle" data-hub-config="${esc(a.id)}">校准 / 选台面</button>
           </div>
         </div>`;
@@ -2276,45 +2319,51 @@ function showPhotoPreview(
   job: AssetGeneration["job"],
   target: Project,
   file?: File,
+  defaultPlacement?: "surface" | "floor",
 ) {
   const body = $("#dialog-body"),
     dialog = $<HTMLDialogElement>("#dialog"),
     provider =
       job.provider === "real-cache"
-        ? "已标定 3D 资产（本地/V100 缓存）"
+        ? "已标定三维模型库"
         : job.provider === "remote-gpu"
-          ? "远端 GPU（Hunyuan3D-2）生成"
-          : "演示资产",
+          ? "Hunyuan3D-2 实时重建"
+          : "内置演示模型",
     hosts = target.plan.furniture.filter(isSurfaceHost),
     fitting = hosts.filter((host) => {
       const dims = rotatedHostDims(host);
       return dims.w >= asset.w + 40 && dims.d >= asset.d + 40;
     }),
-    selected =
-      selection?.collection === "furniture" &&
-      fitting.some((host) => host.id === selection!.id)
+    preferFloor =
+      defaultPlacement === "floor" ||
+      (defaultPlacement !== "surface" &&
+        (Number(asset.h || 0) >= 600 || /chair|sofa|stool|cabinet|单椅|沙发|桌|柜/i.test(`${job.name || ""} ${asset.name || ""}`))),
+    selected = preferFloor
+      ? "__floor__"
+      : selection?.collection === "furniture" &&
+          fitting.some((host) => host.id === selection!.id)
         ? selection!.id
         : "__auto__",
     url = file ? URL.createObjectURL(file) : "";
   if (url) setTimeout(() => URL.revokeObjectURL(url), 60000);
   const assetBytes = (asset as any).size ?? (asset as any).byteLength ?? 0;
-  const mb = assetBytes ? ` · ${(assetBytes / (1024 * 1024)).toFixed(2)} MB` : "";
+  const mb = assetBytes ? ` ｜ ${(assetBytes / (1024 * 1024)).toFixed(2)} MB` : "";
   body.innerHTML = `<h2>照片 3D 资产校准与一键入场</h2>
-    <p class="muted">${esc(job.name || asset.name)} · ${esc(provider)}${mb}${job.fallback ? " · 远端失败已回退演示资产" : ""}</p>
-    <div class="photo-preview">${url ? `<img src="${url}" alt="物品照片预览">` : `<div class="photo-preview-placeholder"><span>3D</span><small>glTF 2.0</small></div>`}<div>
+    <p class="muted">${esc(job.name || asset.name)} ｜ ${esc(provider)}${mb}${job.fallback ? " ｜ 已使用内置演示模型" : ""}</p>
+    <div class="photo-preview">${url ? `<img src="${url}" alt="物品照片预览">` : `<div class="photo-preview-placeholder" style="background:#f5f0e8;border:1px solid #dfd6c7;color:#6e4730;"><span>${svgIcon("cube", 28)}</span><small style="margin-top:6px;color:#57554f;">${preferFloor ? "地面家具" : "桌面摆件"} ｜ ${Math.round(asset.h)}mm</small></div>`}<div>
       <p>当前模型尺寸：<b>${Math.round(asset.w)} × ${Math.round(asset.d)} × ${Math.round(asset.h)} mm</b></p>
       <label>确认真实高度（mm）<input id="photo-height" type="number" min="10" max="5000" step="10" value="${Math.round(asset.h)}"></label>
       <label>放置位置<select id="photo-host">
-        <option value="__auto__" ${selected === "__auto__" ? "selected" : ""}>自动匹配最佳可用台面（AI 台面支撑校验）</option>
+        <option value="__floor__" ${selected === "__floor__" ? "selected" : ""}>地面空位（推荐大件家具）</option>
+        <option value="__auto__" ${selected === "__auto__" ? "selected" : ""}>自动匹配最佳可用台面（推荐小摆件）</option>
         ${fitting
           .map((host) => {
             const dims = rotatedHostDims(host);
             return `<option value="${esc(host.id)}" ${host.id === selected ? "selected" : ""}>${esc(host.name)}（台面 ${Math.round(dims.w)}×${Math.round(dims.d)}，高 ${Math.round(host.h)}）</option>`;
           })
           .join("")}
-        <option value="__floor__">地面</option>
       </select></label>
-      <p class="muted">一键 AI 入场会先执行物理高度标定，再经 Candidate → 台面支撑 DAG 防悬空/防碰撞检查后原子提交（支持撤销）。</p>
+      <p class="muted">一键 AI 入场会先按输入高度等比标定，再经防悬空与零碰撞门禁校验后安全写入房间（随时可撤销）。</p>
     </div></div>
     <p id="photo-error" class="muted"></p>
     <div class="photo-preview-actions">
@@ -3860,18 +3909,27 @@ document.querySelectorAll<HTMLButtonElement>("#product-tour-menu [data-tour]").f
     if (menu) menu.open = false;
     const key = btn.dataset.tour;
     if (key === "duplex") {
-      void launchShowcaseTemplate("duplex-harmony-villa", "260m² 鸿蒙全屋智能双层空中别墅", {
+      void launchShowcaseTemplate("duplex-harmony-villa", "265 m² 退台挑空双层别墅", {
         exploded: true,
         enableXau: true,
       });
+    } else if (key === "modern-3bhk") {
+      void launchShowcaseTemplate("modern-3bhk-fullhome", "130 m² 现代轻奢三室两厅全屋", {
+        enableXau: true,
+      });
     } else if (key === "hazard-reversal") {
-      void launchShowcaseTemplate("elderly-care-hazard", "独居长辈适老防震与开门碰撞隐患房", {
+      void launchShowcaseTemplate("elderly-care-hazard", "68 m² 父母适老五区改造公寓", {
         openTwin: true,
         enableXau: true,
         triggerOpenDoors: true,
       });
+    } else if (key === "courtyard") {
+      void launchShowcaseTemplate("duplex-chinese-courtyard", "240 m² 新中式 L 型合院双层雅墅", {
+        exploded: true,
+        enableXau: true,
+      });
     } else if (key === "seminar-xau") {
-      void launchShowcaseTemplate("edu-ai-embodied-center", "360 m² 跨学科智慧研讨与具身实训中心", {
+      void launchShowcaseTemplate("edu-ai-embodied-center", "360 m² 高校具身实训与研讨中心", {
         exploded: true,
         enableXau: true,
       }).then(() => {
@@ -3882,7 +3940,7 @@ document.querySelectorAll<HTMLButtonElement>("#product-tour-menu [data-tour]").f
         }, 520);
       });
     } else if (key === "harmony") {
-      void launchShowcaseTemplate("commercial-harmony-flagship", "280m² 鸿蒙智家商业旗舰体验厅", {
+      void launchShowcaseTemplate("commercial-harmony-flagship", "280 m² 华为智家商业旗舰体验厅", {
         openTwin: false,
         enableXau: false,
         harmonyMode: "cinema",
@@ -3900,7 +3958,15 @@ document.querySelectorAll<HTMLButtonElement>("#product-tour-menu [data-tour]").f
     } else if (key === "skills") {
       document.getElementById("open-skill-studio")?.click();
     } else if (key === "remy-3dgs") {
-      void (window as any).__actiscapeRemyPlugin?.launchBuiltinQuickDemo?.();
+      (window as any).__actiscapeRemyPlugin?.openModal?.();
+    } else if (key === "photo-3d") {
+      if (!project || (!project.plan.rooms.length && !project.plan.furniture.length)) {
+        void launchShowcaseTemplate("modern-3bhk-fullhome", "130 m² 现代轻奢三室两厅全屋", {}).then(() =>
+          setTimeout(() => void openPhotoAssetHub(), 320),
+        );
+      } else {
+        void openPhotoAssetHub();
+      }
     } else if (key === "plc-dossier") {
       const openPlcAndDemo = () => {
         setView("3d", false);
@@ -3908,7 +3974,7 @@ document.querySelectorAll<HTMLButtonElement>("#product-tour-menu [data-tour]").f
         (window as any).__actiscapePlcDrawer?.open?.("plc");
       };
       if (!project || (!project.plan.rooms.length && !project.plan.walls.length)) {
-        void launchShowcaseTemplate("duplex-harmony-villa", "260m² 鸿蒙全屋智能双层空中别墅", {
+        void launchShowcaseTemplate("duplex-harmony-villa", "265 m² 退台挑空双层别墅", {
           exploded: true,
           enableXau: true,
         }).then(() => setTimeout(openPlcAndDemo, 420));
@@ -4112,18 +4178,24 @@ document.getElementById("open-plc-quick")?.addEventListener("click", () => {
     distillBtn.textContent = "门禁验证蒸馏中…";
     try {
       const selItem = selection?.collection === "furniture" ? project.plan.furniture.find((f) => f.id === selection?.id) : undefined;
+      const activePid = (window as any).__actiscapeActivePersonaId || "family_three_gen";
       const res = await post<any>("/harness/distill-tweak", {
         projectId: project.id,
         projectName: (project as any).name || project.plan.name,
         plan: project.plan,
         sourceKind: "user_3d_tweak",
         itemName: selItem?.name || "",
+        personaId: activePid,
+        scopeKey: workspaceId() || "default",
       });
       if (res?.summary?.totalRules && expCountEl) {
         expCountEl.textContent = String(res.summary.totalRules);
       }
+      if (res?.userPersona) {
+        window.dispatchEvent(new CustomEvent("actiscape:persona-updated", { detail: res.userPersona }));
+      }
       if (distillBar) distillBar.hidden = true;
-      message(`✓ 外层 Harness 已沉淀新经验：「${res?.rule?.title || "空间安全落位先验"}」`);
+      message(`已记住为当前居住画像习惯，并同步沉淀到同类场景经验：「${res?.rule?.title || "空间安全落位先验"}」`);
     } catch (e: any) {
       message(`门禁守门提示：${e?.message || String(e)}`);
     } finally {
@@ -4160,7 +4232,7 @@ document.getElementById("open-plc-quick")?.addEventListener("click", () => {
     } else if (_v16ManualEditSeq > lastSeenManualSeq) {
       lastSeenManualSeq = _v16ManualEditSeq;
       if (distillBar && distillMsg) {
-        distillMsg.textContent = "刚手动调优了空间：要提炼为全平台同类户型通用规律吗？";
+        distillMsg.textContent = "检测到你刚调整了家具布局 — 记住为我的画像习惯？";
         distillBar.hidden = false;
       }
     }

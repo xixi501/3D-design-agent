@@ -30,6 +30,7 @@ import { auditSafety } from "./safety-audit.js";
 export * from "./safety-audit.js";
 export * from "./mujoco-export.js";
 export * from "./auto-repair.js";
+export * from "./nav-pathfinder.js";
 export * from "./au-xau.js";
 export * from "./remy-ply-slicer.js";
 export {

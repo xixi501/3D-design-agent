@@ -8,23 +8,23 @@ const DOCK_CSS = `
 #twin-stage-dock {
   position: absolute;
   left: 50%;
-  bottom: 44px;
+  bottom: 38px;
   transform: translateX(-50%);
   z-index: 36;
   display: flex;
   flex-direction: column;
-  gap: 8px;
-  width: max-content;
+  gap: 6px;
+  width: min(calc(100% - 24px), 940px);
   min-width: 0;
   max-width: calc(100% - 24px);
-  padding: 10px 14px;
-  border-radius: 14px;
+  padding: 8px 12px;
+  border-radius: 13px;
   background: rgba(250, 249, 245, 0.95);
   backdrop-filter: blur(18px);
   border: 1px solid rgba(24, 24, 27, 0.11);
-  box-shadow: 0 18px 44px -14px rgba(24, 24, 27, 0.18);
+  box-shadow: 0 16px 40px -14px rgba(24, 24, 27, 0.18);
   color: #18181b;
-  font-size: 12.5px;
+  font-size: 12px;
   transition: opacity 0.2s ease, transform 0.2s ease;
 }
 #twin-stage-dock [hidden] { display: none !important; }
@@ -107,13 +107,100 @@ body.structure-open #twin-stage-dock,
 .tsd-pane {
   display: none;
   width: 100%;
+  flex-direction: column;
+  align-items: stretch;
+  gap: 7px;
+}
+.tsd-pane.active {
+  display: flex;
+}
+.tsd-row {
+  display: flex;
   align-items: center;
   justify-content: space-between;
   gap: 10px;
   flex-wrap: wrap;
 }
-.tsd-pane.active {
+.tsd-script-bar {
   display: flex;
+  flex-direction: column;
+  gap: 5px;
+  padding-top: 5px;
+  border-top: 1px dashed #e3dfd6;
+}
+.tsd-script-strip {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  overflow-x: auto;
+  scrollbar-width: none;
+  flex-wrap: nowrap;
+}
+.tsd-script-strip::-webkit-scrollbar { display: none; }
+.tsd-script-label {
+  font-size: 11px;
+  color: #6e6d68;
+  font-weight: 500;
+  margin-right: 2px;
+  white-space: nowrap;
+  flex-shrink: 0;
+}
+.tsd-step-chip {
+  appearance: none;
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 3px 9px;
+  border-radius: 999px;
+  border: 1px solid #ddd8cd;
+  background: #ffffff;
+  color: #3f3f46;
+  font-size: 11px;
+  font-weight: 500;
+  cursor: pointer;
+  transition: all 0.14s ease;
+  white-space: nowrap;
+  flex-shrink: 0;
+}
+.tsd-step-chip:hover {
+  border-color: #8c5a3c;
+  background: #f5f0e8;
+  color: #18181b;
+}
+.tsd-step-chip.active {
+  background: #18181b;
+  border-color: #18181b;
+  color: #faf9f5;
+  font-weight: 600;
+}
+.tsd-step-chip.blocked {
+  border-color: #e5bfb8;
+  background: #faf1ef;
+  color: #a63a2b;
+}
+.tsd-step-chip.blocked.active {
+  background: #a63a2b;
+  border-color: #a63a2b;
+  color: #faf9f5;
+}
+.tsd-step-dot {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: #3f624d;
+  flex-shrink: 0;
+}
+.tsd-step-chip.blocked .tsd-step-dot { background: #a63a2b; }
+.tsd-step-chip.active .tsd-step-dot { background: #faf9f5; }
+.tsd-live-harmony {
+  display: block;
+  font-size: 11px;
+  color: #6e4730;
+  background: #f5efe7;
+  border: 1px solid #e2d4c2;
+  border-radius: 7px;
+  padding: 3px 10px;
+  line-height: 1.4;
 }
 .tsd-group {
   display: inline-flex;
@@ -178,7 +265,7 @@ body.structure-open #twin-stage-dock,
   color: #a63a2b;
 }
 .tsd-scrubber {
-  width: 130px;
+  width: 96px;
   accent-color: #8c5a3c;
   cursor: pointer;
 }
@@ -229,56 +316,72 @@ export function initTwinStageDock(host: TwinStageDockHost) {
     </div>
     <div class="tsd-body">
       <div class="tsd-pane" data-tsd-pane="xau">
-        <div class="tsd-group">
-          <span class="tsd-pill" id="tsd-xau-role">日常走动模拟</span>
-          <button type="button" class="tsd-btn primary" id="tsd-xau-play"><svg width="12" height="12" viewBox="0 0 24 24" fill="currentColor"><polygon points="6 3 20 12 6 21 6 3"/></svg><span>开始走动</span></button>
-          <button type="button" class="tsd-btn" id="tsd-xau-reset"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/><path d="M3 3v5h5"/></svg><span>复位</span></button>
-          <input type="range" min="0" max="100" value="0" class="tsd-scrubber" id="tsd-xau-scrub" title="拖动查看沿途各位置" />
-          <button type="button" class="tsd-btn" id="tsd-xau-speed">1.0x</button>
-          <button type="button" class="tsd-btn" id="tsd-xau-cam"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m22 8-6 4 6 4V8Z"/><rect width="14" height="12" x="2" y="6" rx="2" ry="2"/></svg><span>人眼视角跟拍</span></button>
-          <button type="button" class="tsd-btn" id="tsd-xau-doors">打开全部门柜</button>
+        <div class="tsd-row">
+          <div class="tsd-group">
+            <span class="tsd-pill" id="tsd-xau-role">日常试住模拟</span>
+            <button type="button" class="tsd-btn primary" id="tsd-xau-play"><svg width="12" height="12" viewBox="0 0 24 24" fill="currentColor"><polygon points="6 3 20 12 6 21 6 3"/></svg><span>开始试住</span></button>
+            <button type="button" class="tsd-btn" id="tsd-xau-reset"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/><path d="M3 3v5h5"/></svg><span>复位</span></button>
+            <input type="range" min="0" max="100" value="0" class="tsd-scrubber" id="tsd-xau-scrub" title="拖动查看沿途各位置" />
+            <button type="button" class="tsd-btn" id="tsd-xau-speed">1.0x</button>
+            <button type="button" class="tsd-btn" id="tsd-xau-cam"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m22 8-6 4 6 4V8Z"/><rect width="14" height="12" x="2" y="6" rx="2" ry="2"/></svg><span>人眼视角跟拍</span></button>
+            <button type="button" class="tsd-btn" id="tsd-xau-doors">打开全部门柜</button>
+            <button type="button" class="tsd-btn active" id="tsd-xau-autolink" title="走动到不同房间时自动切换华为全屋灯光与窗帘">联动全屋灯光</button>
+          </div>
+          <div class="tsd-group">
+            <span class="tsd-pill" id="tsd-xau-status">就绪｜A* 实景避障寻路与门柜开合检验</span>
+            <button type="button" class="tsd-btn danger" id="tsd-xau-autorepair" hidden><span>自动摆顺家具</span></button>
+          </div>
         </div>
-        <div class="tsd-group">
-          <span class="tsd-pill" id="tsd-xau-status">就绪｜自动测试沿途开门与过道宽度</span>
-          <button type="button" class="tsd-btn danger" id="tsd-xau-autorepair" hidden><span>自动摆顺家具</span></button>
+        <div class="tsd-script-bar" id="tsd-script-bar" hidden>
+          <div class="tsd-script-strip">
+            <span class="tsd-script-label">行动剧本</span>
+            <div class="tsd-script-strip" id="tsd-script-steps"></div>
+          </div>
+          <span class="tsd-live-harmony" id="tsd-xau-harmony-live">华为全屋预调试就绪｜点击上方站点或开始试住触发实景联动</span>
         </div>
       </div>
 
       <div class="tsd-pane" data-tsd-pane="seismic">
-        <div class="tsd-group">
-          <button type="button" class="tsd-btn" data-tsd-int="6">6度微震</button>
-          <button type="button" class="tsd-btn active" data-tsd-int="7">7度设防</button>
-          <button type="button" class="tsd-btn" data-tsd-int="8">8度强震</button>
-          <button type="button" class="tsd-btn primary" id="tsd-quake-start"><svg width="12" height="12" viewBox="0 0 24 24" fill="currentColor"><polygon points="6 3 20 12 6 21 6 3"/></svg><span>开始震动测试</span></button>
-          <button type="button" class="tsd-btn" id="tsd-quake-slow">0.5x 慢动作</button>
-          <button type="button" class="tsd-btn" id="tsd-quake-reset"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/><path d="M3 3v5h5"/></svg><span>恢复原位</span></button>
-        </div>
-        <div class="tsd-wave-wrap">
-          <canvas id="tsd-pga-canvas" width="220" height="38"></canvas>
-          <span class="tsd-pill" id="tsd-quake-readout">7度设防｜待测试</span>
+        <div class="tsd-row">
+          <div class="tsd-group">
+            <button type="button" class="tsd-btn" data-tsd-int="6">6度微震</button>
+            <button type="button" class="tsd-btn active" data-tsd-int="7">7度设防</button>
+            <button type="button" class="tsd-btn" data-tsd-int="8">8度强震</button>
+            <button type="button" class="tsd-btn primary" id="tsd-quake-start"><svg width="12" height="12" viewBox="0 0 24 24" fill="currentColor"><polygon points="6 3 20 12 6 21 6 3"/></svg><span>开始震动测试</span></button>
+            <button type="button" class="tsd-btn" id="tsd-quake-slow">0.5x 慢动作</button>
+            <button type="button" class="tsd-btn" id="tsd-quake-reset"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/><path d="M3 3v5h5"/></svg><span>恢复原位</span></button>
+          </div>
+          <div class="tsd-wave-wrap">
+            <canvas id="tsd-pga-canvas" width="220" height="38"></canvas>
+            <span class="tsd-pill" id="tsd-quake-readout">7度设防｜待测试</span>
+          </div>
         </div>
       </div>
 
       <div class="tsd-pane" data-tsd-pane="radar">
-        <div class="tsd-group">
-          <span class="tsd-pill" id="tsd-radar-kpi">感应覆盖测算中…</span>
-          <button type="button" class="tsd-btn primary" id="tsd-radar-scan"><span>重新测算范围</span></button>
-          <button type="button" class="tsd-btn" id="tsd-radar-night"><span>模拟夜间起夜亮柔光</span></button>
-          <button type="button" class="tsd-btn danger" id="tsd-radar-heal" hidden><span>自动移开高柜遮挡</span></button>
+        <div class="tsd-row">
+          <div class="tsd-group">
+            <span class="tsd-pill" id="tsd-radar-kpi">感应覆盖测算中…</span>
+            <button type="button" class="tsd-btn primary" id="tsd-radar-scan"><span>重新测算范围</span></button>
+            <button type="button" class="tsd-btn" id="tsd-radar-night"><span>模拟夜间起夜亮柔光</span></button>
+            <button type="button" class="tsd-btn danger" id="tsd-radar-heal" hidden><span>自动移开高柜遮挡</span></button>
+          </div>
+          <span style="font-size:11.5px;color:#6e6d68;">可直接拖动天花板上的圆形感应器调整安装位置</span>
         </div>
-        <span style="font-size:11.5px;color:#6e6d68;">可直接拖动天花板上的圆形感应器调整安装位置</span>
       </div>
 
       <div class="tsd-pane" data-tsd-pane="harmony">
-        <div class="tsd-group">
-          <button type="button" class="tsd-btn active" data-tsd-hm="welcome">回家亮灯</button>
-          <button type="button" class="tsd-btn" data-tsd-hm="focus">阅读办公</button>
-          <button type="button" class="tsd-btn" data-tsd-hm="cinema">观影暗场</button>
-          <button type="button" class="tsd-btn" data-tsd-hm="night_care">起夜柔光</button>
-          <button type="button" class="tsd-btn" data-tsd-hm="away_guard">离家节能</button>
-          <button type="button" class="tsd-btn" id="tsd-open-plc-drawer">灯光设备与省心账</button>
+        <div class="tsd-row">
+          <div class="tsd-group">
+            <button type="button" class="tsd-btn active" data-tsd-hm="welcome">回家亮灯</button>
+            <button type="button" class="tsd-btn" data-tsd-hm="focus">阅读办公</button>
+            <button type="button" class="tsd-btn" data-tsd-hm="cinema">观影暗场</button>
+            <button type="button" class="tsd-btn" data-tsd-hm="night_care">起夜柔光</button>
+            <button type="button" class="tsd-btn" data-tsd-hm="away_guard">离家节能</button>
+            <button type="button" class="tsd-btn" id="tsd-open-plc-drawer">华为智家空间预调试</button>
+          </div>
+          <span class="tsd-pill" id="tsd-hm-Readout">窗帘打开 85% ｜ 4000K 暖白灯光 ｜ 音响轻柔播放</span>
         </div>
-        <span class="tsd-pill" id="tsd-hm-Readout">窗帘打开 85% ｜ 4000K 暖白灯光 ｜ 音响轻柔播放</span>
       </div>
     </div>
   `;
@@ -470,35 +573,108 @@ export function initTwinStageDock(host: TwinStageDockHost) {
     });
   });
 
-  // --- Pane 1: XAU Patrol Controls ---
+  // --- Pane 1: XAU Patrol Controls + Daily Living Script & Live Huawei Linkage ---
   const roleEl = dock.querySelector<HTMLElement>("#tsd-xau-role")!;
   const playBtn = dock.querySelector<HTMLButtonElement>("#tsd-xau-play")!;
   const scrubEl = dock.querySelector<HTMLInputElement>("#tsd-xau-scrub")!;
   const speedBtn = dock.querySelector<HTMLButtonElement>("#tsd-xau-speed")!;
   const camBtn = dock.querySelector<HTMLButtonElement>("#tsd-xau-cam")!;
   const doorsBtn = dock.querySelector<HTMLButtonElement>("#tsd-xau-doors")!;
+  const autoLinkBtn = dock.querySelector<HTMLButtonElement>("#tsd-xau-autolink")!;
   const xauStatusEl = dock.querySelector<HTMLElement>("#tsd-xau-status")!;
   const xauHealBtn = dock.querySelector<HTMLButtonElement>("#tsd-xau-autorepair")!;
+  const scriptBarEl = dock.querySelector<HTMLElement>("#tsd-script-bar")!;
+  const scriptStepsEl = dock.querySelector<HTMLElement>("#tsd-script-steps")!;
+  const harmonyLiveEl = dock.querySelector<HTMLElement>("#tsd-xau-harmony-live")!;
+  let autoLinkHarmony = true;
+  let lastScriptKey = "";
+
+  autoLinkBtn.addEventListener("click", () => {
+    autoLinkHarmony = !autoLinkHarmony;
+    autoLinkBtn.classList.toggle("active", autoLinkHarmony);
+    harmonyLiveEl.textContent = autoLinkHarmony ? "已开启：走动到各区自动联动华为灯光" : "已暂停自动灯光联动";
+  });
+
+  window.addEventListener("actiscape:script-step-trigger", (ev: any) => {
+    const step = ev?.detail?.step;
+    if (!step) return;
+    if (autoLinkHarmony && step.harmonyMode) {
+      host.getSafetyPlugin()?.setHarmonySceneMode?.(step.harmonyMode);
+      (window as any).__actiscapeHarmonyDevices?.triggerPlcSignalPulse?.(
+        step.reachable ? "#8c5a3c" : "#a63a2b",
+        !step.reachable,
+      );
+      dock.querySelectorAll<HTMLButtonElement>("[data-tsd-hm]").forEach((b) => {
+        b.classList.toggle("active", b.dataset.tsdHm === step.harmonyMode);
+      });
+      harmonyLiveEl.textContent = `已联动：${step.harmonyEventLabel}`;
+      harmonyLiveEl.title = `${step.harmonyDeviceLabel} — ${step.harmonyEventLabel}`;
+    } else {
+      harmonyLiveEl.textContent = `当前站点：${step.shortTitle}｜${step.actionVerb}`;
+    }
+  });
+
+  const renderScriptChips = (st: XauPatrolLiveStatus) => {
+    const steps = st.scriptSteps || [];
+    if (!steps.length) {
+      scriptBarEl.hidden = true;
+      return;
+    }
+    scriptBarEl.hidden = false;
+    const key = steps.map((s) => `${s.id}:${s.shortTitle}:${s.reachable ? 1 : 0}`).join("|");
+    if (key !== lastScriptKey) {
+      lastScriptKey = key;
+      const firstStep = steps[0];
+      if (firstStep?.harmonyEventLabel) {
+        harmonyLiveEl.textContent = `待联动：${firstStep.harmonyEventLabel}`;
+        harmonyLiveEl.title = `${firstStep.harmonyDeviceLabel} — ${firstStep.harmonyEventLabel}`;
+      } else {
+        harmonyLiveEl.textContent = "华为全屋预调试就绪｜点击上方站点或开始试住触发实景联动";
+      }
+      scriptStepsEl.innerHTML = steps
+        .slice(0, 8)
+        .map(
+          (s, idx) =>
+            `<button type="button" class="tsd-step-chip ${s.reachable ? "" : "blocked"}" data-script-idx="${idx}" title="${s.actionVerb}"><span class="tsd-step-dot"></span><span>${s.order}. ${s.shortTitle}</span></button>`,
+        )
+        .join("");
+      scriptStepsEl.querySelectorAll<HTMLButtonElement>("[data-script-idx]").forEach((btn) => {
+        btn.addEventListener("click", () => {
+          const idx = Number(btn.dataset.scriptIdx || 0);
+          host.xauOverlay.jumpToScriptStep(idx);
+        });
+      });
+    }
+    scriptStepsEl.querySelectorAll<HTMLButtonElement>("[data-script-idx]").forEach((btn) => {
+      const idx = Number(btn.dataset.scriptIdx || -1);
+      btn.classList.toggle("active", idx === st.activeStepIndex);
+    });
+  };
 
   const syncXauUi = (st: XauPatrolLiveStatus) => {
     roleEl.textContent = `${st.roleLabel} (${st.playing ? `${st.currentFloor}F` : (forcedFloorTag || `${st.currentFloor}F`)})`;
-    playBtn.innerHTML = st.playing ? '<svg width="12" height="12" viewBox="0 0 24 24" fill="currentColor"><rect x="6" y="4" width="4" height="16" rx="1"/><rect x="14" y="4" width="4" height="16" rx="1"/></svg><span>暂停走动</span>' : '<svg width="12" height="12" viewBox="0 0 24 24" fill="currentColor"><polygon points="6 3 20 12 6 21 6 3"/></svg><span>开始走动</span>';
+    playBtn.innerHTML = st.playing ? '<svg width="12" height="12" viewBox="0 0 24 24" fill="currentColor"><rect x="6" y="4" width="4" height="16" rx="1"/><rect x="14" y="4" width="4" height="16" rx="1"/></svg><span>暂停试住</span>' : '<svg width="12" height="12" viewBox="0 0 24 24" fill="currentColor"><polygon points="6 3 20 12 6 21 6 3"/></svg><span>开始试住</span>';
     scrubEl.value = String(Math.round(st.progress * 100));
     speedBtn.textContent = `${st.speed}.0x`;
     speedBtn.classList.toggle("active", st.speed === 2);
     camBtn.classList.toggle("active", st.followCamera);
     camBtn.innerHTML = st.followCamera ? '<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m22 8-6 4 6 4V8Z"/><rect width="14" height="12" x="2" y="6" rx="2" ry="2"/></svg><span>返回全局俯视</span>' : '<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m22 8-6 4 6 4V8Z"/><rect width="14" height="12" x="2" y="6" rx="2" ry="2"/></svg><span>人眼视角跟拍</span>';
+    renderScriptChips(st);
     const totalBlk = host.xauOverlay.lastStats.blockedCount;
+    const navBlockedCnt = (st.scriptSteps || []).filter((s) => !s.reachable).length;
     if (st.blocked && st.blockedMessage) {
       xauStatusEl.textContent = st.blockedMessage;
       xauStatusEl.classList.add("alert");
       xauHealBtn.hidden = false;
-    } else if (totalBlk > 0) {
-      xauStatusEl.textContent = `发现 ${totalBlk} 处过道或开门受阻｜点击开始走动查看位置`;
+    } else if (totalBlk > 0 || navBlockedCnt > 0) {
+      xauStatusEl.textContent = `发现 ${Math.max(totalBlk, navBlockedCnt)} 处过道或开门受阻｜点击步骤或开始试住定位`;
       xauStatusEl.classList.add("alert");
       xauHealBtn.hidden = false;
     } else {
-      xauStatusEl.textContent = st.playing || st.progress > 0.01 ? `走动与开门顺畅｜已推开测试 ${st.doorsOpenedCount} 扇门（${Math.round(st.progress * 100)}%）` : "全屋过道宽敞、门柜开合顺畅";
+      xauStatusEl.textContent =
+        st.playing || st.progress > 0.01
+          ? `A* 实景避障顺畅｜${st.activeStep ? st.activeStep.shortTitle : "沿途巡检"}（${Math.round(st.progress * 100)}%）`
+          : "全屋过道宽敞、门柜开合与智能预调试就绪";
       xauStatusEl.classList.remove("alert");
       xauHealBtn.hidden = true;
     }
@@ -654,6 +830,8 @@ export function initTwinStageDock(host: TwinStageDockHost) {
       radarKpi.textContent = "感应覆盖测算中…";
       radarKpi.classList.remove("alert");
       radarHealBtn.hidden = true;
+      lastScriptKey = "";
+      harmonyLiveEl.textContent = "华为全屋预调试就绪｜点击上方站点或开始试住触发实景联动";
       if (activeTab !== "radar") {
         host.getSafetyPlugin()?.overlay?.hide?.();
       } else {

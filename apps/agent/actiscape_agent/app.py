@@ -272,6 +272,55 @@ def create_app(directory: Path | None = None, manager_factory=TaskManager):
         key = str(body.get("key") or "")
         return await delete_household_memory_key(scope_key, key)
 
+    @app.get("/memory/persona")
+    async def get_persona(
+        scopeKey: str | None = None,
+        x_actiscape_workspace: str | None = Header(default=None, alias="x-actiscape-workspace"),
+    ):
+        from .profile_evolution import get_active_persona_state
+
+        resolved_scope = (
+            scopeKey.strip()
+            if isinstance(scopeKey, str) and scopeKey.strip() and scopeKey.strip() != "default"
+            else (
+                x_actiscape_workspace.strip()
+                if x_actiscape_workspace and x_actiscape_workspace.strip()
+                else (scopeKey or "default")
+            )
+        )
+        return get_active_persona_state(resolved_scope)
+
+    @app.post("/memory/persona")
+    async def post_persona(
+        body: dict,
+        x_actiscape_workspace: str | None = Header(default=None, alias="x-actiscape-workspace"),
+    ):
+        from .profile_evolution import record_persona_habit, set_active_persona
+
+        raw_scope = str(body.get("scopeKey") or "").strip()
+        scope_key = (
+            raw_scope
+            if raw_scope and raw_scope != "default"
+            else (
+                x_actiscape_workspace.strip()
+                if x_actiscape_workspace and x_actiscape_workspace.strip()
+                else (raw_scope or "default")
+            )
+        )
+        if body.get("habitTitle"):
+            return record_persona_habit(
+                scope_key,
+                title=str(body.get("habitTitle") or ""),
+                summary=str(body.get("habitSummary") or ""),
+                persona_id=str(body.get("personaId") or "") or None,
+                spatial_prior=body.get("spatialPrior") if isinstance(body.get("spatialPrior"), dict) else None,
+            )
+        persona_id = str(body.get("personaId") or "family_three_gen").strip()
+        try:
+            return set_active_persona(scope_key, persona_id)
+        except ValueError as err:
+            raise TaskError("INVALID_PERSONA", str(err), 400) from None
+
     @app.post("/procurement-quote")
     async def procurement_quote(body: dict):
         import time as _time

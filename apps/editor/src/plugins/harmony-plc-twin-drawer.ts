@@ -129,18 +129,28 @@ export function buildHarmonyPlcConfigBundle(proj: Project) {
       triggerCondition: u.harmonyTriggerEvent,
       safetyPrecheckStatus: u.status,
     })),
+    dailyLivingScript: compiled.scriptSteps.map((s) => ({
+      order: s.order,
+      floor: s.floor,
+      title: s.shortTitle,
+      action: s.actionVerb,
+      harmonyMode: s.harmonyMode,
+      harmonyEvent: s.harmonyEventLabel,
+      anchorCoordMm: { x: s.anchorPointMm[0], y: s.anchorPointMm[1] },
+      reachable: s.reachable,
+    })),
   };
 }
 
 const PLC_DRAWER_CSS = `
 #harmony-plc-drawer {
   position: absolute;
-  top: 112px;
+  top: 66px;
   right: 16px;
   width: min(396px, calc(100% - 32px));
-  max-height: calc(100% - 172px);
-  z-index: 36;
-  background: rgba(250, 249, 245, 0.96);
+  max-height: calc(100% - 216px);
+  z-index: 38;
+  background: rgba(250, 249, 245, 0.97);
   backdrop-filter: blur(18px);
   border: 1px solid rgba(24, 24, 27, 0.11);
   border-radius: 14px;
@@ -197,6 +207,7 @@ body.is-landing-hero #harmony-plc-drawer,
 .hpd-tier.edge { border-left-color: #6e4730; }
 .hpd-tier b { font-size: 11.5px; color: #18181b; font-weight: 600; }
 .hpd-tier span { font-size: 11px; color: #6e6d68; }
+.hpd-tier > span { white-space: nowrap; flex-shrink: 0; }
 .hpd-events { display: grid; grid-template-columns: 1fr 1fr; gap: 7px; }
 .hpd-ev-btn {
   text-align: left; padding: 8px 10px; border-radius: 9px;
@@ -322,14 +333,14 @@ export function initHarmonyPlcTwinDrawer(opts: HarmonyPlcTwinDrawerOptions) {
     drawer.innerHTML = `
       <div class="hpd-head">
         <div>
-          <small>灯光 ｜ 窗帘 ｜ 顶装感应 ｜ 落地实账</small>
-          <strong>全屋智能设备联动与省心实账</strong>
+          <small>装前空间级预调试 ｜ 端-边-云协同</small>
+          <strong>华为智家与康养空间预调试</strong>
         </div>
         <button type="button" class="hpd-close" id="hpd-close-btn" title="收起面板">×</button>
       </div>
       <div class="hpd-tabs">
-        <button type="button" class="hpd-tab ${activeTab === "plc" ? "active" : ""}" data-hpd-tab="plc">设备联动体验</button>
-        <button type="button" class="hpd-tab ${activeTab === "roi" ? "active" : ""}" data-hpd-tab="roi">落地省心实账</button>
+        <button type="button" class="hpd-tab ${activeTab === "plc" ? "active" : ""}" data-hpd-tab="plc">空间预调试与联动体验</button>
+        <button type="button" class="hpd-tab ${activeTab === "roi" ? "active" : ""}" data-hpd-tab="roi">康养与装前省心价值</button>
       </div>
       <div class="hpd-scroll">
         ${
@@ -337,19 +348,19 @@ export function initHarmonyPlcTwinDrawer(opts: HarmonyPlcTwinDrawerOptions) {
             ? `
           <div class="hpd-topo">
             <div class="hpd-tier">
-              <div><b>墙面开关面板与手机</b><br><span>进出门顺手一按，老人孩子都好操作</span></div>
+              <div><b>端侧感知与交互</b><br><span>Remy 实景扫描 / 中控屏 S2 / 60GHz AI 辅助康养传感器</span></div>
               <span style="color:#3f624d;font-weight:600;">已就绪</span>
             </div>
+            <div class="hpd-tier edge">
+              <div><b>边侧稳定主机（14ms 本地联动，断网可用）</b><br><span>华为全屋 PLC 主机 ｜ 康养感应 ×${radarCnt} ｜ 智慧屏 ×${screenCnt} ｜ 音响 ×${soundCnt}</span></div>
+              <span style="color:#6e4730;font-weight:600;">零盲区</span>
+            </div>
             <div class="hpd-tier cloud">
-              <div><b>按房间配好生活场景</b><br><span>已覆盖本案 ${compiled?.summary.xauCount || 3} 个日常活动区域</span></div>
+              <div><b>云侧空间规划与剧本预调试</b><br><span>华为云 AgentArts 已编排 ${compiled?.scriptSteps.length || 4} 步生活剧本与 ${compiled?.summary.xauCount || 3} 个功能区</span></div>
               <span style="color:#3f624d;font-weight:600;">已核对</span>
             </div>
-            <div class="hpd-tier edge">
-              <div><b>电线直连稳定主机（断网也能用）</b><br><span>顶装感应器 ×${radarCnt} ｜ 智慧屏 ×${screenCnt} ｜ 音响 ×${soundCnt}</span></div>
-              <span style="color:#6e4730;font-weight:600;">响应快</span>
-            </div>
           </div>
-          <div style="font-size:11.5px;font-weight:600;color:#3f3f46;">点击下方生活场景，在三维房间中直接预览灯光与窗帘变化：</div>
+          <div style="font-size:11.5px;font-weight:600;color:#3f3f46;">点击下方典型场景（含长辈起夜与卫生间跌倒看护），实时在三维中触发全屋设备联动：</div>
           <div class="hpd-events">
             ${events
               .map(
@@ -417,12 +428,17 @@ export function initHarmonyPlcTwinDrawer(opts: HarmonyPlcTwinDrawerOptions) {
 
         const curProj = opts.getProject();
         const comp = curProj?.plan ? compileUniversalAuXau(curProj.plan) : null;
-        const matchedUnit = comp?.units?.find((u) => u.harmonyMode === mode) || comp?.units?.[0];
+        const matchedUnit =
+          (isAlert
+            ? comp?.units?.find((u) => /卫|浴|助浴/.test(`${u.roomName || ""} ${u.title || ""} ${u.au?.title || ""}`))
+            : undefined) ||
+          comp?.units?.find((u) => u.harmonyMode === mode) ||
+          comp?.units?.[0];
         lastLogJson = JSON.stringify(
           {
             event: evId,
             timestamp: new Date().toISOString(),
-            zone: matchedUnit?.au.title || "主生活区",
+            zone: matchedUnit?.title || matchedUnit?.au.title || "主生活区",
             sensorTrigger: isAlert ? "HarmonyOS_60GHz_Radar [FALL_POSTURE_ALERT]" : "HarmonyOS_60GHz_Radar [PRESENCE_DETECTED]",
             plcBusRoute: "Sensor -> HUAWEI_PLC_Host -> S2_Panel & DALI_Drivers",
             actuationMode: mode,

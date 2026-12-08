@@ -11,6 +11,7 @@ from ..scene_projection import ensure_edit_scene_draft, sync_edit_scene_program
 from ..skill_registry import get_registry
 from ..store import TaskError
 from ..memory_profile import recall_and_update_household_memory
+from ..profile_evolution import resolve_active_evolution_priors
 from ..procurement_client import generate_procurement_quote
 from ..rag_standards import retrieve_standard_citations
 from ..sandbox_solver import solve_safe_placements
@@ -293,16 +294,33 @@ class EditTaskHandler(LayoutTaskHandler):
                 or task.get("projectId")
                 or "default"
             )
-            household = await recall_and_update_household_memory(text, scope_key=scope_key)
+            raw_household = await recall_and_update_household_memory(text, scope_key=scope_key)
+            plan_obj = state["project"].get("plan") or {}
+            try:
+                evo_ctx = resolve_active_evolution_priors(
+                    scope_key=scope_key,
+                    scene_meta={
+                        "name": plan_obj.get("name") or "",
+                        "multiFloor": bool((plan_obj.get("source") or {}).get("multiFloor")),
+                    },
+                    prompt=text,
+                    household_override=raw_household,
+                )
+                household = dict(evo_ctx.get("mergedMemory") or raw_household)
+            except Exception:
+                evo_ctx = None
+                household = dict(raw_household)
             mem_safety = bool(
                 household.get("elderlyWheelchair")
                 or household.get("seismicProtection")
                 or household.get("harmonyRadar")
             )
             solved: dict[str, Any] | None = None
-            if household:
+            if household or evo_ctx:
                 gen = dict(task.get("generation") or {})
                 gen["householdMemory"] = household
+                if evo_ctx:
+                    gen["appliedProfileEvolution"] = evo_ctx
                 task["generation"] = gen
             if safety_cues or safety_codes or mem_safety or state.get("repairs", 0) >= 1:
                 solved = await solve_safe_placements(

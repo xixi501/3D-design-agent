@@ -231,7 +231,7 @@ function injectStyles() {
 }
 .mb-rail-meta b { color: #18181b; font-weight: 600; }
 .mb-scroll {
-  padding: 24px 30px; overflow-y: auto; flex: 1;
+  padding: 24px 30px; overflow-y: auto; overflow-x: hidden; flex: 1;
 }
 .mb-pages-stack {
   display: flex; flex-direction: column; gap: 28px; max-width: 1140px; margin: 0 auto;
@@ -1479,6 +1479,29 @@ export function initMoodboardPlugin(opts: MoodboardPluginOptions) {
                     共 ${auComp.summary.auCount} 个生活区域 ｜ ${auComp.summary.blockedUnitCount === 0 ? "全部舒适顺畅" : `${auComp.summary.blockedUnitCount} 处建议微调`}
                   </span>
                 </div>
+                ${
+                  auComp.scriptSteps?.length
+                    ? `
+                <div class="mb-note-box" style="margin-bottom:12px;padding:10px 14px;background:#f7f4ed;border-color:#e2dacb;">
+                  <div style="font-size:11.5px;font-weight:600;color:#8c5a3c;margin-bottom:6px;">日常行动剧本与华为全屋预调试实测路线（A* 实景避障校验，与三维试住 1:1 同步）</div>
+                  <div style="display:flex;flex-wrap:wrap;gap:6px;align-items:center;">
+                    ${auComp.scriptSteps
+                      .slice(0, 8)
+                      .map(
+                        (s, idx) => `
+                      <span style="display:inline-flex;align-items:center;gap:5px;padding:3px 9px;border-radius:999px;font-size:11px;background:${s.reachable ? "#ffffff" : "#faf1ef"};border:1px solid ${s.reachable ? "#dcd5c7" : "#e5bfb8"};color:${s.reachable ? "#18181b" : "#a63a2b"};">
+                        <b style="color:${s.reachable ? "#8c5a3c" : "#a63a2b"};">0${s.order}</b>
+                        <span>${escHtml(s.shortTitle)}</span>
+                        <span style="color:${s.reachable ? "#3f624d" : "#a63a2b"};font-size:10px;">${s.reachable ? "通畅" : "受阻"}</span>
+                      </span>${idx < Math.min(auComp.scriptSteps.length, 8) - 1 ? '<span style="color:#a8a29e;font-size:11px;">→</span>' : ""}
+                    `,
+                      )
+                      .join("")}
+                  </div>
+                </div>
+                `
+                    : ""
+                }
                 <table class="mb-eng-table">
                   <thead>
                     <tr>

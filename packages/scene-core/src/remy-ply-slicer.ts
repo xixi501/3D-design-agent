@@ -521,6 +521,9 @@ export function reconstructStructuredRoomFromRemyPly(
 
   rawClusters.sort((a, b) => b.pts.length - a.pts.length);
 
+  const roomDisplayName = opts?.roomName || "父母旧卧室";
+  const isStudyRoom = /书房|办公|工作|study/i.test(`${roomDisplayName} ${opts?.projectName || ""}`);
+
   const detectedObbs: RemyDetectedObjectObb[] = [];
   const furnitureList: Furniture[] = [];
 
@@ -546,17 +549,19 @@ export function reconstructStructuredRoomFromRemyPly(
     let hazardHint: string | undefined;
 
     if (hMm >= 1680) {
-      key = "wardrobe";
-      label = "旧双门高衣柜";
+      key = isStudyRoom ? "bookshelf" : "wardrobe";
+      label = isStudyRoom ? "旧实木高书柜" : "旧双门高衣柜";
       const nearNorth = cyMm < D * 0.35;
       const nearEast = cxMm > W * 0.68;
       const nearWest = cxMm < W * 0.32;
       rot = nearNorth ? 0 : nearEast ? 90 : nearWest ? 270 : 180;
       targetW = Math.max(1100, Math.min(1800, Math.max(wMm, dMm)));
-      targetD = 580;
+      targetD = isStudyRoom ? 420 : 580;
       targetH = Math.max(2050, Math.min(2250, hMm));
-      hazardHint = "未做靠墙防倒固定｜开门易碰家具｜挡住顶装感应器";
-    } else if (footprint >= 1850000 && hMm <= 1250) {
+      hazardHint = isStudyRoom
+        ? "旧书柜未做靠墙防倒固定｜靠近顶装感应器易形成盲区"
+        : "未做靠墙防倒固定｜开门易碰家具｜挡住顶装感应器";
+    } else if (footprint >= 1850000 && hMm <= 1250 && !isStudyRoom) {
       key = "bed15";
       label = "实木双人床";
       rot = cyMm < D * 0.5 ? 0 : 180;
@@ -565,22 +570,24 @@ export function reconstructStructuredRoomFromRemyPly(
       targetH = 960;
     } else if (hMm <= 560 && Math.max(wMm, dMm) >= 820) {
       key = "coffeeTable";
-      label = "旧实木茶几";
+      label = isStudyRoom ? "旧实木矮茶几" : "旧实木茶几";
       rot = wMm >= dMm ? 0 : 90;
       targetW = Math.max(960, Math.min(1300, Math.max(wMm, dMm)));
       targetD = Math.max(560, Math.min(760, Math.min(wMm, dMm)));
       targetH = 450;
-      hazardHint = "挡在床边起夜走道中间，轮椅转不开身（不足 1.5 米）";
+      hazardHint = isStudyRoom
+        ? "挡在书房中间走道位置，影响步入书桌与阅读椅拉椅空间"
+        : "挡在床边起夜走道中间，轮椅转不开身（不足 1.5 米）";
     } else if (Math.max(wMm, dMm) <= 680 && hMm <= 720) {
       key = "nightstand";
-      label = "实木床头柜";
+      label = isStudyRoom ? "旧木质文件边柜" : "实木床头柜";
       rot = 0;
       targetW = 480;
       targetD = 420;
       targetH = 540;
     } else if (hMm >= 680 && Math.max(wMm, dMm) >= 1050) {
       key = "desk";
-      label = "靠窗木书桌";
+      label = isStudyRoom ? "老旧木书桌" : "靠窗木书桌";
       rot = cyMm > D * 0.65 ? 180 : 0;
       targetW = 1200;
       targetD = 600;
@@ -606,7 +613,7 @@ export function reconstructStructuredRoomFromRemyPly(
       h: targetH,
       color: hex,
     });
-    if (key === "wardrobe") {
+    if (key === "wardrobe" || key === "bookshelf") {
       item.opt = { ...(item.opt || {}), wallAnchored: false };
     }
     furnitureList.push(item);
@@ -657,11 +664,10 @@ export function reconstructStructuredRoomFromRemyPly(
     head: 2250,
   };
 
-  // Place ceiling 60GHz radar near East/North-East so unanchored tall wardrobe creates a realistic blind spot before healing!
-  const ward = furnitureList.find((f) => f.key === "wardrobe");
+  // Place ceiling 60GHz radar near East/North-East so unanchored tall cabinet creates a realistic blind spot before healing!
+  const ward = furnitureList.find((f) => f.key === "wardrobe" || f.key === "bookshelf");
   const radarX = ward ? Math.min(W - 220, Math.max(260, ward.x + 180)) : Math.round(W * 0.88);
   const radarY = ward ? Math.max(240, ward.y - 820) : 320;
-  const roomDisplayName = opts?.roomName || "父母旧卧室";
 
   const plan: Plan = {
     version: 2,
@@ -690,8 +696,8 @@ export function reconstructStructuredRoomFromRemyPly(
     comments: [],
     source: {
       kind: "remy-3dgs",
-      domain: "elderly_renovation",
-      styleId: "aging_care",
+      domain: isStudyRoom ? "study_renovation" : "elderly_renovation",
+      styleId: isStudyRoom ? "modern" : "aging_care",
       remyMeta: {
         captureApp: "华为 Remy (HarmonyOS 6 Spatial Recon Kit)",
         sourceFormat: "Standard 3DGS .ply",
@@ -739,7 +745,7 @@ export function reconstructStructuredRoomFromRemyPly(
         {
           id: "remy-soundx-1",
           kind: "sound_x",
-          name: "床头呼叫与语音音箱",
+          name: isStudyRoom ? "书房华为 Sound X 音箱" : "床头呼叫与语音音箱",
           model: "HUAWEI Sound X",
           x: Math.round(W * 0.22),
           y: 520,
@@ -749,7 +755,7 @@ export function reconstructStructuredRoomFromRemyPly(
       ],
       safetyProfile: {
         enabled: true,
-        elderlyWheelchair: true,
+        elderlyWheelchair: !isStudyRoom,
         wheelchairDiameterMm: 1500,
         accessibleCorridorMm: 900,
         seismicIntensity: 7,

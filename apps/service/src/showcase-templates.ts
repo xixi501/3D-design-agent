@@ -1345,17 +1345,17 @@ export const SHOWCASE_TEMPLATES: ShowcaseTemplateMeta[] = [
   },
   {
     id: "modern-3bhk-fullhome",
-    name: "现代轻奢三室两厅一厨一卫全屋大平层",
+    name: "130 m² 现代轻奢三室两厅全屋",
     tier: "full_home",
-    tierLabel: "单层复杂全屋",
+    tierLabel: "王牌精装全屋",
     styleId: "modern",
-    styleLabel: "现代极简",
+    styleLabel: "现代轻奢",
     roomCount: 6,
-    areaSummary: "13.6m × 9.6m（130.6 m² · 6房间全屋）",
-    highlights: ["三室两厅一厨一卫完整大户型", "客餐厅靠墙电视区 + 4座现代餐厅 + 实心隐私内门", "66 件现代轻奢写实家具与地毯窗帘吊灯全配齐"],
+    areaSummary: "13.6m × 9.6m（130.6 m² ｜ 6 空间全屋精装）",
+    highlights: ["三室两厅一厨一卫完整主力户型，客厅、餐厅、主卧、长辈次卧、书房与厨卫齐全", "65 件实景家具与地毯窗帘吊灯全配齐，逐区核验开门拉椅与通道尺寸", "内置华为中控屏 S2、客厅智慧屏与全屋 PLC 主机，一键进入全屋试住"],
     anchorTallCabinets: true,
     spec: {
-      name: "现代轻奢三室两厅一厨一卫全屋大平层",
+      name: "130 m² 现代轻奢三室两厅全屋",
       height: 2900,
       phase: "renovate",
       autoElec: false,
@@ -1433,7 +1433,6 @@ export const SHOWCASE_TEMPLATES: ShowcaseTemplateMeta[] = [
         { key: "armchair", at: [7220, 680], rot: 0 },
         { key: "floorLamp", at: [4880, 460], rot: 0 },
         { key: "bigPlant", at: [8820, 480], rot: 0 },
-        { key: "curtain", at: [6900, 180], rot: 0 },
         { key: "wallArt3", at: [4540, 1850], rot: 270 },
         // 餐厅与入户玄关区：现代餐桌 + 陶瓷花瓶 + 4把轻奢餐椅 + 餐边格栅柜 + 现代双环吊灯
         { key: "rug", at: [7000, 6750], rot: 0, w: 2400, d: 1900 },
@@ -1576,7 +1575,7 @@ export const SHOWCASE_TEMPLATES: ShowcaseTemplateMeta[] = [
   },
   {
     id: "elderly-care-hazard",
-    name: "68 m² 适老康养一室两厅一厨一卫一阳台（四重隐患待自愈）",
+    name: "68 m² 父母适老五区改造公寓",
     tier: "safety_lab",
     tierLabel: "起居安全改造样板",
     styleId: "aging_care",
@@ -1623,7 +1622,7 @@ export function buildTemplatePlan(
     } as any;
     if (templateId === "elderly-care-hazard") {
       const elderSuiteSpec = {
-        name: "68 m² 父母适老一室两厅全屋改造样板",
+        name: "68 m² 父母适老五区改造公寓",
         height: 2850,
         phase: "renovate",
         autoElec: false,
@@ -1933,6 +1932,19 @@ export function buildTemplatePlan(
     safetyProfile: meta.safetyProfile,
     autoHealCollisions: true,
   });
+  if (templateId === "modern-3bhk-fullhome") {
+    plan.source = {
+      ...(plan.source || { kind: "safety-profile" }),
+      templateId,
+      domain: "residential",
+      harmonyDevices: [
+        { id: "3bhk-s2", kind: "control_panel_s2", name: "玄关华为中控屏 S2", model: "HarmonyOS S2", floor: 1, x: 5800, y: 9420, z: 1380, rot: 180, roomName: "宽幕客餐厅" },
+        { id: "3bhk-plc", kind: "plc_host", name: "华为全屋智能 PLC 主机 SE", model: "PLC Host SE", floor: 1, x: 4620, y: 8950, z: 1250, rot: 270, roomName: "宽幕客餐厅" },
+        { id: "3bhk-tv", kind: "smart_screen_v5", name: "客厅华为智慧屏 V5", model: "Vision V5", floor: 1, x: 9200, y: 2000, z: 1350, rot: 90, roomName: "宽幕客餐厅" },
+        { id: "3bhk-sx", kind: "sound_x", name: "客厅华为 Sound X 音箱", model: "Sound X", floor: 1, x: 8900, y: 3180, z: 0, rot: 90, roomName: "宽幕客餐厅" },
+      ],
+    } as any;
+  }
   if (templateId === "modern-esports-studio") {
     const nodeMap = new Map(plan.nodes.map((n) => [n.id, n]));
     for (const w of plan.walls) {

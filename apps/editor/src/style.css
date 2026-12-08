@@ -5373,3 +5373,71 @@ body:not(.is-landing-hero) .workbench.left-collapsed:not(.right-collapsed) #remy
     max-width: 100% !important;
   }
 }
+
+/* =========================================================================
+   V20 Round-2 Polish — Full Project Title Room & Sleek Single-Strip Dock
+   ========================================================================= */
+@media (min-width: 1180px) {
+  .project-block {
+    flex: 0 1 350px !important;
+  }
+  #project-name {
+    width: 224px !important;
+    min-width: 220px !important;
+    max-width: 268px !important;
+  }
+}
+#harmony-plc-drawer {
+  position: fixed !important;
+  top: 108px !important;
+  right: 16px !important;
+  z-index: 68 !important;
+  width: min(368px, calc(100vw - 32px)) !important;
+  max-height: calc(100dvh - 150px) !important;
+}
+#twin-stage-dock {
+  max-width: min(880px, calc(100% - 28px)) !important;
+  width: min(860px, calc(100% - 28px)) !important;
+}
+@media (max-width: 1580px) and (min-width: 821px) {
+  body:has(.workbench:not(.left-collapsed):not(.right-collapsed)) #twin-stage-dock {
+    width: min(810px, calc(100vw - var(--left-rail-w) - var(--right-rail-w) - 36px)) !important;
+    max-width: calc(100vw - var(--left-rail-w) - var(--right-rail-w) - 36px) !important;
+  }
+}
+/* Zero-overlap centered layout between Left Rail and Huawei Drawer when open */
+@media (min-width: 1120px) {
+  html body:has(#harmony-plc-drawer:not([hidden])) #twin-stage-dock {
+    left: calc((100vw + var(--left-rail-w, 286px) - 370px) / 2) !important;
+    right: auto !important;
+    transform: translateX(-50%) !important;
+    width: min(716px, calc(100vw - var(--left-rail-w, 286px) - 422px)) !important;
+    max-width: calc(100vw - var(--left-rail-w, 286px) - 422px) !important;
+  }
+  html body:has(.workbench.left-collapsed):has(#harmony-plc-drawer:not([hidden])) #twin-stage-dock {
+    left: calc((100vw - 368px) / 2) !important;
+    right: auto !important;
+    transform: translateX(-50%) !important;
+    width: min(820px, calc(100vw - 424px)) !important;
+    max-width: calc(100vw - 424px) !important;
+  }
+}
+#twin-stage-dock.is-collapsed {
+  width: max-content !important;
+}
+#twin-stage-dock .tsd-pane.active {
+  flex-direction: column !important;
+  flex-wrap: nowrap !important;
+  align-items: stretch !important;
+  gap: 5px !important;
+}
+#twin-stage-dock .tsd-script-strip {
+  flex-wrap: nowrap !important;
+  overflow-x: auto !important;
+}
+#twin-stage-dock .tsd-live-harmony {
+  white-space: normal !important;
+  overflow: visible !important;
+  text-overflow: clip !important;
+  max-width: 100% !important;
+}

@@ -1,5 +1,11 @@
 import { isOpenableFurniture } from "./actions.js";
 import { D4, Wc } from "./inherited/topology.js";
+import {
+  buildNavGrid,
+  computeXauInteractionAnchor,
+  findNavPath,
+  type NavRoleKind,
+} from "./nav-pathfinder.js";
 import { auditSafety, type SafetyAuditReport } from "./safety-audit.js";
 import type { Furniture, Plan } from "./types.js";
 import { checkScene } from "./index.js";
@@ -63,9 +69,34 @@ export interface UniversalActivityFlowSpec {
   status: "pass" | "blocked";
 }
 
+export interface DailyScriptStep {
+  id: string;
+  order: number;
+  floor: 1 | 2;
+  unitId: string;
+  title: string;
+  shortTitle: string;
+  actionVerb: string;
+  anchorPointMm: [number, number];
+  lookAtMm: [number, number];
+  harmonyMode: UniversalExecutableUnitSpec["harmonyMode"];
+  harmonyDeviceLabel: string;
+  harmonyEventLabel: string;
+  dwellMs: number;
+  reachable: boolean;
+  blockedReason?: string;
+  blockerId?: string;
+  blockerName?: string;
+  measuredGapMm?: number;
+  blockedAtMm?: [number, number];
+  segmentStartIdx: number;
+  segmentEndIdx: number;
+}
+
 export interface UniversalAuXauCompilation {
   units: UniversalExecutableUnitSpec[];
   flows: UniversalActivityFlowSpec[];
+  scriptSteps: DailyScriptStep[];
   summary: {
     auCount: number;
     xauCount: number;
@@ -74,6 +105,7 @@ export interface UniversalAuXauCompilation {
     blockedUnitCount: number;
     flowCount: number;
     passRatePct: number;
+    navBlockedSteps?: number;
   };
 }
 
@@ -618,15 +650,123 @@ function subdivideSingleRoomCandidate(c: RawCandidateUnit): RawCandidateUnit[] {
   return out.length >= 2 ? out : [c];
 }
 
+function scriptStepMeta(
+  unit: UniversalExecutableUnitSpec,
+  floorNum: 1 | 2,
+  isEldercareScene: boolean,
+): { rank: number; shortTitle: string; actionVerb: string } {
+  const sig = `${unit.roomName} ${unit.title}`;
+  if (floorNum === 2) {
+    if (/楼梯|梯厅|过厅|回廊|连廊/.test(sig)) {
+      return { rank: 0, shortTitle: "二层梯厅", actionVerb: "步上二层，踏步灯与走廊壁灯柔光渐亮" };
+    }
+    if (/主卧/.test(sig) && !/衣帽|卫|浴/.test(sig)) {
+      return { rank: 1, shortTitle: "二层主卧", actionVerb: "巡检床边通行与起夜助眠灯光联动" };
+    }
+    if (/次卧|客房|儿童|卧室|睡眠|安睡/.test(sig) && !/衣帽|卫|浴/.test(sig)) {
+      return { rank: 2, shortTitle: "二层次卧", actionVerb: "核验床边动线与睡前电动遮光窗帘" };
+    }
+    if (/衣帽|收纳|衣柜|更衣/.test(sig)) {
+      return { rank: 3, shortTitle: "衣帽收纳", actionVerb: "核验柜门全开余量与柜内显色补光" };
+    }
+    if (/茶室|品茗/.test(sig)) {
+      return { rank: 4, shortTitle: "二层茶室", actionVerb: "入座品茗，调至 3000K 温润暖光" };
+    }
+    if (/书房|书桌|办公/.test(sig)) {
+      return { rank: 4, shortTitle: "二层书房", actionVerb: "落座调光，核验拉椅退距与专注模式" };
+    }
+    if (/卫|浴|洗漱/.test(sig)) {
+      return { rank: 5, shortTitle: "二层卫浴", actionVerb: "校验开门避让与夜间感应镜前灯" };
+    }
+    if (/露台|阳台|庭院/.test(sig)) {
+      return { rank: 6, shortTitle: "露台观景", actionVerb: "步出推拉门，查验观景通行与傍晚壁灯" };
+    }
+    return { rank: 4, shortTitle: normalizeRoomPrefix(unit.roomName).slice(0, 6) || "二层空间", actionVerb: "巡检日常走动与智能设备响应" };
+  }
+
+  if (isEldercareScene) {
+    if (/玄关|门厅|入户|过道/.test(sig) && !/卫|浴/.test(sig)) {
+      return { rank: 0, shortTitle: "入户归家", actionVerb: "推门入户，验证无门槛轮椅通行与迎宾光" };
+    }
+    if (/厨/.test(sig) && !/客|起居/.test(sig)) {
+      return { rank: 2, shortTitle: "厨房备餐", actionVerb: "检验操作台转身与 4000K 无影补光" };
+    }
+    if (/餐/.test(sig) && !/客|起居/.test(sig)) {
+      return { rank: 2, shortTitle: "餐厅用餐", actionVerb: "检验餐边通行与高显色暖白餐吊灯" };
+    }
+    if (/客|起居|厅/.test(sig) && !/卧|床/.test(sig)) {
+      return { rank: 1, shortTitle: "起居回转", actionVerb: "测试客厅轮椅 1.5 米原地转身与影音联动" };
+    }
+    if (/衣柜|收纳|高柜|平开门/.test(sig)) {
+      return { rank: 4, shortTitle: "柜前取物", actionVerb: "查验衣柜开门净距与高柜靠墙防倾倒" };
+    }
+    if (/回转|轮椅/.test(sig) && !/助浴/.test(sig)) {
+      return { rank: 5, shortTitle: "轮椅回转", actionVerb: "实测床边通往卫生间 1.5 米轮椅转身空地" };
+    }
+    if (/卫|浴|洗漱|助浴/.test(sig)) {
+      return { rank: 6, shortTitle: "卫浴助浴", actionVerb: "核验轮椅进出卫生间与顶装防跌倒守护" };
+    }
+    if (/卧|安睡|睡眠|长辈/.test(sig)) {
+      return { rank: 3, shortTitle: "长辈起夜", actionVerb: "模拟夜里下床，触发 60GHz 感应与床底 2700K 地脚夜灯" };
+    }
+  }
+
+  if (/玄关|迎宾|门厅|前厅|入室|屏风|大堂/.test(sig)) {
+    return { rank: 0, shortTitle: "入户迎宾", actionVerb: "推门入户，唤醒中控屏 S2 回家模式" };
+  }
+  if (/实验|实训|具身|工坊/.test(sig)) {
+    return { rank: 1, shortTitle: "实训工位", actionVerb: "穿行实验岛台，唤醒 5000K 护眼照明" };
+  }
+  if (/厨/.test(sig) && !/客|餐/.test(sig)) {
+    return { rank: 2, shortTitle: "厨房备餐", actionVerb: "操作台备餐，自动开启 4000K 台面无影灯" };
+  }
+  if (/餐|宴会|岛台/.test(sig) && !/客/.test(sig)) {
+    return { rank: 2, shortTitle: "餐厅聚餐", actionVerb: "测试拉椅起身余量与餐区暖白照明" };
+  }
+  if (/茶室|茶厅|主茶席|品茗/.test(sig)) {
+    return { rank: 2, shortTitle: "茶室品茗", actionVerb: "入座主茶席，调至 3000K 雅致暖光" };
+  }
+  if (/书房|书桌|书斋|办公/.test(sig)) {
+    return { rank: 3, shortTitle: /高柜|收纳|书柜/.test(sig) ? "书柜收纳" : /起居|休闲|单椅/.test(sig) ? "单椅阅读" : "书桌阅读", actionVerb: "书桌落座，切换专注模式与 4500K 护眼阅读光" };
+  }
+  if (/研讨|洽谈|会议|教室/.test(sig)) {
+    return { rank: 2, shortTitle: "研讨交流", actionVerb: "测试多人围坐拉椅余量与智慧大屏联动" };
+  }
+  if (/卫|浴|洗漱/.test(sig)) {
+    return { rank: 6, shortTitle: /客卫|公卫/.test(sig) ? "客卫洗漱" : "卫浴洗漱", actionVerb: "核验卫浴开门净空与感应镜前柔光" };
+  }
+  if (/客|会客|观影|大屏|视听/.test(sig)) {
+    return { rank: 1, shortTitle: "客厅会客", actionVerb: "步入客厅主区，联动智慧屏与电动纱帘" };
+  }
+  if (/衣柜|衣帽|收纳|博古|高柜/.test(sig)) {
+    return { rank: 5, shortTitle: "柜前收纳", actionVerb: "核验柜门全开无遮挡与高柜稳固性" };
+  }
+  if (/次卧|长辈|客房|儿童/.test(sig)) {
+    return { rank: 4, shortTitle: "长辈次卧", actionVerb: "检查床边通道与夜间 2700K 地脚柔和夜灯" };
+  }
+  if (/主卧|卧|安睡|睡眠/.test(sig)) {
+    return { rank: 4, shortTitle: "主卧安睡", actionVerb: "核验床侧动线与睡前电动遮光窗帘联动" };
+  }
+  if (/露台|阳台|庭院/.test(sig)) {
+    return { rank: 7, shortTitle: "阳台观景", actionVerb: "步出阳台，联动户外柔和暖光壁灯" };
+  }
+  if (/楼梯|梯厅|过厅|回廊/.test(sig)) {
+    return { rank: 8, shortTitle: "步梯上楼", actionVerb: "走至楼梯起步踏步，踏步灯带逐级亮起" };
+  }
+  return { rank: 4, shortTitle: normalizeRoomPrefix(unit.roomName).slice(0, 6), actionVerb: "日常走动与智能场景预调试" };
+}
+
 function compileSingleFloor(
   floorPlan: Plan,
   floorNum: 1 | 2,
   rootPlanName: string,
   domainHint: string,
   precomputedSafety?: SafetyAuditReport,
+  floorVoidRect?: { x: number; y: number; w: number; d: number },
 ): {
   units: UniversalExecutableUnitSpec[];
   flows: UniversalActivityFlowSpec[];
+  scriptSteps: DailyScriptStep[];
 } {
   let checkIssues: any[] = [];
   try {
@@ -940,8 +1080,11 @@ function compileSingleFloor(
       Boolean(safety?.profile?.elderlyWheelchair && roomCircle && !roomCircle.passed) &&
       (c.clusterRole === "lounge" ||
         c.members.some((m) => /coffee|armchair|stool|bench|茶几|扶手椅|挡道/i.test(`${m.key} ${m.type} ${m.name}`)));
+    const hasRealSceneBlockers = blockingIssues.length > 0 || hasFloorCirculationError;
     const circBlocked =
-      Boolean(circHit) || hasFloorClutterInBlockedWheelchairRoom || (c.explicitStatus === "blocked" && !kinHit);
+      Boolean(circHit) ||
+      hasFloorClutterInBlockedWheelchairRoom ||
+      (hasRealSceneBlockers && c.explicitStatus === "blocked" && !kinHit);
     const circulationContract: XauSubContract = {
       dimension: "circulation",
       label: "走动与转身",
@@ -1002,7 +1145,7 @@ function compileSingleFloor(
     ];
 
     const firstBlocked = subContracts.find((sc) => sc.status === "blocked");
-    const isUnitBlocked = c.explicitStatus === "blocked" || Boolean(firstBlocked);
+    const isUnitBlocked = (hasRealSceneBlockers && c.explicitStatus === "blocked") || Boolean(firstBlocked);
 
     const contracts = [
       circulationContract.measuredText,
@@ -1033,51 +1176,176 @@ function compileSingleFloor(
     };
   });
 
-  const flows: UniversalActivityFlowSpec[] = explicitFlows.length
-    ? explicitFlows.map((ef, idx) => ({
+  // Build real 2D occupancy grid & route an AI-sequenced Daily Living Script via deterministic A*
+  const isEldercareFloor = Boolean(
+    /适老|康养|长辈|老人|康复|医养|elder|medical_rehab/i.test(`${rootPlanName} ${domainHint}`) &&
+      !/别墅|合院|大平层|三室两厅|书房/.test(`${rootPlanName} ${domainHint}`),
+  );
+  const navRole: NavRoleKind = isEldercareFloor ? "wheelchair" : "human";
+  const navGrid = buildNavGrid(floorPlan, {
+    roleKind: navRole,
+    floor: floorNum,
+    voidRect: floorVoidRect,
+    cellMm: 120,
+  });
+
+  const membersByUnitId = new Map<string, Furniture[]>();
+  const furnById = new Map((floorPlan.furniture || []).map((f) => [f.id, f]));
+  for (const u of units) {
+    const ms = u.au.memberIds.map((id) => furnById.get(id)).filter((x): x is Furniture => Boolean(x));
+    membersByUnitId.set(u.id, ms);
+  }
+
+  // Sequence units into a coherent Daily Living Script (up to 7 key stops per floor, guaranteed unique shortTitles!)
+  const usedShortTitles = new Set<string>();
+  const orderedUnits = [...units]
+    .map((u, idx) => ({
+      unit: u,
+      idx,
+      meta: scriptStepMeta(u, floorNum, isEldercareFloor),
+    }))
+    .sort((a, b) => a.meta.rank - b.meta.rank || a.idx - b.idx)
+    .slice(0, 7)
+    .map((entry) => {
+      let label = entry.meta.shortTitle;
+      if (usedShortTitles.has(label)) {
+        const cleanRoom = normalizeRoomPrefix(entry.unit.roomName).replace(/[（(].*?[）)]/g, "").slice(0, 5);
+        const suffix = entry.unit.title.includes("｜") ? entry.unit.title.split("｜")[1].slice(0, 4) : "";
+        const cand1 = cleanRoom && !usedShortTitles.has(cleanRoom) ? cleanRoom : "";
+        const cand2 = suffix && !usedShortTitles.has(suffix) ? suffix : "";
+        label = cand1 || cand2 || `${label.slice(0, 3)}${usedShortTitles.size + 1}`;
+      }
+      usedShortTitles.add(label);
+      return { ...entry, meta: { ...entry.meta, shortTitle: label } };
+    });
+
+  const scriptSteps: DailyScriptStep[] = [];
+  const mergedPoints: Array<[number, number]> = [];
+  let lastReachableAnchor: [number, number] | null = null;
+  let anyNavBlocked = false;
+
+  const appendUniquePoints = (pts: Array<[number, number]>) => {
+    for (const pt of pts) {
+      const prev = mergedPoints[mergedPoints.length - 1];
+      if (!prev || Math.hypot(pt[0] - prev[0], pt[1] - prev[1]) > 45) {
+        mergedPoints.push(pt);
+      }
+    }
+  };
+
+  for (let si = 0; si < orderedUnits.length; si++) {
+    const { unit, meta } = orderedUnits[si];
+    const members = membersByUnitId.get(unit.id) || [];
+    const anchor = computeXauInteractionAnchor(navGrid, unit.bounds, members, unit.roomName);
+
+    let reachable = true;
+    let blockedReason: string | undefined;
+    let blockerId: string | undefined;
+    let blockerName: string | undefined;
+    let measuredGapMm: number | undefined;
+    let blockedAtMm: [number, number] | undefined;
+
+    const segStartIdx = Math.max(0, mergedPoints.length - 1);
+    if (!lastReachableAnchor) {
+      appendUniquePoints([anchor.point]);
+      lastReachableAnchor = anchor.point;
+    } else {
+      const res = findNavPath(navGrid, lastReachableAnchor, anchor.point);
+      if (res.reachable && res.points.length >= 1) {
+        appendUniquePoints(res.points);
+        lastReachableAnchor = res.points[res.points.length - 1];
+      } else {
+        reachable = false;
+        anyNavBlocked = true;
+        if (res.points.length >= 1) {
+          appendUniquePoints(res.points);
+        }
+        blockedAtMm = res.blockedAtMm || res.points[res.points.length - 1] || lastReachableAnchor;
+        blockerId = res.blockerFurnitureId;
+        blockerName = res.blockerFurnitureName;
+        measuredGapMm = res.measuredGapMm;
+        blockedReason = blockerName
+          ? `前往「${meta.shortTitle}」途中被「${blockerName}」挡道，净宽不足`
+          : `前往「${meta.shortTitle}」的走动动线受阻，建议调整周边家具`;
+      }
+    }
+
+    // Even if path arrived, inherit severe unit-level circulation/kinematic blocker for honest display
+    if (reachable && unit.status === "blocked") {
+      const unitCircBad = unit.subContracts.find((sc) => sc.dimension === "circulation" && sc.status === "blocked");
+      if (unitCircBad) {
+        reachable = false;
+        anyNavBlocked = true;
+        blockedReason = unitCircBad.measuredText;
+        blockedAtMm = anchor.point;
+      }
+    }
+
+    const segEndIdx = Math.max(segStartIdx, mergedPoints.length - 1);
+    scriptSteps.push({
+      id: `step-${floorNum}-${si + 1}`,
+      order: si + 1,
+      floor: floorNum,
+      unitId: unit.id,
+      title: unit.title,
+      shortTitle: meta.shortTitle,
+      actionVerb: meta.actionVerb,
+      anchorPointMm: reachable ? anchor.point : blockedAtMm || anchor.point,
+      lookAtMm: anchor.lookAt,
+      harmonyMode: unit.harmonyMode,
+      harmonyDeviceLabel: unit.harmonyDeviceLabel,
+      harmonyEventLabel: unit.harmonyTriggerEvent,
+      dwellMs: 1150,
+      reachable,
+      blockedReason,
+      blockerId,
+      blockerName,
+      measuredGapMm,
+      blockedAtMm,
+      segmentStartIdx: segStartIdx,
+      segmentEndIdx: segEndIdx,
+    });
+  }
+
+  // Single-unit fallback: add a smooth obstacle-free intra-room loop using A*
+  if (mergedPoints.length < 2 && units.length === 1) {
+    const u = units[0];
+    const startPt = mergedPoints[0] || [Math.round(u.bounds.x + u.bounds.w * 0.25), Math.round(u.bounds.y + u.bounds.d * 0.75)];
+    const altTarget: [number, number] = [
+      Math.round(u.bounds.x + u.bounds.w * 0.75),
+      Math.round(u.bounds.y + u.bounds.d * 0.28),
+    ];
+    const res = findNavPath(navGrid, startPt, altTarget);
+    if (res.points.length >= 2) {
+      appendUniquePoints(res.points);
+    }
+  }
+
+  const flows: UniversalActivityFlowSpec[] = [];
+  if (mergedPoints.length >= 2) {
+    const explicitLabel = explicitFlows[0]?.label;
+    flows.push({
+      id: explicitFlows[0]?.id || `nav-flow-${floorNum}`,
+      label: explicitLabel || (floorNum === 2 ? "二层实景试住路线" : "首层实景试住路线"),
+      floor: floorNum,
+      points: mergedPoints,
+      clearanceMm: isEldercareFloor ? 900 : 850,
+      status: hasFloorCirculationError || anyNavBlocked ? "blocked" : "pass",
+    });
+  } else if (explicitFlows.length) {
+    explicitFlows.forEach((ef, idx) => {
+      flows.push({
         id: ef.id || `flow-${floorNum}-${idx + 1}`,
         label: ef.label || `${floorNum}F 日常走动路线`,
         floor: floorNum,
         points: ef.points || [],
-        clearanceMm: ef.clearanceMm || 950,
+        clearanceMm: ef.clearanceMm || 900,
         status: ef.status === "blocked" || hasFloorCirculationError ? "blocked" : "pass",
-      }))
-    : [];
-
-  if (!flows.length && units.length >= 2) {
-    const ordered = [...units].sort((a, b) => {
-      const rank = (n: string) =>
-        /玄关|迎宾|门厅|前厅|客|大堂|屏风/.test(n) ? 0 : /餐|厨|研|训|会|办公|茶席/.test(n) ? 1 : /卧|安睡|书|罗汉/.test(n) ? 2 : 3;
-      return rank(a.title) - rank(b.title);
-    });
-    flows.push({
-      id: `univ-flow-${floorNum}`,
-      label: floorNum === 2 ? "二层日常走动主路线" : "首层日常走动主路线",
-      floor: floorNum,
-      points: ordered.slice(0, 6).map((u) => [
-        Math.round(u.bounds.x + u.bounds.w / 2),
-        Math.round(u.bounds.y + u.bounds.d / 2),
-      ]),
-      clearanceMm: 950,
-      status: hasFloorCirculationError ? "blocked" : "pass",
-    });
-  } else if (!flows.length && units.length === 1) {
-    const u = units[0];
-    flows.push({
-      id: `univ-flow-${floorNum}-intra`,
-      label: `${u.roomName}日常走动路线`,
-      floor: floorNum,
-      points: [
-        [Math.round(u.bounds.x + u.bounds.w * 0.2), Math.round(u.bounds.y + u.bounds.d * 0.8)],
-        [Math.round(u.bounds.x + u.bounds.w * 0.5), Math.round(u.bounds.y + u.bounds.d * 0.5)],
-        [Math.round(u.bounds.x + u.bounds.w * 0.8), Math.round(u.bounds.y + u.bounds.d * 0.25)],
-      ],
-      clearanceMm: 900,
-      status: hasFloorCirculationError ? "blocked" : "pass",
+      });
     });
   }
 
-  return { units, flows };
+  return { units, flows, scriptSteps };
 }
 
 export function compileUniversalAuXau(
@@ -1090,6 +1358,7 @@ export function compileUniversalAuXau(
   const f1 = compileSingleFloor(plan, 1, rootName, domainHint, precomputed1FSafety);
   const allUnits = [...f1.units];
   const allFlows = [...f1.flows];
+  const allSteps: DailyScriptStep[] = [...f1.scriptSteps];
 
   const mf = (plan.source as any)?.multiFloor;
   const lv2 = mf?.levels?.find((l: any) => l.level === 2) || mf?.levels?.[1];
@@ -1107,9 +1376,13 @@ export function compileUniversalAuXau(
             } as any,
           }
         : lv2.plan;
-    const f2 = compileSingleFloor(p2, 2, rootName, domainHint);
+    const f2 = compileSingleFloor(p2, 2, rootName, domainHint, undefined, lv2.voidRect);
     allUnits.push(...f2.units);
     allFlows.push(...f2.flows);
+    const offset = allSteps.length;
+    for (const s of f2.scriptSteps) {
+      allSteps.push({ ...s, order: offset + s.order });
+    }
   }
 
   const totalSubContracts = allUnits.length * 4;
@@ -1118,10 +1391,12 @@ export function compileUniversalAuXau(
     0,
   );
   const blockedUnitCount = allUnits.filter((u) => u.status === "blocked").length;
+  const navBlockedSteps = allSteps.filter((s) => !s.reachable).length;
 
   return {
     units: allUnits,
     flows: allFlows,
+    scriptSteps: allSteps,
     summary: {
       auCount: allUnits.length,
       xauCount: allUnits.length,
@@ -1130,6 +1405,7 @@ export function compileUniversalAuXau(
       blockedUnitCount,
       flowCount: allFlows.length,
       passRatePct: totalSubContracts > 0 ? Math.round((passedSubContracts / totalSubContracts) * 1000) / 10 : 100,
+      navBlockedSteps,
     },
   };
 }

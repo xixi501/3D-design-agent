@@ -7,7 +7,172 @@ import type { ProjectStore } from "./store.js";
 
 const REPO_ROOT = path.resolve(import.meta.dirname, "../../..");
 const LEDGER_PATH = path.join(REPO_ROOT, "data/experience_ledger.v1.json");
+const PERSONA_STORE_PATH = path.join(REPO_ROOT, "data/user_personas.v1.json");
 const SKILLS_DIR = path.join(REPO_ROOT, "apps/agent/actiscape_agent/skills");
+
+export interface UserPersonaPreset {
+  id: "elderly_care" | "family_three_gen" | "young_pet_wfh";
+  label: string;
+  shortLabel: string;
+  summary: string;
+  defaultStyleId: string;
+  constraints: Record<string, unknown>;
+  tags: string[];
+}
+
+export const USER_PERSONA_PRESETS: UserPersonaPreset[] = [
+  {
+    id: "elderly_care",
+    label: "独居长辈适老家庭",
+    shortLabel: "独居长辈适老",
+    summary: "强调 1.5 米轮椅转身净空、高柜靠墙防倒固定、60GHz 顶装康养看护与 2700K 起夜柔和地脚灯。",
+    defaultStyleId: "aging_care",
+    constraints: {
+      elderlyWheelchair: true,
+      wheelchairWidthMm: 1500,
+      seismicProtection: true,
+      seismicIntensity: 7,
+      harmonyRadar: true,
+      preferredMaterial: "暖原木",
+      doorClearanceMm: 1080,
+      preferLowNightLight: true,
+    },
+    tags: ["1.5m 轮椅转身", "高柜靠墙防倒", "起夜 2700K 柔光", "60GHz 跌倒看护"],
+  },
+  {
+    id: "family_three_gen",
+    label: "三代同堂品质宅",
+    shortLabel: "三代同堂品质宅",
+    summary: "兼顾长辈起居顺畅、儿童圆角防撞与一家人宽敞客餐厅聚会，偏好温润胡桃木与柔和自然光。",
+    defaultStyleId: "modern",
+    constraints: {
+      elderlyWheelchair: true,
+      seismicProtection: true,
+      seismicIntensity: 7,
+      harmonyRadar: true,
+      hasKids: true,
+      preferredMaterial: "胡桃木",
+      doorClearanceMm: 980,
+    },
+    tags: ["长辈房无障碍", "儿童圆角防撞", "温润胡桃木", "高柜防倒固定"],
+  },
+  {
+    id: "young_pet_wfh",
+    label: "年轻养宠居家办公",
+    shortLabel: "年轻养宠办公",
+    summary: "偏好书桌靠采光窗并预留 ≥ 800mm 退椅深、耐抓宠物友好面料与轻松明快的原木色调。",
+    defaultStyleId: "japanese",
+    constraints: {
+      hasPets: true,
+      preferWindowDesk: true,
+      deskChairCenterOffsetMm: 800,
+      preferredMaterial: "暖原木",
+      doorClearanceMm: 920,
+    },
+    tags: ["书桌靠窗采光", "退椅 ≥ 800mm", "宠物耐抓友好", "清爽原木色调"],
+  },
+];
+
+function normalizeWsScope(scopeKey?: string): string {
+  const raw = String(scopeKey || "default").trim();
+  if (!raw) return "default";
+  return raw.includes(":") ? raw.split(":")[0] : raw;
+}
+
+function readPersonaStore(): { workspaces: Record<string, any> } {
+  try {
+    if (fs.existsSync(PERSONA_STORE_PATH)) {
+      const data = JSON.parse(fs.readFileSync(PERSONA_STORE_PATH, "utf8"));
+      if (data && typeof data === "object" && data.workspaces && typeof data.workspaces === "object") {
+        return data;
+      }
+    }
+  } catch {
+    // fallback
+  }
+  return { workspaces: {} };
+}
+
+function writePersonaStore(store: { workspaces: Record<string, any>; updatedAt?: string }) {
+  fs.mkdirSync(path.dirname(PERSONA_STORE_PATH), { recursive: true });
+  store.updatedAt = new Date().toISOString();
+  fs.writeFileSync(PERSONA_STORE_PATH, JSON.stringify(store, null, 2), "utf8");
+}
+
+function getPersonaStateLocal(scopeKey?: string) {
+  const wsKey = normalizeWsScope(scopeKey);
+  const st = readPersonaStore();
+  const ws = st.workspaces[wsKey] || {};
+  const pid = USER_PERSONA_PRESETS.some((p) => p.id === ws.activePersonaId) ? ws.activePersonaId : "family_three_gen";
+  const activePersona = USER_PERSONA_PRESETS.find((p) => p.id === pid) || USER_PERSONA_PRESETS[1];
+  const map = (ws.learnedHabitsByPersona || {}) as Record<string, any[]>;
+  const learnedHabits = Array.isArray(map[pid]) ? map[pid] : [];
+  const allLearnedHabits: any[] = [];
+  for (const [k, arr] of Object.entries(map)) {
+    if (Array.isArray(arr)) {
+      for (const item of arr) allLearnedHabits.push({ ...item, personaId: k });
+    }
+  }
+  return {
+    workspaceScope: wsKey,
+    activePersonaId: pid,
+    activePersona,
+    learnedHabits,
+    learnedHabitCount: learnedHabits.length,
+    allLearnedHabits,
+    presets: USER_PERSONA_PRESETS,
+  };
+}
+
+function setPersonaLocal(scopeKey: string, personaId: string) {
+  const wsKey = normalizeWsScope(scopeKey);
+  const st = readPersonaStore();
+  if (!USER_PERSONA_PRESETS.some((p) => p.id === personaId)) {
+    personaId = "family_three_gen";
+  }
+  st.workspaces[wsKey] = {
+    ...(st.workspaces[wsKey] || { learnedHabitsByPersona: {} }),
+    activePersonaId: personaId,
+  };
+  writePersonaStore(st);
+  return getPersonaStateLocal(wsKey);
+}
+
+function recordPersonaHabitLocal(
+  scopeKey: string,
+  title: string,
+  summary: string,
+  personaId?: string,
+  spatialPrior?: Record<string, unknown>,
+) {
+  const wsKey = normalizeWsScope(scopeKey);
+  const st = readPersonaStore();
+  const ws = st.workspaces[wsKey] || { activePersonaId: "family_three_gen", learnedHabitsByPersona: {} };
+  const pid = USER_PERSONA_PRESETS.some((p) => p.id === personaId) ? personaId! : ws.activePersonaId || "family_three_gen";
+  const map = (ws.learnedHabitsByPersona || {}) as Record<string, any[]>;
+  const list = Array.isArray(map[pid]) ? [...map[pid]] : [];
+  const cleanTitle = title.trim().slice(0, 80);
+  const existing = list.find((h) => h.title === cleanTitle);
+  if (existing) {
+    existing.hitCount = Number(existing.hitCount || 1) + 1;
+    existing.updatedAt = new Date().toISOString();
+  } else {
+    list.unshift({
+      id: `HAB-${pid.slice(0, 3).toUpperCase()}-${String(list.length + 1).padStart(2, "0")}`,
+      title: cleanTitle,
+      summary: summary.trim().slice(0, 180) || cleanTitle,
+      sourceKind: "user_3d_tweak",
+      spatialPrior: spatialPrior || {},
+      hitCount: 1,
+      createdAt: new Date().toISOString(),
+    });
+  }
+  map[pid] = list.slice(0, 16);
+  ws.learnedHabitsByPersona = map;
+  st.workspaces[wsKey] = ws;
+  writePersonaStore(st);
+  return getPersonaStateLocal(wsKey);
+}
 
 export interface ExperienceRuleRecord {
   schemaVersion: string;
@@ -257,8 +422,32 @@ export function matchExperiencesForPlan(projectName: string, plan?: Plan): Exper
 export async function harnessRoutes(app: FastifyInstance, opts: { store: ProjectStore; agentBaseUrl?: string }) {
   const agentBase = (opts.agentBaseUrl || process.env.AGENT_URL || "http://127.0.0.1:3132").replace(/\/$/, "");
 
+  app.get("/api/memory/persona", async (req) => {
+    const q = (req.query as Record<string, string>) || {};
+    const wsHeader = String((req.headers as any)["x-actiscape-workspace"] || "").trim();
+    const scopeKey = q.scopeKey || wsHeader || "default";
+    return getPersonaStateLocal(scopeKey);
+  });
+
+  app.post("/api/memory/persona", async (req) => {
+    const body = (req.body as Record<string, any>) || {};
+    const wsHeader = String((req.headers as any)["x-actiscape-workspace"] || "").trim();
+    const scopeKey = String(body.scopeKey || wsHeader || "default");
+    if (body.habitTitle) {
+      return recordPersonaHabitLocal(
+        scopeKey,
+        String(body.habitTitle),
+        String(body.habitSummary || ""),
+        body.personaId ? String(body.personaId) : undefined,
+        body.spatialPrior && typeof body.spatialPrior === "object" ? body.spatialPrior : undefined,
+      );
+    }
+    return setPersonaLocal(scopeKey, String(body.personaId || "family_three_gen"));
+  });
+
   app.get("/api/harness/ledger", async (req) => {
     const q = (req.query as Record<string, string>) || {};
+    const wsHeader = String((req.headers as any)["x-actiscape-workspace"] || "").trim();
     const rules = readExperienceLedger();
     let contextual: ExperienceRuleRecord[] = [];
     if (q.projectId) {
@@ -269,9 +458,11 @@ export async function harnessRoutes(app: FastifyInstance, opts: { store: Project
         contextual = rules.slice(0, 4);
       }
     }
+    const personaState = getPersonaStateLocal(q.scopeKey || wsHeader || "default");
     return {
       ...buildHarnessSummary(rules),
       contextualMatches: contextual,
+      userPersona: personaState,
     };
   });
 
@@ -360,7 +551,16 @@ export async function harnessRoutes(app: FastifyInstance, opts: { store: Project
       existing.hitCount += 1;
       existing.confidence = Number(Math.min(0.99, existing.confidence + 0.01).toFixed(2));
       writeExperienceLedger(rules);
-      return { ok: true, reused: true, rule: existing, summary: buildHarnessSummary(rules) };
+      const wsHeaderEx = String((req.headers as any)["x-actiscape-workspace"] || "").trim();
+      const personaScopeEx = String(body.scopeKey || wsHeaderEx || "default");
+      const personaStateEx = recordPersonaHabitLocal(
+        personaScopeEx,
+        itemName ? `偏好：${itemName}靠边避让留出 ≥ ${Math.min(1650, Math.max(1500, wheelDia))}mm 通道` : autoTitle,
+        autoSummary,
+        body.personaId ? String(body.personaId) : undefined,
+        existing.spatialPrior,
+      );
+      return { ok: true, reused: true, rule: existing, userPersona: personaStateEx, summary: buildHarnessSummary(rules) };
     }
 
     const prefix = sourceKind === "gate_repair" ? "EXP-GATE" : sourceKind === "explicit_adopt" ? "EXP-ADP" : "EXP-USR";
@@ -390,7 +590,16 @@ export async function harnessRoutes(app: FastifyInstance, opts: { store: Project
     newRule.patchHash = computeHash(newRule);
     rules.unshift(newRule);
     writeExperienceLedger(rules);
-    return { ok: true, reused: false, rule: newRule, summary: buildHarnessSummary(rules) };
+    const wsHeader = String((req.headers as any)["x-actiscape-workspace"] || "").trim();
+    const personaScope = String(body.scopeKey || wsHeader || "default");
+    const personaState = recordPersonaHabitLocal(
+      personaScope,
+      itemName ? `偏好：${itemName}靠边避让留出 ≥ ${Math.min(1650, Math.max(1500, wheelDia))}mm 通道` : autoTitle,
+      autoSummary,
+      body.personaId ? String(body.personaId) : undefined,
+      newRule.spatialPrior,
+    );
+    return { ok: true, reused: false, rule: newRule, userPersona: personaState, summary: buildHarnessSummary(rules) };
   });
 
   app.post("/api/harness/ab-benchmark", async (req) => {

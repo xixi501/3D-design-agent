@@ -12,16 +12,48 @@ import {
 import { assignCoherentHeroAssets } from "./hero-selector.js";
 import type { ProjectStore } from "./store.js";
 
-function resolveBuiltinSamplePath(): string {
+interface RemySampleDef {
+  id: "elderly-bedroom" | "old-study";
+  fileName: string;
+  title: string;
+  roomName: string;
+  projectName: string;
+  areaLabel: string;
+  summary: string;
+}
+
+const REMY_BUILTIN_SAMPLES: RemySampleDef[] = [
+  {
+    id: "elderly-bedroom",
+    fileName: "elderly-bedroom-remy.ply",
+    title: "父母住的旧卧室（22.9 m² 实拍样板）",
+    roomName: "父母旧卧室",
+    projectName: "父母旧卧室适老改造方案",
+    areaLabel: "5.2m × 4.4m（22.9 m²）",
+    summary: "旧茶几挡住 1.5 米轮椅转身、衣柜靠门太近撞门扇、高衣柜未做靠墙固定并遮挡顶装感应器。",
+  },
+  {
+    id: "old-study",
+    fileName: "old-study-remy.ply",
+    title: "老旧凌乱小书房（14.8 m² 实拍样板）",
+    roomName: "旧书房改造间",
+    projectName: "14.8 m² 旧书房重排改造方案",
+    areaLabel: "4.2m × 3.5m（14.8 m²）",
+    summary: "杂物矮几堵在门口与书桌通道之间、高大旧书柜未靠墙防倒固定并遮挡顶装人体感应视角。",
+  },
+];
+
+function resolveBuiltinSamplePath(sampleId = "elderly-bedroom"): { def: RemySampleDef; filePath: string } {
+  const def = REMY_BUILTIN_SAMPLES.find((s) => s.id === sampleId) || REMY_BUILTIN_SAMPLES[0];
   const candidates = [
-    path.resolve(process.cwd(), "apps/editor/public/remy-samples/elderly-bedroom-remy.ply"),
-    path.resolve(process.cwd(), "public/remy-samples/elderly-bedroom-remy.ply"),
-    "/workspace/actiscape-data/3D-design-agent/apps/editor/public/remy-samples/elderly-bedroom-remy.ply",
+    path.resolve(process.cwd(), "apps/editor/public/remy-samples", def.fileName),
+    path.resolve(process.cwd(), "public/remy-samples", def.fileName),
+    path.join("/workspace/actiscape-data/3D-design-agent/apps/editor/public/remy-samples", def.fileName),
   ];
   for (const p of candidates) {
-    if (fs.existsSync(p)) return p;
+    if (fs.existsSync(p)) return { def, filePath: p };
   }
-  throw new SceneError("REMY_SAMPLE_MISSING", "内置鸿蒙 Remy 3DGS 老人房示例文件未找到", 404);
+  throw new SceneError("REMY_SAMPLE_MISSING", `内置鸿蒙 Remy 3DGS 示例文件未找到：${def.fileName}`, 404);
 }
 
 export function remyRoutes(
@@ -30,8 +62,20 @@ export function remyRoutes(
   requestWorkspaceFn: (req: any) => string | undefined,
 ) {
   app.get("/api/remy/sample-meta", async () => {
-    const samplePath = resolveBuiltinSamplePath();
-    const stat = fs.statSync(samplePath);
+    const primary = resolveBuiltinSamplePath("elderly-bedroom");
+    const stat = fs.statSync(primary.filePath);
+    const samples = REMY_BUILTIN_SAMPLES.map((s) => {
+      try {
+        const hit = resolveBuiltinSamplePath(s.id);
+        return {
+          ...s,
+          bytes: fs.statSync(hit.filePath).size,
+          plyUrl: `/remy-samples/${s.fileName}`,
+        };
+      } catch {
+        return { ...s, bytes: 0, plyUrl: `/remy-samples/${s.fileName}` };
+      }
+    });
     return {
       ok: true,
       sampleId: "elderly-bedroom-remy",
@@ -42,12 +86,14 @@ export function remyRoutes(
       plyUrl: "/remy-samples/elderly-bedroom-remy.ply",
       sliceBandMeters: [1.2, 2.1],
       precisionNote: "单房间 1.2m-2.1m 净高点云水平切片拟墙（误差 ±35mm 方案快检级，墙厚按国标 240mm 推定）",
+      samples,
     };
   });
 
   app.post("/api/remy/reconstruct-room", async (request) => {
     const body = (request.body || {}) as {
       useBuiltinSample?: boolean;
+      sampleId?: string;
       plyBase64?: string;
       plyText?: string;
       roomName?: string;
@@ -55,20 +101,22 @@ export function remyRoutes(
     };
 
     let plyBytes: Uint8Array;
+    let matchedDef: RemySampleDef = REMY_BUILTIN_SAMPLES[0];
     if (body.plyBase64 && typeof body.plyBase64 === "string") {
       const clean = body.plyBase64.includes(",") ? body.plyBase64.split(",").pop()! : body.plyBase64;
       plyBytes = new Uint8Array(Buffer.from(clean, "base64"));
     } else if (body.plyText && typeof body.plyText === "string") {
       plyBytes = new Uint8Array(Buffer.from(body.plyText, "utf-8"));
     } else {
-      const samplePath = resolveBuiltinSamplePath();
-      plyBytes = new Uint8Array(fs.readFileSync(samplePath));
+      const hit = resolveBuiltinSamplePath(body.sampleId || "elderly-bedroom");
+      matchedDef = hit.def;
+      plyBytes = new Uint8Array(fs.readFileSync(hit.filePath));
     }
 
     const splats = parseRemy3dgsPly(plyBytes, 22000);
     const recon = reconstructStructuredRoomFromRemyPly(splats, {
-      roomName: body.roomName || "父母旧卧室",
-      projectName: body.projectName || "父母旧卧室适老改造方案",
+      roomName: body.roomName || matchedDef.roomName,
+      projectName: body.projectName || matchedDef.projectName,
     });
 
     // Assign coherent photorealistic Hero GLB 3D assets to reconstructed rigid-body furniture!

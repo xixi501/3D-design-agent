@@ -56,7 +56,7 @@ const REMY_CSS = `
 }
 .remy-backdrop[hidden] { display: none !important; }
 .remy-modal {
-  width: min(92vw, 920px);
+  width: min(94vw, 1020px);
   background: #faf9f5;
   border-radius: 14px;
   border: 1px solid #dbd6ca;
@@ -92,9 +92,9 @@ const REMY_CSS = `
   padding: 12px 15px; font-size: 12.5px; line-height: 1.65; color: #4a4843;
 }
 .remy-grid {
-  display: grid; grid-template-columns: 1.1fr 0.9fr; gap: 16px;
+  display: grid; grid-template-columns: repeat(3, 1fr); gap: 14px;
 }
-@media (max-width: 780px) { .remy-grid { grid-template-columns: 1fr; } }
+@media (max-width: 900px) { .remy-grid { grid-template-columns: 1fr; } }
 .remy-card {
   border: 1px solid #e3dfd6; border-radius: 12px; padding: 16px 18px;
   background: #ffffff; display: flex; flex-direction: column; gap: 11px;
@@ -276,30 +276,43 @@ export function initRemy3dgsPlugin(opts: RemyPluginOptions) {
         <div class="remy-grid">
           <div class="remy-card featured">
             <div class="remy-badge-row">
-              <span class="remy-tag">内置实拍老房样板</span>
-              <span class="remy-tag">含 4 处常见起居隐患</span>
+              <span class="remy-tag">内置实拍样板 01</span>
+              <span class="remy-tag">适老康养改造</span>
             </div>
-            <h3>父母住的旧卧室（22.9 m² 实拍样板）</h3>
-            <p>还原一间没有图纸的长辈老卧室：旧茶几挡住轮椅转身、大衣柜离门太近撞门扇、高衣柜没有靠墙防倒固定，同时挡住了顶装感应器。导入后可直观查看从扫描画面变成三维房间的全过程。</p>
+            <h3>父母住的旧卧室（22.9 m²）</h3>
+            <p>还原无图纸老卧室：旧茶几挡住 1.5 米轮椅转身、衣柜离门太近撞门扇、高衣柜未固定并遮挡顶装感应器。</p>
             <ul class="remy-spec-list">
-              <li>自动量出房间四面墙体尺寸并补齐被高柜挡住的墙线</li>
-              <li>上方切换条可随时对比：扫描原貌 / 墙线与家具识别 / 三维房间</li>
+              <li>胸高切片自动提取四面墙线（误差 ±35mm）</li>
+              <li>支持一键摆顺家具并对比改造前后效果</li>
             </ul>
-            <button type="button" class="remy-btn primary" id="remy-run-builtin">导入这间旧卧室并转为三维房间 →</button>
+            <button type="button" class="remy-btn primary" id="remy-run-builtin">导入旧卧室转为三维房间 →</button>
+          </div>
+          <div class="remy-card featured">
+            <div class="remy-badge-row">
+              <span class="remy-tag">内置实拍样板 02</span>
+              <span class="remy-tag">小空间动线重排</span>
+            </div>
+            <h3>老旧凌乱小书房（14.8 m²）</h3>
+            <p>还原 4.2m × 3.5m 紧凑旧书房：杂物茶几卡在过道中央、书桌椅退距局促，高大旧书柜未做靠墙固定且遮挡顶装感应。</p>
+            <ul class="remy-spec-list">
+              <li>自动识别书桌、高书柜、矮几与单椅三维包围盒</li>
+              <li>一键重排腾出舒朗过道并固定高柜</li>
+            </ul>
+            <button type="button" class="remy-btn primary" id="remy-run-builtin-study">导入旧书房转为三维房间 →</button>
           </div>
           <div class="remy-card">
             <div class="remy-badge-row">
-              <span class="remy-tag" style="background:#efece4;color:#4a4843;border-color:#dedad0;">支持本地扫描文件</span>
+              <span class="remy-tag" style="background:#efece4;color:#4a4843;border-color:#dedad0;">本地扫描文件</span>
             </div>
-            <h3>上传手机导出的房间扫描文件 (.ply)</h3>
-            <p>支持华为鸿蒙 Remy 或常见手机三维扫描应用导出的标准 <code>.ply</code> 单房间文件，上传后自动提取墙线并摆好三维家具。</p>
-            <input type="text" class="remy-input" id="remy-custom-name" placeholder="输入改造房间名称（如：父母次卧适老改造）" value="父母卧室改造方案" />
+            <h3>上传手机导出的 .ply 文件</h3>
+            <p>支持华为鸿蒙 Remy 或手机三维扫描应用导出的标准 <code>.ply</code> 单房间文件，上传后自动提取墙线并摆好家具。</p>
+            <input type="text" class="remy-input" id="remy-custom-name" placeholder="输入改造房间名称（如：父母卧室 / 书房改造）" value="" />
             <div class="remy-dropzone" id="remy-dropzone">
-              <strong style="display:block;font-size:13px;color:#18181b;margin-bottom:4px;font-weight:500;">点击选择或拖入 .ply 房间扫描文件</strong>
-              <span style="font-size:11.5px;color:#78756e;" id="remy-file-label">支持手机三维扫描导出的 .ply 文件（最大 50MB）</span>
+              <strong style="display:block;font-size:12.5px;color:#18181b;margin-bottom:4px;font-weight:500;">点击选择或拖入 .ply 文件</strong>
+              <span style="font-size:11px;color:#78756e;" id="remy-file-label">支持标准 3DGS .ply（最大 50MB）</span>
               <input type="file" id="remy-ply-file" accept=".ply" hidden />
             </div>
-            <button type="button" class="remy-btn" id="remy-run-upload" disabled>上传文件并生成三维房间</button>
+            <button type="button" class="remy-btn" id="remy-run-upload" disabled>上传并生成三维房间</button>
           </div>
         </div>
       </div>
@@ -558,20 +571,28 @@ export function initRemy3dgsPlugin(opts: RemyPluginOptions) {
     }
   }
 
-  async function executeReconstruction(payload: { useBuiltinSample?: boolean; plyBase64?: string; roomName?: string }) {
+  async function executeReconstruction(payload: { useBuiltinSample?: boolean; sampleId?: string; plyBase64?: string; roomName?: string }) {
     if (busy) return;
     busy = true;
     const btnBuiltin = backdrop.querySelector<HTMLButtonElement>("#remy-run-builtin")!;
+    const btnStudy = backdrop.querySelector<HTMLButtonElement>("#remy-run-builtin-study");
     const btnUpload = backdrop.querySelector<HTMLButtonElement>("#remy-run-upload")!;
     const oldText = btnBuiltin.textContent;
-    btnBuiltin.textContent = "正在提取墙线并生成可编辑三维房间…";
+    const oldStudyText = btnStudy?.textContent || "";
+    if (payload.sampleId === "old-study" && btnStudy) {
+      btnStudy.textContent = "正在提取旧书房墙线与家具…";
+    } else {
+      btnBuiltin.textContent = "正在提取墙线并生成三维房间…";
+    }
     btnBuiltin.disabled = true;
+    if (btnStudy) btnStudy.disabled = true;
     btnUpload.disabled = true;
 
     try {
       const res = await post<any>("/remy/reconstruct-room", payload);
       backdrop.hidden = true;
       activeProjectId = res.project.id;
+      opts.setXauActive(false);
       await opts.openProject(res.project);
       opts.setView3D();
       build3dSplatAndSliceVisuals(res.compactSplats || [], res.slice, res.detectedObbs || []);
@@ -609,6 +630,10 @@ export function initRemy3dgsPlugin(opts: RemyPluginOptions) {
       busy = false;
       btnBuiltin.textContent = oldText;
       btnBuiltin.disabled = false;
+      if (btnStudy) {
+        btnStudy.textContent = oldStudyText;
+        btnStudy.disabled = false;
+      }
       btnUpload.disabled = !pendingPlyBase64;
     }
   }
@@ -651,7 +676,10 @@ export function initRemy3dgsPlugin(opts: RemyPluginOptions) {
     if (e.target === backdrop) backdrop.hidden = true;
   });
   backdrop.querySelector("#remy-run-builtin")?.addEventListener("click", () => {
-    void executeReconstruction({ useBuiltinSample: true });
+    void executeReconstruction({ useBuiltinSample: true, sampleId: "elderly-bedroom" });
+  });
+  backdrop.querySelector("#remy-run-builtin-study")?.addEventListener("click", () => {
+    void executeReconstruction({ useBuiltinSample: true, sampleId: "old-study" });
   });
   btnUpload.addEventListener("click", () => {
     if (!pendingPlyBase64) return;
@@ -694,7 +722,8 @@ export function initRemy3dgsPlugin(opts: RemyPluginOptions) {
     openModal: () => {
       backdrop.hidden = false;
     },
-    launchBuiltinQuickDemo: () => executeReconstruction({ useBuiltinSample: true }),
+    launchBuiltinQuickDemo: (sampleId?: "elderly-bedroom" | "old-study") =>
+      executeReconstruction({ useBuiltinSample: true, sampleId: sampleId || "elderly-bedroom" }),
     setStage: applyStage,
     onProjectOpened: (proj?: Project) => restoreNormal3DIfLeftProject(proj?.id),
   };

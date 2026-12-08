@@ -20,6 +20,7 @@ from pydantic import BaseModel, Field
 
 from .hero_selector import enrich_spec_with_hero_assets
 from .memory_profile import recall_and_update_household_memory
+from .profile_evolution import resolve_active_evolution_priors
 from .room_composer import (
     compose_room_furnishings,
     extract_room_openings_from_housespec,
@@ -1910,13 +1911,36 @@ async def run_multiroom_generation(
         or "default"
     )
     try:
-        memory_profile = await recall_and_update_household_memory(user_input, scope_key=scope_key)
+        raw_memory_profile = await recall_and_update_household_memory(user_input, scope_key=scope_key)
     except Exception:
-        memory_profile = {}
+        raw_memory_profile = {}
 
     existing_proj_name = str((project.get("plan") or {}).get("name") or project.get("name") or "")
+    try:
+        evolution_ctx = resolve_active_evolution_priors(
+            scope_key=scope_key,
+            scene_meta={"name": existing_proj_name, "multiFloor": wants_multifloor_duplex(user_input)},
+            prompt=user_input,
+            household_override=raw_memory_profile,
+        )
+        memory_profile = dict(evolution_ctx.get("mergedMemory") or raw_memory_profile)
+    except Exception:
+        evolution_ctx = None
+        memory_profile = dict(raw_memory_profile)
+
     regex_style_pack = match_style_pack(None, user_input) or (match_style_pack(None, existing_proj_name) if wants_multifloor_duplex(user_input) else None)
-    fallback_style_id = regex_style_pack["id"] if regex_style_pack else "modern"
+    persona_default_style = (
+        {"elderly_care": "aging_care", "family_three_gen": "modern", "young_pet_wfh": "japanese"}.get(
+            str((evolution_ctx or {}).get("personaId") or "")
+        )
+        if evolution_ctx
+        else None
+    )
+    fallback_style_id = (
+        regex_style_pack["id"]
+        if regex_style_pack
+        else (persona_default_style or "modern")
+    )
     archetype = _select_archetype(user_input)
 
     llm_plan: MultiroomArchitecturalPlan | None = None
@@ -2110,6 +2134,7 @@ async def run_multiroom_generation(
         "bathroomCount": bath_count,
         "skillsUsed": skills_used,
         **({"skillBundle": public_bundle} if public_bundle else {}),
+        **({"appliedProfileEvolution": evolution_ctx} if evolution_ctx else {}),
         "defaults": defaults_list,
     }
     store.update(task["id"], generation=generation_meta)
@@ -2117,22 +2142,23 @@ async def run_multiroom_generation(
 
     room_names = "、".join(r.get("name", "房间") for r in after_plan.get("rooms", []))
     rationale_prefix = f"{rationale}\n\n" if rationale else ""
+    evo_note = f"\n\n（{evolution_ctx['appliedSummaryText']}）" if evolution_ctx and evolution_ctx.get("appliedSummaryText") else ""
     if res.get("multiFloor"):
         upper_names = "、".join(res.get("upperRoomNames") or ["2F 全景主卧", "2F 观景次卧", "2F 书房与衣帽间", "2F 主卫"])
         total_rooms_2f = len(after_plan.get("rooms", [])) + int(res.get("upperRoomCount") or 4)
         total_area_2f = round(area_m2 * 2.0, 1)
         total_furn_2f = len(changes) + int(res.get("upperFurnitureCount") or 0)
         msg = (
-            f"{rationale_prefix}已按「{style_label}」为您独立规划并生成真实 3D 双层复式建筑（1F+2F 共 {total_rooms_2f} 空间，上下总面积约 {total_area_2f}㎡，含直跑钢木玻璃楼梯井）：\n"
+            f"{rationale_prefix}已按「{style_label}」为您独立规划并生成真实 3D 双层复式建筑（1F+2F 共 {total_rooms_2f} 空间，上下总面积约 {total_area_2f} m²，含直跑钢木玻璃楼梯井）：\n"
             f"- 1F 首层：{room_names}\n"
             f"- 2F 二层：{upper_names}\n"
-            f"共配齐 {total_furn_2f} 件双层硬装与家具资产，0.01mm 几何门禁零冲突通过。您可在 3D 视口顶部随时切换「整栋立体 / 爆炸分层 / 1F 首层 / 2F 二层」查看。"
+            f"共配齐 {total_furn_2f} 件双层硬装与家具资产，0.01mm 几何门禁零冲突通过。您可在 3D 视口顶部随时切换「整栋立体 / 爆炸分层 / 1F 首层 / 2F 二层」查看。{evo_note}"
         )
     else:
         msg = (
             f"{rationale_prefix}已按「{style_label}」为您独立规划并生成 {len(after_plan.get('rooms', []))} 空间全屋方案"
-            f"（{room_names}，实测含 {bath_count} 间卫浴），总尺度 {width_mm/1000:.1f}m × {depth_mm/1000:.1f}m（约 {area_m2}㎡），"
-            f"共配齐 {len(changes)} 件成套硬装附着、家具与桌面软装，几何门禁零冲突通过。"
+            f"（{room_names}，实测含 {bath_count} 间卫浴），总尺度 {width_mm/1000:.1f}m × {depth_mm/1000:.1f}m（约 {area_m2} m²），"
+            f"共配齐 {len(changes)} 件成套硬装附着、家具与桌面软装，几何门禁零冲突通过。{evo_note}"
         )
     return {
         "route": "end",

@@ -160,30 +160,30 @@ function makeVectorBadge(
   const ctx = canvas.getContext("2d")!;
   ctx.clearRect(0, 0, canvas.width, canvas.height);
 
-  // Soft elevation shadow + crisp frosted pill body
-  ctx.shadowColor = "rgba(15, 23, 42, 0.36)";
+  // Warm architectural monograph card badge (light ivory paper + charcoal ink)
+  const isDanger = icon === "danger" || icon === "warn" || /127|153|120/.test(bgHex);
+  ctx.shadowColor = "rgba(24, 24, 27, 0.16)";
   ctx.shadowBlur = 12;
   ctx.shadowOffsetY = 3;
-  ctx.fillStyle = bgHex;
+  ctx.fillStyle = isDanger ? "rgba(253, 245, 243, 0.96)" : "rgba(250, 249, 245, 0.96)";
   ctx.beginPath();
-  ctx.roundRect(pad, pad, pillW, pillH, pillH / 2);
+  ctx.roundRect(pad, pad, pillW, pillH, 16);
   ctx.fill();
   ctx.shadowColor = "transparent";
-  ctx.strokeStyle = borderHex;
-  ctx.lineWidth = 3.2;
+  ctx.strokeStyle = isDanger ? "#a63a2b" : "#8c5a3c";
+  ctx.lineWidth = 2.4;
   ctx.stroke();
 
-  // Left circular vector icon badge
   const iconCx = pad + 42;
   const iconCy = pad + pillH / 2;
-  ctx.fillStyle = "rgba(255, 255, 255, 0.14)";
+  ctx.fillStyle = isDanger ? "rgba(166, 58, 43, 0.12)" : "rgba(140, 90, 60, 0.12)";
   ctx.beginPath();
-  ctx.arc(iconCx, iconCy, 25, 0, Math.PI * 2);
+  ctx.arc(iconCx, iconCy, 24, 0, Math.PI * 2);
   ctx.fill();
-  drawVectorIcon(ctx, icon, iconCx, iconCy, accentHex);
+  drawVectorIcon(ctx, icon, iconCx, iconCy, isDanger ? "#a63a2b" : "#8c5a3c");
 
-  ctx.font = font;
-  ctx.fillStyle = "#ffffff";
+  ctx.font = "600 32px 'ActiScapeSans', 'PingFang SC', 'Microsoft YaHei', sans-serif";
+  ctx.fillStyle = isDanger ? "#7f2318" : "#18181b";
   ctx.textAlign = "left";
   ctx.textBaseline = "middle";
   ctx.fillText(text, pad + 78, iconCy + 1, pillW - 96);
@@ -235,6 +235,14 @@ export class SafetyTwinOverlay {
     private onInvalidate?: () => void,
   ) {
     this.group.name = "actiscape-safety-twin-overlay";
+    window.addEventListener("actiscape:floor-mode", (ev: any) => {
+      const m = ev?.detail?.mode;
+      if (m === 2 || m === "2") {
+        this.group.visible = false;
+      } else if ((window as any).__actiscapeSafetyOverlayActive) {
+        this.group.visible = true;
+      }
+    });
     this.nightGroup.name = "actiscape-harmony-night-linkage";
     this.scene.add(this.group, this.nightGroup);
   }
@@ -311,12 +319,12 @@ export class SafetyTwinOverlay {
 
   private staggerBadgeY(x: number, y: number, z: number): number {
     let outY = y;
-    for (let attempt = 0; attempt < 4; attempt++) {
+    for (let attempt = 0; attempt < 6; attempt++) {
       const clash = this.placedBadges.some(
-        (b) => Math.hypot(b.x - x, b.z - z) < 0.95 && Math.abs(b.y - outY) < 0.34,
+        (b) => Math.hypot(b.x - x, b.z - z) < 1.65 && Math.abs(b.y - outY) < 0.44,
       );
       if (!clash) break;
-      outY += 0.36;
+      outY += 0.46;
     }
     this.placedBadges.push({ x, y: outY, z });
     return outY;
@@ -659,8 +667,8 @@ export class SafetyTwinOverlay {
           active: true,
           inBlindSpot: inBlind,
           text: inBlind
-            ? "⚠️ 行经高柜遮挡盲区：60GHz 雷达波束中断，跌倒看护存在漏报风险！"
-            : "鸿蒙 60GHz 雷达实时感知在位 · 已联动 2700K 20% 防眩床下与地脚柔光带",
+            ? "经过高柜遮挡盲区：顶装感应器视线受阻，建议挪开高柜遮挡"
+            : "顶装感应器已感知下床走动，自动点亮 2700K 床底与地脚柔和夜灯",
         });
       }
 
@@ -708,9 +716,9 @@ export class SafetyTwinOverlay {
     const dummy = new THREE.Object3D();
     if (covered.length > 0) {
       const matOk = new THREE.MeshBasicMaterial({
-        color: "#10b981",
+        color: "#5c7c72",
         transparent: true,
-        opacity: 0.21,
+        opacity: 0.14,
         depthWrite: false,
       });
       const meshOk = new THREE.InstancedMesh(tileGeom.clone(), matOk, covered.length);
@@ -764,7 +772,7 @@ export class SafetyTwinOverlay {
 
     // Render HarmonyOS 4D mmWave ceiling hardware pucks + 60GHz FOV cones + animated scan waves
     const okCoverage = radar.coverageRatio >= 0.85;
-    const waveColor = okCoverage ? "#2dd4bf" : "#38bdf8";
+    const waveColor = okCoverage ? "#8c5a3c" : "#a63a2b";
 
     const tvRef = (window as any).__actiscapeThreeView || (this as any).view || (window as any).__actiscape?.three;
     if (tvRef?.renderer) {
@@ -949,7 +957,7 @@ export class SafetyTwinOverlay {
       const sweepSector = new THREE.Mesh(
         new THREE.ConeGeometry(coneR * 0.98, coneH, 16, 1, true, 0, Math.PI * 0.28),
         new THREE.MeshBasicMaterial({
-          color: "#5eead4",
+          color: "#b08463",
           transparent: true,
           opacity: 0.16,
           side: THREE.DoubleSide,
@@ -961,7 +969,7 @@ export class SafetyTwinOverlay {
       const floorSweep = new THREE.Mesh(
         new THREE.CircleGeometry(coneR * 0.98, 18, 0, Math.PI * 0.28),
         new THREE.MeshBasicMaterial({
-          color: "#2dd4bf",
+          color: "#8c5a3c",
           transparent: true,
           opacity: 0.19,
           side: THREE.DoubleSide,
@@ -977,10 +985,14 @@ export class SafetyTwinOverlay {
 
       // In default "hazards" mode show at most 1 summary badge; in "all" mode show per-sensor if <= 2
       if (idx === 0 || (this.badgeMode === "all" && radar.sensors.length <= 2)) {
+        const cleanSensorName = String(s.name || "顶装人体感应器")
+          .replace(/华为|鸿蒙|60GHz|毫米波|4D/gi, "")
+          .replace(/防跌倒雷达|雷达|康养传感器/g, "顶装感应器")
+          .trim() || "顶装感应器";
         const badgeText =
           radar.sensors.length > 1 && idx === 0
-            ? `鸿蒙 4D 雷达组网 (${radar.sensors.length}颗) · 覆盖 ${(radar.coverageRatio * 100).toFixed(1)}%`
-            : `${s.name} · 覆盖 ${(radar.coverageRatio * 100).toFixed(1)}%`;
+            ? `全屋顶装人体感应｜有效覆盖 ${(radar.coverageRatio * 100).toFixed(1)}%`
+            : `${cleanSensorName}｜覆盖 ${(radar.coverageRatio * 100).toFixed(1)}%`;
         const badge = makeVectorBadge(
           "radar",
           badgeText,
@@ -1003,14 +1015,14 @@ export class SafetyTwinOverlay {
       const reqRadiusM = (c.requiredDiameterMm / 2) * 0.001;
       const actualRadiusM = Math.max(0.2, (c.maxDiameterMm / 2) * 0.001);
 
-      // Outer required GB 50763 Ø1500mm ring
+      // Outer required Ø1500mm turning ring in muted architectural sage / terracotta
       const reqRing = new THREE.Mesh(
-        new THREE.RingGeometry(reqRadiusM - 0.032, reqRadiusM, 64),
+        new THREE.RingGeometry(reqRadiusM - 0.024, reqRadiusM, 64),
         new THREE.MeshBasicMaterial({
-          color: c.passed ? "#10b981" : "#f59e0b",
+          color: c.passed ? "#6e8577" : "#a63a2b",
           side: THREE.DoubleSide,
           transparent: true,
-          opacity: 0.9,
+          opacity: c.passed ? 0.46 : 0.62,
           depthWrite: false,
         }),
       );
@@ -1022,10 +1034,10 @@ export class SafetyTwinOverlay {
       const disc = new THREE.Mesh(
         new THREE.CircleGeometry(Math.min(reqRadiusM, actualRadiusM), 48),
         new THREE.MeshBasicMaterial({
-          color: c.passed ? "#10b981" : "#ef4444",
+          color: c.passed ? "#6e8577" : "#a63a2b",
           side: THREE.DoubleSide,
           transparent: true,
-          opacity: 0.2,
+          opacity: c.passed ? 0.09 : 0.15,
           depthWrite: false,
         }),
       );
@@ -1033,8 +1045,8 @@ export class SafetyTwinOverlay {
       disc.position.set(cx, 0.022, cz);
       this.group.add(disc);
 
-      // Crisp inner architectural crosshairs indicating 360-degree turning diameter
-      const arm = Math.min(reqRadiusM, actualRadiusM) * 0.72;
+      // Hairline architectural crosshairs indicating 360-degree turning diameter
+      const arm = Math.min(reqRadiusM, actualRadiusM) * 0.68;
       const crossPts = [
         new THREE.Vector3(cx - arm, 0.027, cz),
         new THREE.Vector3(cx + arm, 0.027, cz),
@@ -1044,9 +1056,9 @@ export class SafetyTwinOverlay {
       const cross = new THREE.LineSegments(
         new THREE.BufferGeometry().setFromPoints(crossPts),
         new THREE.LineBasicMaterial({
-          color: c.passed ? "#6ee7b7" : "#fca5a5",
+          color: c.passed ? "#8c5a3c" : "#a63a2b",
           transparent: true,
-          opacity: 0.75,
+          opacity: 0.28,
         }),
       );
       this.group.add(cross);
@@ -1055,8 +1067,8 @@ export class SafetyTwinOverlay {
         const label = makeVectorBadge(
           "wheelchair",
           c.passed
-            ? `轮椅达标 Ø${c.maxDiameterMm}mm`
-            : `轮椅受阻 Ø${c.maxDiameterMm}mm (<${c.requiredDiameterMm})`,
+            ? `轮椅转身宽裕 ${(c.maxDiameterMm / 1000).toFixed(2)}m`
+            : `轮椅转身偏窄 ${(c.maxDiameterMm / 1000).toFixed(2)}m（需 ${(c.requiredDiameterMm / 1000).toFixed(2)}m）`,
           c.passed ? "rgba(6, 78, 59, 0.9)" : "rgba(153, 27, 27, 0.92)",
           c.passed ? "rgba(52, 211, 153, 0.85)" : "rgba(252, 165, 165, 0.85)",
           c.passed ? "#34d399" : "#fca5a5",
@@ -1087,7 +1099,7 @@ export class SafetyTwinOverlay {
       roughness: 0.28,
       metalness: 0.85,
     });
-    const boltMat = new THREE.MeshBasicMaterial({ color: "#34d399" });
+    const boltMat = new THREE.MeshBasicMaterial({ color: "#8c5a3c" });
 
     // Mount two visible brushed-steel L-bracket wall-anchor fasteners along cabinet top edge
     for (const t of [0.24, 0.76]) {
@@ -1134,7 +1146,7 @@ export class SafetyTwinOverlay {
           const mz = ((z.polygon[0].y + z.polygon[1].y) / 2) * 0.001;
           const anchorBadge = makeVectorBadge(
             "anchor",
-            `${z.furnitureName.replace(/（.*?）/g, "").trim()} · 已锚固`,
+            `${z.furnitureName.replace(/（.*?）/g, "").trim()} ｜已靠墙固定`,
             "rgba(15, 45, 92, 0.92)",
             "rgba(96, 165, 250, 0.85)",
             "#60a5fa",
@@ -1180,7 +1192,7 @@ export class SafetyTwinOverlay {
       const shadowMesh = new THREE.Mesh(
         geom,
         new THREE.MeshBasicMaterial({
-          color: isCritical ? "#dc2626" : "#f59e0b",
+          color: isCritical ? "#a63a2b" : "#b08463",
           side: THREE.DoubleSide,
           transparent: true,
           opacity: isCritical ? 0.38 : 0.24,
@@ -1196,7 +1208,7 @@ export class SafetyTwinOverlay {
       const borderLine = new THREE.Line(
         new THREE.BufferGeometry().setFromPoints(borderPts),
         new THREE.LineBasicMaterial({
-          color: isCritical ? "#fca5a5" : "#fcd34d",
+          color: isCritical ? "#a63a2b" : "#8c5a3c",
         }),
       );
       this.group.add(borderLine);
@@ -1205,9 +1217,9 @@ export class SafetyTwinOverlay {
       const isBed = z.hazardCodes.includes("SEISMIC_TOPPLE_BED_HAZARD");
       const isExit = z.hazardCodes.includes("SEISMIC_TOPPLE_EXIT_BLOCKED");
       const tag = isBed
-        ? `砸床高危 · ${cleanName} (未锚固)`
+        ? `砸床高危 · ${cleanName} （待靠墙固定）`
         : isExit
-          ? `堵门高危 · ${cleanName} (未锚固)`
+          ? `堵门高危 · ${cleanName} （待靠墙固定）`
           : `倾覆预警 · ${cleanName} (高宽比 ${z.slenderness})`;
       const badge = makeVectorBadge(
         isCritical ? "danger" : "warn",

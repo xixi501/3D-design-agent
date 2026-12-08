@@ -1,56 +1,67 @@
 @font-face {
   font-family: "ActiScapeSerif";
-  src: url("/fonts/actiscape-serif-bold.woff2") format("woff2");
-  font-weight: 700;
+  src: url("/fonts/actiscape-serif-regular.woff2?v=v192") format("woff2");
+  font-weight: 400 500;
+  font-style: normal;
+  font-display: swap;
+}
+@font-face {
+  font-family: "ActiScapeSerif";
+  src: url("/fonts/actiscape-serif-bold.woff2?v=v192") format("woff2");
+  font-weight: 600 800;
   font-style: normal;
   font-display: swap;
 }
 @font-face {
   font-family: "ActiScapeSans";
-  src: url("/fonts/actiscape-sans-regular.woff2") format("woff2");
+  src: url("/fonts/actiscape-sans-regular.woff2?v=v192") format("woff2");
   font-weight: 400;
   font-style: normal;
   font-display: swap;
 }
 @font-face {
   font-family: "ActiScapeSans";
-  src: url("/fonts/actiscape-sans-bold.woff2") format("woff2");
-  font-weight: 600 800;
+  src: url("/fonts/actiscape-sans-bold.woff2?v=v192") format("woff2");
+  font-weight: 500 800;
   font-style: normal;
   font-display: swap;
 }
 :root {
+  --font-serif: "ActiScapeSerif", "Noto Serif SC", "Source Han Serif SC", "Songti SC", Georgia, serif;
+  --font-sans: "ActiScapeSans", "HarmonyOS Sans SC", -apple-system, BlinkMacSystemFont, "PingFang SC",
+    "Noto Sans SC", sans-serif;
   --ink: #18181b;
   --ink-soft: #3f3f46;
   --ink-2: #18181b;
-  --paper: #eeede8;
-  --paper-deep: #e4e3dd;
-  --surface: #fcfcfa;
-  --surface-2: #f4f4f0;
-  --line: #e2e1dc;
-  --line-soft: #ecebe6;
-  --muted: #71717a;
-  --muted-2: #a1a1aa;
-  --copper: #9a5b32;
-  --copper-soft: #f5ebe3;
-  --jade: #0d9488;
-  --jade-soft: #e6f7f5;
-  --danger: #dc2626;
-  --glass: rgba(251, 251, 249, 0.88);
-  --glass-strong: rgba(252, 252, 250, 0.94);
+  --paper: #f4f2ec;
+  --paper-deep: #ebe8df;
+  --surface: #faf9f5;
+  --surface-2: #efece4;
+  --line: #e4e0d7;
+  --line-soft: #ece9e1;
+  --muted: #6e6d68;
+  --muted-2: #9c9a92;
+  --copper: #8c5a3c;
+  --copper-soft: #f3ece5;
+  --jade: #3f624d;
+  --jade-soft: #ecf2ee;
+  --danger: #a63a2b;
+  --glass: rgba(250, 249, 245, 0.92);
+  --glass-strong: rgba(250, 249, 245, 0.96);
   --glass-border: rgba(24, 24, 27, 0.09);
-  --shadow-island: 0 16px 42px -8px rgba(15, 23, 42, 0.11), 0 2px 8px -2px rgba(15, 23, 42, 0.05), inset 0 1px 0 rgba(255, 255, 255, 0.82);
-  --radius-s: 9px;
-  --radius-m: 15px;
-  --radius-l: 20px;
-  --shadow-s: 0 1px 2px rgba(15, 23, 42, 0.05), 0 6px 18px rgba(15, 23, 42, 0.06);
-  --shadow-m: 0 20px 52px rgba(15, 23, 42, 0.14);
-  font-family: "Inter", "Avenir Next", -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC",
-    "Microsoft YaHei", "WenQuanYi Zen Hei", sans-serif;
+  --shadow-island: 0 14px 36px -12px rgba(24, 24, 27, 0.10), 0 2px 6px -2px rgba(24, 24, 27, 0.04), inset 0 1px 0 rgba(255, 255, 255, 0.86);
+  --radius-s: 8px;
+  --radius-m: 14px;
+  --radius-l: 18px;
+  --shadow-s: 0 1px 2px rgba(24, 24, 27, 0.04), 0 6px 16px rgba(24, 24, 27, 0.05);
+  --shadow-m: 0 20px 52px rgba(24, 24, 27, 0.13);
+  font-family: var(--font-sans);
+  font-variant-numeric: tabular-nums;
   color: var(--ink);
   background: var(--paper);
   font-size: 13px;
   font-synthesis: none;
+  -webkit-font-smoothing: antialiased;
 }
 * { box-sizing: border-box; }
 html, body { height: 100%; }
@@ -4513,5 +4524,852 @@ body.is-landing-hero #save-state {
     font-size: 11px !important;
     height: 25px !important;
     min-height: 25px !important;
+  }
+}
+
+
+/* ═══════════════════════════════════════════════════════════════════════════
+   V19 ARCHITECTURAL MONOGRAPH MINIMALISM & HUMAN EDITORIAL SYSTEM
+   (Kinfolk / Kengo Kuma / Linear — Warm Alabaster, Charcoal Ink, Walnut Bronze)
+   ═══════════════════════════════════════════════════════════════════════════ */
+
+body, button, input, select, textarea, .empty-state {
+  font-family: var(--font-sans) !important;
+  font-variant-numeric: tabular-nums;
+}
+
+.landing-title,
+.overview-hero h2,
+.drawer-head h2,
+.guide-head h2,
+dialog h2 {
+  font-family: var(--font-serif) !important;
+  font-weight: 600 !important;
+  letter-spacing: 0.01em !important;
+}
+
+.eyebrow {
+  text-transform: none !important;
+  letter-spacing: 0.1em !important;
+  font-weight: 500 !important;
+  color: var(--muted-2) !important;
+}
+
+.landing-only-link {
+  display: none !important;
+}
+
+/* ── 1. Gallery Monograph Landing Page (body.is-landing-hero) ── */
+body.is-landing-hero .app-bar {
+  top: 0 !important;
+  left: 0 !important;
+  right: 0 !important;
+  height: 74px !important;
+  padding: 0 clamp(28px, 4.5vw, 68px) !important;
+  background: transparent !important;
+  border: 0 !important;
+  box-shadow: none !important;
+}
+body.is-landing-hero #toggle-left-rail,
+body.is-landing-hero #toggle-right-rail,
+body.is-landing-hero .project-block,
+body.is-landing-hero #new-project,
+body.is-landing-hero #open-project,
+body.is-landing-hero #topbar-open-dossier,
+body.is-landing-hero .export-actions,
+body.is-landing-hero .more-actions,
+body.is-landing-hero #save-project,
+body.is-landing-hero #product-tour-menu,
+body.is-landing-hero #open-guide,
+body.is-landing-hero #workflow-guide-strip,
+body.is-landing-hero .stage-toolbar,
+body.is-landing-hero footer {
+  display: none !important;
+}
+body.is-landing-hero .landing-only-link {
+  display: inline-flex !important;
+}
+body.is-landing-hero .brand-project-island,
+body.is-landing-hero .bar-actions {
+  background: transparent !important;
+  border: 0 !important;
+  box-shadow: none !important;
+  backdrop-filter: none !important;
+  padding: 0 !important;
+  height: auto !important;
+  flex: 0 0 auto !important;
+}
+body.is-landing-hero .brand-mark {
+  width: 28px !important;
+  height: 28px !important;
+  border-radius: 6px !important;
+  background: #18181b !important;
+  border-color: #18181b !important;
+}
+body.is-landing-hero .brand-block > div {
+  display: flex !important;
+  align-items: baseline !important;
+  gap: 8px !important;
+}
+body.is-landing-hero .brand-block b {
+  font-family: var(--font-serif) !important;
+  font-size: 19px !important;
+  font-weight: 600 !important;
+  letter-spacing: 0.12em !important;
+  color: #18181b !important;
+}
+body.is-landing-hero .brand-block small {
+  display: inline-block !important;
+  font-size: 11px !important;
+  font-weight: 400 !important;
+  letter-spacing: 0.08em !important;
+  color: #827f77 !important;
+  margin: 0 !important;
+}
+body.is-landing-hero .bar-actions {
+  gap: 28px !important;
+}
+body.is-landing-hero #scene-gallery-btn svg {
+  display: none !important;
+}
+body.is-landing-hero #scene-gallery-btn,
+body.is-landing-hero #landing-nav-remy,
+body.is-landing-hero #open-agentarts-hub {
+  background: transparent !important;
+  border: 0 !important;
+  border-bottom: 1px solid transparent !important;
+  border-radius: 0 !important;
+  box-shadow: none !important;
+  color: #4a4843 !important;
+  font-size: 13.5px !important;
+  font-weight: 500 !important;
+  height: auto !important;
+  min-height: 0 !important;
+  padding: 4px 1px !important;
+  letter-spacing: 0.03em !important;
+  cursor: pointer !important;
+  transition: color 0.16s ease, border-color 0.16s ease !important;
+}
+body.is-landing-hero #scene-gallery-btn:hover,
+body.is-landing-hero #landing-nav-remy:hover,
+body.is-landing-hero #open-agentarts-hub:hover {
+  color: #18181b !important;
+  border-bottom-color: #8c5a3c !important;
+  transform: none !important;
+  filter: none !important;
+}
+
+.empty-state,
+.workbench.left-collapsed .empty-state,
+body.is-landing-hero .workbench .empty-state {
+  background: #f4f2ec !important;
+  padding: 82px clamp(28px, 4.8vw, 76px) 38px !important;
+}
+.landing-backdrop {
+  background:
+    radial-gradient(ellipse 65% 55% at 76% 24%, rgba(255, 255, 255, 0.72) 0%, rgba(244, 242, 236, 0) 72%),
+    radial-gradient(ellipse 50% 45% at 16% 84%, rgba(140, 90, 60, 0.045) 0%, rgba(244, 242, 236, 0) 70%) !important;
+  background-size: 100% 100%, 100% 100% !important;
+}
+.landing-stage {
+  width: min(1340px, 100%) !important;
+  grid-template-columns: minmax(380px, 0.92fr) minmax(490px, 1.16fr) !important;
+  gap: clamp(38px, 5vw, 80px) !important;
+}
+.landing-left {
+  gap: 22px !important;
+}
+.landing-kicker {
+  font-size: 12px !important;
+  font-weight: 500 !important;
+  letter-spacing: 0.14em !important;
+  text-transform: none !important;
+  color: #7c7970 !important;
+}
+.landing-kicker-rule {
+  width: 22px !important;
+  height: 1px !important;
+  background: #8c5a3c !important;
+}
+.landing-title {
+  font-family: var(--font-serif) !important;
+  font-size: clamp(32px, 3vw, 46px) !important;
+  font-weight: 600 !important;
+  line-height: 1.3 !important;
+  letter-spacing: 0.01em !important;
+  color: #18181b !important;
+  gap: 4px !important;
+}
+.landing-title-line {
+  color: #18181b !important;
+}
+.landing-title-accent {
+  color: #6e4730 !important;
+  font-weight: 600 !important;
+}
+.landing-lede {
+  max-width: 468px !important;
+  font-size: 14.5px !important;
+  line-height: 1.85 !important;
+  color: #57554f !important;
+  font-weight: 400 !important;
+}
+.landing-prompt-dock {
+  background: #faf9f5 !important;
+  border: 1px solid #dbd6ca !important;
+  border-radius: 12px !important;
+  padding: 9px 10px 10px !important;
+  box-shadow: 0 16px 38px -24px rgba(24, 24, 27, 0.12) !important;
+}
+.landing-prompt-dock:focus-within {
+  border-color: #8c5a3c !important;
+  box-shadow: 0 18px 40px -22px rgba(140, 90, 60, 0.18), 0 0 0 2px rgba(140, 90, 60, 0.08) !important;
+}
+#landing-prompt-input {
+  font-size: 13.5px !important;
+  color: #18181b !important;
+}
+#landing-prompt-input::placeholder {
+  color: #96938a !important;
+}
+.landing-prompt-submit {
+  height: 38px !important;
+  padding: 0 18px !important;
+  border-radius: 8px !important;
+  background: #18181b !important;
+  color: #faf9f5 !important;
+  font-size: 13px !important;
+  font-weight: 500 !important;
+}
+.landing-prompt-submit:hover {
+  background: #8c5a3c !important;
+  color: #faf9f5 !important;
+  transform: none !important;
+}
+.landing-prompt-chips {
+  border-top: 1px solid #ece8df !important;
+  padding: 7px 6px 1px !important;
+}
+.landing-chip-label {
+  font-size: 11px !important;
+  font-weight: 400 !important;
+  color: #8c8980 !important;
+}
+.landing-chip {
+  border: 1px solid #e3ded3 !important;
+  background: #f3f0e8 !important;
+  color: #4a4843 !important;
+  font-size: 11.5px !important;
+  font-weight: 400 !important;
+  padding: 3.5px 10px !important;
+}
+.landing-chip:hover {
+  border-color: #8c5a3c !important;
+  background: #faf9f5 !important;
+  color: #18181b !important;
+}
+.landing-actions {
+  gap: 20px !important;
+  margin-top: 2px !important;
+}
+.landing-entry-link {
+  height: auto !important;
+  min-height: 0 !important;
+  padding: 3px 0 !important;
+  border: 0 !important;
+  border-bottom: 1px solid #cec8ba !important;
+  border-radius: 0 !important;
+  background: transparent !important;
+  box-shadow: none !important;
+  color: #45433e !important;
+  font-size: 13px !important;
+  font-weight: 500 !important;
+  display: inline-flex !important;
+  align-items: center !important;
+  gap: 5px !important;
+  cursor: pointer !important;
+  text-decoration: none !important;
+  transition: color 0.16s ease, border-color 0.16s ease !important;
+}
+.landing-entry-link:hover {
+  color: #18181b !important;
+  border-bottom-color: #18181b !important;
+  background: transparent !important;
+  transform: none !important;
+}
+.landing-metrics,
+.landing-bento-row {
+  display: none !important;
+}
+
+/* Right Column Gallery Mat Artwork Frame */
+.landing-showcase-frame {
+  border-radius: 14px !important;
+  background: #faf9f5 !important;
+  border: 1px solid #dfdbd0 !important;
+  padding: 12px 12px 10px !important;
+  box-shadow: 0 26px 58px -30px rgba(24, 24, 27, 0.18) !important;
+}
+.landing-compare-stage {
+  aspect-ratio: 16 / 10 !important;
+  border-radius: 8px !important;
+  background: #eae6dc !important;
+}
+.landing-tag-pill {
+  font-size: 11px !important;
+  font-weight: 500 !important;
+  padding: 4px 10px !important;
+  letter-spacing: 0.03em !important;
+}
+.landing-tag-pill.left {
+  background: rgba(250, 249, 245, 0.90) !important;
+  color: #18181b !important;
+  border: 1px solid rgba(24, 24, 27, 0.12) !important;
+}
+.landing-tag-pill.right {
+  background: rgba(24, 24, 27, 0.76) !important;
+  color: #faf9f5 !important;
+  border: 1px solid rgba(255, 255, 255, 0.16) !important;
+}
+.landing-showcase-bar {
+  background: transparent !important;
+  border-top: 0 !important;
+  padding: 11px 4px 2px !important;
+}
+.landing-scene-tabs {
+  gap: 14px !important;
+}
+.landing-scene-tab {
+  border: 0 !important;
+  border-bottom: 1.5px solid transparent !important;
+  border-radius: 0 !important;
+  background: transparent !important;
+  color: #7c7970 !important;
+  padding: 4px 2px !important;
+  font-size: 12.5px !important;
+  font-weight: 400 !important;
+}
+.landing-scene-tab:hover {
+  color: #18181b !important;
+  background: transparent !important;
+}
+.landing-scene-tab.active {
+  color: #18181b !important;
+  border-bottom-color: #8c5a3c !important;
+  background: transparent !important;
+  font-weight: 600 !important;
+}
+.landing-enter-3d {
+  background: #ffffff !important;
+  color: #18181b !important;
+  border: 1px solid #d6d1c6 !important;
+  border-radius: 7px !important;
+  padding: 6px 13px !important;
+  font-size: 12.5px !important;
+  font-weight: 500 !important;
+}
+.landing-enter-3d:hover {
+  background: #18181b !important;
+  color: #faf9f5 !important;
+  border-color: #18181b !important;
+}
+
+/* ── 2. Workbench Chrome, Rails & Frosted Warm Paper Floating Bars ── */
+#save-state,
+.chat-connection,
+.chat-status {
+  color: #3f624d !important;
+}
+.live-dot {
+  background: #3f624d !important;
+  box-shadow: 0 0 0 3px rgba(63, 98, 77, 0.14) !important;
+}
+
+body:not(.is-landing-hero) #scene-gallery-btn,
+body:not(.is-landing-hero) #open-agentarts-hub,
+.product-tour-menu > summary {
+  background: #faf9f5 !important;
+  border: 1px solid #dcd7cc !important;
+  color: #27272a !important;
+  font-weight: 500 !important;
+  box-shadow: none !important;
+}
+body:not(.is-landing-hero) #scene-gallery-btn:hover,
+body:not(.is-landing-hero) #open-agentarts-hub:hover,
+.product-tour-menu[open] > summary,
+.product-tour-menu > summary:hover {
+  border-color: #8c5a3c !important;
+  color: #18181b !important;
+  background: #f3ece5 !important;
+  filter: none !important;
+}
+.app-bar .bar-actions .product-tour-pop {
+  background: #faf9f5 !important;
+  border: 1px solid #dbd6ca !important;
+}
+.app-bar .bar-actions .product-tour-pop .pt-head {
+  color: #6e4730 !important;
+  border-bottom-color: #e6e2d8 !important;
+}
+.app-bar .bar-actions .product-tour-pop button {
+  background: #ffffff !important;
+  border-color: #eae6dc !important;
+}
+.app-bar .bar-actions .product-tour-pop button:hover {
+  background: #f5f0e8 !important;
+  border-color: #cbbba8 !important;
+}
+.app-bar .bar-actions .product-tour-pop button .pt-num {
+  background: #efece4 !important;
+  color: #6e4730 !important;
+  font-weight: 600 !important;
+}
+.app-bar .bar-actions .product-tour-pop button:hover .pt-arr,
+.export-actions > .export-menu-list button:hover,
+.more-actions > .more-menu-list button:hover {
+  color: #8c5a3c !important;
+  background: #f5f0e8 !important;
+}
+
+/* Stage Toolbar Pills: Warm Hairline + Single Charcoal Primary Action */
+#safety-twin-btn:not(.active),
+#topbar-xau-btn:not(.active) {
+  background: #ffffff !important;
+  color: #27272a !important;
+  border: 1px solid #dcd7cc !important;
+  font-weight: 500 !important;
+}
+#safety-twin-btn:hover,
+#topbar-xau-btn:hover {
+  border-color: #8c5a3c !important;
+  color: #18181b !important;
+  background: #f5f0e8 !important;
+}
+#safety-twin-btn.active,
+#topbar-xau-btn.active,
+#quick-structure-btn.active,
+body.structure-open #structural-tools button.active {
+  background: #18181b !important;
+  color: #faf9f5 !important;
+  border-color: #18181b !important;
+}
+#topbar-ai-render.studio-photoreal-pill,
+#topbar-ai-render:not(.active) {
+  background: #18181b !important;
+  color: #faf9f5 !important;
+  border: 1px solid #18181b !important;
+  font-weight: 500 !important;
+  box-shadow: none !important;
+}
+#topbar-ai-render.studio-photoreal-pill:hover {
+  background: #8c5a3c !important;
+  border-color: #8c5a3c !important;
+  filter: none !important;
+}
+body.structure-open #structural-tools {
+  background: rgba(250, 249, 245, 0.96) !important;
+  border: 1px solid #d6d1c6 !important;
+}
+body.structure-open #structural-tools::before {
+  color: #6e4730 !important;
+}
+
+/* Multi-Floor Floating Bar: Frosted Warm Gallery Paper */
+.multifloor-bar {
+  background: rgba(250, 249, 245, 0.95) !important;
+  border: 1px solid rgba(24, 24, 27, 0.11) !important;
+  box-shadow: 0 12px 30px rgba(24, 24, 27, 0.10) !important;
+}
+.multifloor-bar .mf-tag {
+  color: #6e4730 !important;
+  font-weight: 600 !important;
+}
+.multifloor-bar button {
+  background: transparent !important;
+  color: #52525b !important;
+  font-weight: 500 !important;
+}
+.multifloor-bar button:hover {
+  background: #efece4 !important;
+  color: #18181b !important;
+}
+.multifloor-bar button.active {
+  background: #18181b !important;
+  color: #faf9f5 !important;
+  border-color: #18181b !important;
+  box-shadow: none !important;
+}
+
+/* Left Rail Quiet 3-Button Action Strip */
+.harness-rail-strip {
+  margin: 0 13px 4px !important;
+  padding: 8px 0 8px !important;
+  border-radius: 0 !important;
+  background: transparent !important;
+  border: 0 !important;
+  border-bottom: 1px solid var(--line-soft) !important;
+}
+.harness-rail-top {
+  display: grid !important;
+  grid-template-columns: repeat(3, 1fr) !important;
+  gap: 6px !important;
+}
+.harness-pill-btn {
+  justify-content: center !important;
+  border: 1px solid #ddd8cd !important;
+  background: #ffffff !important;
+  color: #27272a !important;
+  border-radius: 8px !important;
+  padding: 6px 4px !important;
+  font-size: 11.5px !important;
+  font-weight: 500 !important;
+}
+.harness-pill-btn:hover {
+  background: #18181b !important;
+  color: #faf9f5 !important;
+  border-color: #18181b !important;
+}
+.harness-distill-bar {
+  border: 1px dashed #c8b8a6 !important;
+  background: #faf9f5 !important;
+  color: #27272a !important;
+}
+.harness-distill-btn {
+  background: #18181b !important;
+  color: #faf9f5 !important;
+  font-weight: 500 !important;
+}
+
+/* =========================================================================
+   V19 Round 2 — Monograph Typography, Zero Occlusion & Responsive Precision
+   ========================================================================= */
+:root {
+  --font-serif: "ActiScapeSerif", "Source Han Serif SC", "Noto Serif CJK SC", "Noto Serif SC", "Songti SC", serif !important;
+  --font-sans: "ActiScapeSans", "Source Han Sans SC", "Noto Sans CJK SC", "PingFang SC", "Microsoft YaHei", system-ui, sans-serif !important;
+}
+
+/* 1. Strict Desktop Hide for .mobile-only ("助手", "检视") on Landing & Workbench */
+@media (min-width: 821px) {
+  .mobile-only,
+  .app-bar .mobile-only,
+  .app-bar .bar-actions > button.mobile-only,
+  #mobile-agent,
+  #context-toggle {
+    display: none !important;
+  }
+}
+body.is-landing-hero .mobile-only,
+body.is-landing-hero .app-bar .bar-actions > button.mobile-only,
+body.is-landing-hero #mobile-agent,
+body.is-landing-hero #context-toggle {
+  display: none !important;
+}
+
+/* Understated quiet secondary link for 技术内核 on Landing */
+body.is-landing-hero #open-agentarts-hub {
+  color: #8c887e !important;
+  font-size: 12px !important;
+  opacity: 0.86;
+}
+body.is-landing-hero #open-agentarts-hub:hover {
+  color: #18181b !important;
+  opacity: 1;
+}
+
+/* 2. Landing Input Width & Showcase Tag Contrast */
+.landing-prompt-dock {
+  max-width: 560px !important;
+  width: 100% !important;
+}
+#landing-prompt-input {
+  min-width: 0 !important;
+  font-size: 14px !important;
+}
+.landing-tag-pill {
+  background: rgba(250, 249, 245, 0.95) !important;
+  color: #18181b !important;
+  border: 1px solid rgba(24, 24, 27, 0.20) !important;
+  box-shadow: 0 3px 12px rgba(24, 24, 27, 0.12) !important;
+  font-weight: 500 !important;
+}
+
+/* 3. Unoccluded Remy 3-State Stage Bar & Smart Lighting Drawer */
+#remy-stage-bar {
+  top: 112px !important;
+  z-index: 64 !important;
+  max-width: min(880px, calc(100vw - 44px)) !important;
+}
+body:not(.is-landing-hero) .workbench:not(.left-collapsed).right-collapsed #remy-stage-bar {
+  left: calc(50% + (var(--left-rail-w, 340px) * 0.5)) !important;
+}
+body:not(.is-landing-hero) .workbench.left-collapsed:not(.right-collapsed) #remy-stage-bar {
+  left: calc(50% - (var(--right-rail-w, 340px) * 0.5)) !important;
+}
+
+#harmony-plc-drawer {
+  top: 112px !important;
+  right: 16px !important;
+  z-index: 68 !important;
+  width: min(392px, calc(100vw - 32px)) !important;
+  max-height: calc(100dvh - 168px) !important;
+}
+#harmony-plc-drawer .hpd-events {
+  display: grid !important;
+  grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+  gap: 8px !important;
+}
+#harmony-plc-drawer .hpd-ev-btn {
+  display: block !important;
+  width: 100% !important;
+  min-width: 0 !important;
+  height: auto !important;
+  min-height: 62px !important;
+  white-space: normal !important;
+  word-break: break-word !important;
+  line-height: 1.38 !important;
+}
+#harmony-plc-drawer .hpd-ev-btn small {
+  white-space: normal !important;
+  word-break: break-word !important;
+}
+
+/* 4. Twin Stage Dock Active Tab Contrast (Fixes dark-on-dark 感应覆盖范围) */
+#twin-stage-dock .tsd-tab.active,
+#twin-stage-dock button.tsd-tab.active {
+  background: #18181b !important;
+  border-color: #18181b !important;
+  color: #faf9f5 !important;
+}
+#twin-stage-dock .tsd-tab.active span,
+#twin-stage-dock .tsd-tab.active svg {
+  color: #faf9f5 !important;
+  stroke: currentColor !important;
+}
+
+/* 5. Centered Close & Window Control Buttons Across All Modals */
+.as-win-btn,
+.remy-close,
+.mb-close,
+.sg-close,
+.aa-close,
+.ss-close,
+.hpd-close,
+#air-close {
+  display: inline-flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+  padding: 0 !important;
+  width: 32px !important;
+  height: 32px !important;
+  min-width: 32px !important;
+  line-height: 1 !important;
+  text-align: center !important;
+  border-radius: 8px !important;
+}
+
+/* 6. 1440x900 Clean Single-Row Toolbar & Project Title Breathing Room */
+#project-name {
+  min-width: 190px !important;
+  max-width: 320px !important;
+}
+@media (max-width: 1620px) and (min-width: 821px) {
+  :root {
+    --left-rail-w: 318px;
+    --right-rail-w: 324px;
+  }
+  .stage-toolbar > button svg,
+  .stage-toolbar .stage-actions > button svg,
+  .stage-toolbar .stage-actions > details > summary svg {
+    display: inline-block !important;
+  }
+  .stage-toolbar > button,
+  .stage-toolbar .stage-actions > button,
+  .stage-toolbar .stage-actions > details > summary {
+    padding: 0 10px !important;
+    min-width: max-content !important;
+  }
+  #twin-stage-dock {
+    padding: 8px 12px !important;
+  }
+  #twin-stage-dock .tsd-pane.active {
+    flex-wrap: wrap !important;
+    row-gap: 6px !important;
+  }
+}
+
+/* =========================================================================
+   V19.3 Precision Polish — Dock Tab Contrast, 1440x900 Stage Icons & Clean Chrome
+   ========================================================================= */
+/* Guarantee non-active dock tabs NEVER flash white-on-white during :focus / :disabled / transition */
+#twin-stage-dock .tsd-tab:not(.active),
+#twin-stage-dock button.tsd-tab:not(.active),
+#twin-stage-dock .tsd-tab:not(.active):focus,
+#twin-stage-dock .tsd-tab:not(.active):active,
+#twin-stage-dock .tsd-tab:not(.active):disabled {
+  background: #ffffff !important;
+  border: 1px solid #ddd8cd !important;
+  color: #27272a !important;
+  opacity: 1 !important;
+}
+#twin-stage-dock .tsd-tab:not(.active) span,
+#twin-stage-dock .tsd-tab:not(.active) svg {
+  color: #27272a !important;
+  stroke: currentColor !important;
+}
+#twin-stage-dock .tsd-tab:not(.active):hover {
+  background: #f5f0e8 !important;
+  border-color: #8c5a3c !important;
+  color: #18181b !important;
+}
+#twin-stage-dock .tsd-tab:not(.active):hover span,
+#twin-stage-dock .tsd-tab:not(.active):hover svg {
+  color: #18181b !important;
+}
+
+/* Keep ALL stage-toolbar SVG icons visible on a crisp single row at 1440x900 (overrides 0,3,2 rule at line 4511) */
+@media (max-width: 1620px) and (min-width: 821px) {
+  body:has(.workbench:not(.left-collapsed)) .stage-toolbar > button svg,
+  body:has(.workbench:not(.right-collapsed)) .stage-toolbar > button svg,
+  body:has(.workbench:not(.left-collapsed)) .stage-toolbar .stage-actions > button svg,
+  body:has(.workbench:not(.right-collapsed)) .stage-toolbar .stage-actions > button svg,
+  body:has(.workbench:not(.left-collapsed)) .stage-toolbar .stage-actions > details > summary svg,
+  body:has(.workbench:not(.right-collapsed)) .stage-toolbar .stage-actions > details > summary svg {
+    display: inline-block !important;
+    width: 13px !important;
+    height: 13px !important;
+    flex-shrink: 0 !important;
+  }
+  body:has(.workbench:not(.left-collapsed)) .stage-toolbar > button,
+  body:has(.workbench:not(.right-collapsed)) .stage-toolbar > button,
+  body:has(.workbench:not(.left-collapsed)) .stage-toolbar .stage-actions > button,
+  body:has(.workbench:not(.right-collapsed)) .stage-toolbar .stage-actions > button,
+  body:has(.workbench:not(.left-collapsed)) .stage-toolbar .stage-actions > details > summary,
+  body:has(.workbench:not(.right-collapsed)) .stage-toolbar .stage-actions > details > summary {
+    padding: 0 6.5px !important;
+    font-size: 11.5px !important;
+    gap: 3.5px !important;
+    height: 29px !important;
+    min-height: 29px !important;
+  }
+}
+
+/* =========================================================================
+   V19.4 Final Polish — 1440x900 Dual-Sidebar Zero-Clip Toolbar & Remy Bar Contrast
+   ========================================================================= */
+/* Guarantee #remy-stage-bar active/inactive step buttons ALWAYS maintain high contrast (even on :focus) */
+#remy-stage-bar .remy-sb-step.active,
+#remy-stage-bar button.remy-sb-step.active,
+#remy-stage-bar button.remy-sb-step.active:focus,
+#remy-stage-bar button.remy-sb-step.active:hover,
+#remy-stage-bar [data-remy-stage].active {
+  background: #18181b !important;
+  border-color: #18181b !important;
+  color: #faf9f5 !important;
+  font-weight: 600 !important;
+}
+#remy-stage-bar .remy-sb-step:not(.active),
+#remy-stage-bar button.remy-sb-step:not(.active),
+#remy-stage-bar button.remy-sb-step:not(.active):focus {
+  background: #ffffff !important;
+  border-color: #ddd8cd !important;
+  color: #27272a !important;
+}
+#remy-stage-bar button.remy-sb-step:not(.active):hover {
+  background: #f5f0e8 !important;
+  border-color: #8c5a3c !important;
+  color: #18181b !important;
+}
+
+/* 1440x900 with BOTH sidebars open: compact rails + keep .stage-toolbar centered in center stage with icons & zero clipping */
+@media (max-width: 1580px) and (min-width: 821px) {
+  :root {
+    --left-rail-w: 286px !important;
+    --right-rail-w: 292px !important;
+  }
+  html body:has(.workbench:not(.left-collapsed):not(.right-collapsed)) .stage-toolbar {
+    left: calc((14px + var(--left-rail-w) + 100vw - 14px - var(--right-rail-w)) / 2) !important;
+    max-width: calc(100vw - var(--left-rail-w) - var(--right-rail-w) - 20px) !important;
+    padding: 3px 6px !important;
+    gap: 2.5px !important;
+  }
+  html body:has(.workbench:not(.left-collapsed):not(.right-collapsed)) .stage-toolbar #toggle-bird,
+  html body:has(.workbench:not(.left-collapsed):not(.right-collapsed)) .stage-toolbar #toggle-original {
+    display: none !important;
+  }
+  html body:has(.workbench:not(.left-collapsed):not(.right-collapsed)) .stage-toolbar > button,
+  html body:has(.workbench:not(.left-collapsed):not(.right-collapsed)) .stage-toolbar .stage-actions > button,
+  html body:has(.workbench:not(.left-collapsed):not(.right-collapsed)) .stage-toolbar .stage-actions > details > summary {
+    padding: 0 5.5px !important;
+    font-size: 11.5px !important;
+    gap: 3px !important;
+    height: 28px !important;
+    min-height: 28px !important;
+  }
+  html body:has(.workbench:not(.left-collapsed):not(.right-collapsed)) .stage-toolbar > button svg,
+  html body:has(.workbench:not(.left-collapsed):not(.right-collapsed)) .stage-toolbar .stage-actions > button svg,
+  html body:has(.workbench:not(.left-collapsed):not(.right-collapsed)) .stage-toolbar .stage-actions > details > summary svg {
+    display: inline-block !important;
+    width: 12px !important;
+    height: 12px !important;
+    flex-shrink: 0 !important;
+  }
+}
+
+/* =========================================================================
+   V19.5 Final Micro-Polish — 2F Overview Alignment & 1440x900 Twin Stage Dock Fit
+   ========================================================================= */
+.overview-room-row > button[data-room],
+.overview-room-row > button[data-room-2f] {
+  flex: 1 1 auto !important;
+  min-width: 0 !important;
+  display: flex !important;
+  align-items: baseline !important;
+  justify-content: space-between !important;
+  gap: 8px !important;
+}
+.overview-room-row > button[data-room] b,
+.overview-room-row > button[data-room-2f] b {
+  overflow: hidden !important;
+  text-overflow: ellipsis !important;
+  white-space: nowrap !important;
+}
+
+@media (max-width: 1580px) and (min-width: 821px) {
+  #twin-stage-dock {
+    box-sizing: border-box !important;
+    width: min(820px, calc(100vw - var(--left-rail-w) - var(--right-rail-w) - 24px)) !important;
+    max-width: calc(100vw - var(--left-rail-w) - var(--right-rail-w) - 24px) !important;
+    padding: 8px 11px !important;
+  }
+  #twin-stage-dock.is-collapsed {
+    width: max-content !important;
+  }
+  #twin-stage-dock .tsd-header {
+    gap: 5px !important;
+    flex-wrap: wrap !important;
+  }
+  #twin-stage-dock .tsd-tabs {
+    gap: 4px !important;
+    flex-wrap: wrap !important;
+  }
+  #twin-stage-dock .tsd-tab {
+    padding: 3.5px 7px !important;
+    font-size: 11px !important;
+    gap: 4px !important;
+  }
+  #twin-stage-dock .tsd-collapse-btn {
+    padding: 3.5px 8px !important;
+    font-size: 11px !important;
+  }
+  #twin-stage-dock .tsd-pane.active {
+    flex-wrap: wrap !important;
+    gap: 6px 8px !important;
+  }
+  #twin-stage-dock .tsd-scrubber {
+    width: 84px !important;
+  }
+  #twin-stage-dock .tsd-pill {
+    white-space: normal !important;
+    max-width: 100% !important;
   }
 }

@@ -49,9 +49,9 @@ export function ensureWindowChromeStyles() {
       width: 34px;
       height: 34px;
       border-radius: 10px;
-      border: 1px solid rgba(15, 23, 42, 0.12);
+      border: 1px solid #d8d3c8;
       background: #ffffff;
-      color: #334155;
+      color: #3f3f46;
       display: inline-flex;
       align-items: center;
       justify-content: center;
@@ -124,7 +124,7 @@ export function ensureWindowChromeStyles() {
     }
     .as-rail-resizer:hover::after,
     .as-rail-resizer.active::after {
-      background: rgba(15, 118, 110, 0.55);
+      background: rgba(140, 90, 60, 0.45);
       height: 76px;
     }
   `;
@@ -151,6 +151,14 @@ export function enhanceStudioModal(modalEl: HTMLElement, opts: EnhanceModalOptio
   // Avoid double-binding if re-rendered inside same modal shell
   let maxBtn = modalEl.querySelector<HTMLButtonElement>("[data-as-maximize]");
   if (!maxBtn && opts.closeBtnEl && opts.closeBtnEl.parentElement) {
+    let hostParent = opts.closeBtnEl.parentElement;
+    if (hostParent === opts.headerEl && !hostParent.classList.contains("as-win-controls")) {
+      const wrap = document.createElement("div");
+      wrap.className = "as-win-controls";
+      hostParent.insertBefore(wrap, opts.closeBtnEl);
+      wrap.appendChild(opts.closeBtnEl);
+      hostParent = wrap;
+    }
     maxBtn = document.createElement("button");
     maxBtn.type = "button";
     maxBtn.className = "as-win-btn";
@@ -158,7 +166,7 @@ export function enhanceStudioModal(modalEl: HTMLElement, opts: EnhanceModalOptio
     maxBtn.title = "全屏最大化 / 还原窗口";
     maxBtn.setAttribute("aria-label", "全屏最大化或还原");
     maxBtn.innerHTML = modalEl.classList.contains("is-maximized") ? RESTORE_SVG : MAXIMIZE_SVG;
-    opts.closeBtnEl.parentElement.insertBefore(maxBtn, opts.closeBtnEl);
+    hostParent.insertBefore(maxBtn, opts.closeBtnEl);
   }
 
   const syncMaxIcon = () => {
@@ -191,13 +199,13 @@ export function enhanceStudioModal(modalEl: HTMLElement, opts: EnhanceModalOptio
     header.classList.add("as-drag-header");
     header.addEventListener("dblclick", (e) => {
       const target = e.target as HTMLElement;
-      if (target.closest("button, input, select, a, [contenteditable='true']")) return;
+      if (target.closest("button, input, select, a, summary, details, label, [contenteditable='true']")) return;
       toggleMaximize();
     });
     header.addEventListener("pointerdown", (e) => {
       if (modalEl.classList.contains("is-maximized")) return;
       const target = e.target as HTMLElement;
-      if (target.closest("button, input, select, a, [contenteditable='true']")) return;
+      if (target.closest("button, input, select, a, summary, details, label, [contenteditable='true']")) return;
       if (e.button !== 0) return;
       const rect = modalEl.getBoundingClientRect();
       const startX = e.clientX;

@@ -20,32 +20,30 @@ const COCKPIT_CSS = `
 .aa-modal {
   width: min(94vw, 1440px); height: min(92vh, 920px);
   min-width: 720px; min-height: 540px;
-  background: #f8faf9; color: #111827;
-  border: 1px solid rgba(15, 118, 110, 0.22);
+  background: #faf9f5; color: #111827;
+  border: 1px solid rgba(140, 90, 60, 0.22);
   border-radius: 20px;
   box-shadow: 0 30px 90px rgba(15, 23, 42, 0.34);
   display: flex; flex-direction: column; overflow: hidden;
 }
 .aa-head {
   display: flex; align-items: center; justify-content: space-between; gap: 14px;
-  padding: 16px 22px; background: linear-gradient(120deg, #0d2b2a 0%, #123e3b 52%, #17375e 100%);
-  color: #ffffff;
+  padding: 18px 24px; background: #f2efe7; border-bottom: 1px solid #e3dfd6;
+  color: #18181b;
 }
-.aa-kicker { font-size: 11px; letter-spacing: 0.08em; font-weight: 700; color: #5eead4; text-transform: uppercase; }
-.aa-head h2 { margin: 3px 0 4px; font-size: 19px; font-weight: 700; color: #ffffff; display: flex; align-items: center; gap: 8px; }
-.aa-sub { margin: 0; font-size: 12.5px; color: rgba(241, 245, 249, 0.82); }
+.aa-kicker { font-size: 11px; letter-spacing: 0.08em; font-weight: 600; color: #8c5a3c; }
+.aa-head h2 { margin: 3px 0 4px; font-size: 19px; font-weight: 600; color: #18181b; font-family: var(--font-serif, "ActiScapeSerif", serif); display: flex; align-items: center; gap: 8px; }
+.aa-sub { margin: 0; font-size: 12.5px; color: #57554f; }
 .aa-pills { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; }
-.aa-pill { font-size: 11px; padding: 3px 9px; border-radius: 999px; background: rgba(255, 255, 255, 0.14); border: 1px solid rgba(94, 234, 212, 0.32); color: #ecfdf5; font-weight: 600; }
+.aa-pill { font-size: 11px; padding: 3px 10px; border-radius: 999px; background: #faf9f5; border: 1px solid #dbd5c8; color: #3f3f46; font-weight: 500; }
 .aa-close {
-  width: 34px; height: 34px; border-radius: 10px;
-  border: 1px solid rgba(255, 255, 255, 0.26); background: rgba(255, 255, 255, 0.1);
-  color: #ffffff; font-size: 20px; line-height: 1; cursor: pointer;
+  width: 32px; height: 32px; border-radius: 8px;
+  border: 1px solid #d6d1c6; background: #ffffff;
+  color: #3f3f46; font-size: 18px; line-height: 1; cursor: pointer;
 }
-.aa-close:hover { background: rgba(255, 255, 255, 0.22); }
-.aa-head .as-win-btn { background: rgba(255, 255, 255, 0.14) !important; color: #ffffff !important; border: 1px solid rgba(255, 255, 255, 0.24) !important; }
-.aa-head .as-win-btn:hover { background: rgba(255, 255, 255, 0.26) !important; }
-.aa-code { background: #f1f5f9; color: #0f766e; padding: 1px 5px; border-radius: 5px; font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 11.5px; font-weight: 600; }
-.aa-dim-pill { display: inline-block; padding: 2px 8px; border-radius: 999px; font-size: 11px; font-weight: 700; background: #f0fdfa; color: #0f766e; border: 1px solid #99f6e4; white-space: nowrap; }
+.aa-close:hover { background: #efece4; color: #18181b; }
+.aa-code { background: #f1f5f9; color: #18181b; padding: 1px 5px; border-radius: 5px; font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 11.5px; font-weight: 600; }
+.aa-dim-pill { display: inline-block; padding: 2px 8px; border-radius: 999px; font-size: 11px; font-weight: 700; background: #f5f0e8; color: #18181b; border: 1px solid #dfd6c7; white-space: nowrap; }
 .aa-tabs {
   display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap;
   padding: 11px 22px; background: #ffffff; border-bottom: 1px solid #e2e8f0;
@@ -56,25 +54,25 @@ const COCKPIT_CSS = `
   border: 1px solid #cbd5e1; background: #f8fafc; color: #334155;
   font-size: 13px; font-weight: 600; cursor: pointer; transition: all 0.14s ease;
 }
-.aa-tab:hover { border-color: #0f766e; color: #0f766e; }
-.aa-tab.active { background: #0f766e; color: #ffffff; border-color: #0f766e; box-shadow: 0 4px 12px rgba(15, 118, 110, 0.22); }
+.aa-tab:hover { border-color: #18181b; color: #18181b; }
+.aa-tab.active { background: #18181b; color: #ffffff; border-color: #18181b; box-shadow: 0 4px 12px rgba(140, 90, 60, 0.22); }
 .aa-body { flex: 1; overflow-y: auto; padding: 18px 22px 24px; }
 .aa-flow-grid { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 10px; margin-bottom: 16px; }
 .aa-agent-node {
-  background: #ffffff; border: 1.5px solid #dbe4e2; border-radius: 14px; padding: 12px;
+  background: #ffffff; border: 1.5px solid #e3dfd6; border-radius: 14px; padding: 12px;
   cursor: pointer; transition: all 0.18s ease; position: relative; display: flex; flex-direction: column; gap: 6px;
 }
-.aa-agent-node:hover { border-color: #0f766e; transform: translateY(-2px); box-shadow: 0 10px 24px rgba(15, 23, 42, 0.08); }
-.aa-agent-node.active { border-color: #0f766e; background: #f0fdfa; box-shadow: 0 8px 24px rgba(15, 118, 110, 0.16); }
-.aa-agent-step { font-size: 11px; font-weight: 800; color: #0f766e; display: flex; justify-content: space-between; align-items: center; }
-.aa-agent-ms { font-size: 10.5px; padding: 2px 7px; border-radius: 999px; background: #e6f4f1; color: #0f766e; }
+.aa-agent-node:hover { border-color: #18181b; transform: translateY(-2px); box-shadow: 0 10px 24px rgba(15, 23, 42, 0.08); }
+.aa-agent-node.active { border-color: #18181b; background: #f5f0e8; box-shadow: 0 8px 24px rgba(140, 90, 60, 0.16); }
+.aa-agent-step { font-size: 11px; font-weight: 800; color: #18181b; display: flex; justify-content: space-between; align-items: center; }
+.aa-agent-ms { font-size: 10.5px; padding: 2px 7px; border-radius: 999px; background: #f3ece5; color: #18181b; }
 .aa-agent-node h4 { margin: 0; font-size: 13.5px; color: #0f172a; line-height: 1.35; }
 .aa-agent-node p { margin: 0; font-size: 11.5px; color: #475569; line-height: 1.45; }
 .aa-detail-grid { display: grid; grid-template-columns: 1.15fr 1fr; gap: 14px; }
 .aa-card { background: #ffffff; border: 1px solid #e2e8f0; border-radius: 14px; padding: 15px 16px; }
 .aa-card h3 { margin: 0 0 10px; font-size: 14.5px; color: #0f172a; display: flex; align-items: center; justify-content: space-between; gap: 8px; }
 .aa-json {
-  margin: 0; padding: 12px; border-radius: 10px; background: #0f172a; color: #e2e8f0;
+  margin: 0; padding: 12px; border-radius: 10px; background: #f4f2ec; color: #27272a; border: 1px solid #e2ded4;
   font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-size: 12px; line-height: 1.55;
   overflow: auto; max-height: 310px; white-space: pre-wrap; word-break: break-word;
 }
@@ -83,22 +81,22 @@ const COCKPIT_CSS = `
 .aa-kv span { display: block; font-size: 11px; color: #64748b; }
 .aa-kv strong { display: block; font-size: 12.5px; color: #0f172a; margin-top: 2px; word-break: break-all; }
 .aa-btn-primary {
-  min-height: 36px; padding: 0 15px; border-radius: 10px; border: 1px solid #0f766e;
-  background: #0f766e; color: #ffffff; font-size: 12.5px; font-weight: 700; cursor: pointer;
+  min-height: 36px; padding: 0 15px; border-radius: 10px; border: 1px solid #18181b;
+  background: #18181b; color: #ffffff; font-size: 12.5px; font-weight: 700; cursor: pointer;
 }
-.aa-btn-primary:hover { background: #0d625c; }
+.aa-btn-primary:hover { background: #8c5a3c; }
 .aa-btn-secondary {
   min-height: 34px; padding: 0 12px; border-radius: 9px; border: 1px solid #cbd5e1;
   background: #ffffff; color: #1e293b; font-size: 12px; font-weight: 600; cursor: pointer;
 }
-.aa-btn-secondary:hover { border-color: #0f766e; color: #0f766e; }
+.aa-btn-secondary:hover { border-color: #18181b; color: #18181b; }
 .aa-mcp-layout { display: grid; grid-template-columns: 1.05fr 1fr; gap: 14px; }
 .aa-tool-list { display: flex; flex-direction: column; gap: 8px; }
 .aa-tool-item {
-  background: #ffffff; border: 1px solid #dbe4e2; border-radius: 12px; padding: 11px 13px;
+  background: #ffffff; border: 1px solid #e3dfd6; border-radius: 12px; padding: 11px 13px;
   display: flex; align-items: center; justify-content: space-between; gap: 10px;
 }
-.aa-tool-item.active { border-color: #0f766e; background: #f0fdfa; }
+.aa-tool-item.active { border-color: #18181b; background: #f5f0e8; }
 .aa-method { font-size: 10.5px; font-weight: 800; padding: 2px 7px; border-radius: 6px; background: #dbeafe; color: #1d4ed8; }
 .aa-method.POST { background: #dcfce7; color: #15803d; }
 .aa-rag-bar { display: flex; gap: 8px; margin-bottom: 10px; }
@@ -111,18 +109,18 @@ const COCKPIT_CSS = `
   min-height: 30px; padding: 4px 11px; border-radius: 999px; border: 1px solid #cbd5e1;
   background: #ffffff; color: #334155; font-size: 12px; font-weight: 600; cursor: pointer;
 }
-.aa-qchip:hover { border-color: #0f766e; color: #0f766e; background: #f0fdfa; }
-.aa-hit-card { background: #ffffff; border: 1px solid #dbe4e2; border-radius: 12px; padding: 13px 15px; margin-bottom: 10px; }
+.aa-qchip:hover { border-color: #18181b; color: #18181b; background: #f5f0e8; }
+.aa-hit-card { background: #ffffff; border: 1px solid #e3dfd6; border-radius: 12px; padding: 13px 15px; margin-bottom: 10px; }
 .aa-hit-head { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-bottom: 6px; }
-.aa-score-pill { font-size: 11.5px; font-weight: 800; padding: 3px 10px; border-radius: 999px; background: #ecfdf5; color: #047857; border: 1px solid #a7f3d0; }
+.aa-score-pill { font-size: 11.5px; font-weight: 800; padding: 3px 10px; border-radius: 999px; background: #f3f1eb; color: #3f624d; border: 1px solid #dcd7cb; }
 .aa-kpi-grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px; margin-bottom: 16px; }
-.aa-kpi-box { background: #ffffff; border: 1px solid #dbe4e2; border-radius: 14px; padding: 14px 16px; }
+.aa-kpi-box { background: #ffffff; border: 1px solid #e3dfd6; border-radius: 14px; padding: 14px 16px; }
 .aa-kpi-box span { font-size: 12px; color: #64748b; font-weight: 600; }
-.aa-kpi-box strong { display: block; font-size: 26px; font-weight: 800; color: #0f766e; margin: 4px 0 2px; }
+.aa-kpi-box strong { display: block; font-size: 26px; font-weight: 800; color: #18181b; margin: 4px 0 2px; }
 .aa-kpi-box small { font-size: 11.5px; color: #475569; }
 .aa-bar-row { display: grid; grid-template-columns: 200px 1fr 260px; align-items: center; gap: 12px; padding: 8px 0; border-bottom: 1px dashed #e2e8f0; font-size: 12.5px; }
 .aa-bar-track { height: 10px; background: #e2e8f0; border-radius: 999px; overflow: hidden; }
-.aa-bar-fill { height: 100%; background: linear-gradient(90deg, #0f766e, #14b8a6); border-radius: 999px; }
+.aa-bar-fill { height: 100%; background: linear-gradient(90deg, #18181b, #8c5a3c); border-radius: 999px; }
 .aa-eval-table { width: 100%; border-collapse: collapse; font-size: 12px; }
 .aa-eval-table th, .aa-eval-table td { text-align: left; padding: 8px 10px; border-bottom: 1px solid #e2e8f0; }
 .aa-eval-table th { background: #f1f5f9; color: #334155; font-weight: 700; }
@@ -307,7 +305,7 @@ export function initAgentArtsCockpitPlugin(opts: AgentArtsCockpitOptions) {
       };
       const ab = abResult;
       bodyEl.innerHTML = `
-        <div style="font-size:12px;color:#115e59;background:#f0fdfa;border:1px solid #99f6e4;border-radius:10px;padding:8px 12px;margin-bottom:10px;line-height:1.5;">
+        <div style="font-size:12px;color:#115e59;background:#f5f0e8;border:1px solid #dfd6c7;border-radius:10px;padding:8px 12px;margin-bottom:10px;line-height:1.5;">
           <strong>工作原理（基于「可执行活动单元 XAU」的跨案例自进化）：</strong>外层 Harness 从全平台所有通过 0.01mm 几何/动作门禁的历史修复与 3D 调优中，按<strong>可执行活动单元（XAU：起夜看护 / 围合研讨 / 门柜开合 / 抗震逃生）</strong>提炼结构化空间先验，下次生成任意同类活动空间时自动注入神经符号求解器，首次门禁通过率从 64% 跃升至 98.5%。
         </div>
         <div class="aa-kpis" style="display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px;">
@@ -326,10 +324,10 @@ export function initAgentArtsCockpitPlugin(opts: AgentArtsCockpitOptions) {
               </button>
             </h3>
             <div style="display:flex;gap:6px;flex-wrap:wrap;">
-              <button type="button" class="aa-btn-secondary ${selectedAbCase === "elderly_wardrobe_door" ? "active" : ""}" data-ab-case="elderly_wardrobe_door" style="${selectedAbCase === "elderly_wardrobe_door" ? "border-color:#0f766e;color:#0f766e;background:#f0fdfa;" : ""}">靶场 1：适老房高柜+轮椅门洞</button>
-              <button type="button" class="aa-btn-secondary ${selectedAbCase === "medical_hall_radar" ? "active" : ""}" data-ab-case="medical_hall_radar" style="${selectedAbCase === "medical_hall_radar" ? "border-color:#0f766e;color:#0f766e;background:#f0fdfa;" : ""}">靶场 2：医养厅多雷达防盲区</button>
-              <button type="button" class="aa-btn-secondary ${selectedAbCase === "commercial_desk_swing" ? "active" : ""}" data-ab-case="commercial_desk_swing" style="${selectedAbCase === "commercial_desk_swing" ? "border-color:#0f766e;color:#0f766e;background:#f0fdfa;" : ""}">靶场 3：商业展厅工位门扇避让</button>
-              <button type="button" class="aa-btn-secondary ${selectedAbCase === "seminar_chair_sightline" ? "active" : ""}" data-ab-case="seminar_chair_sightline" style="${selectedAbCase === "seminar_chair_sightline" ? "border-color:#0f766e;color:#0f766e;background:#f0fdfa;" : ""}">靶场 4：研讨室围合退椅+主屏视域</button>
+              <button type="button" class="aa-btn-secondary ${selectedAbCase === "elderly_wardrobe_door" ? "active" : ""}" data-ab-case="elderly_wardrobe_door" style="${selectedAbCase === "elderly_wardrobe_door" ? "border-color:#18181b;color:#18181b;background:#f5f0e8;" : ""}">靶场 1：适老房高柜+轮椅门洞</button>
+              <button type="button" class="aa-btn-secondary ${selectedAbCase === "medical_hall_radar" ? "active" : ""}" data-ab-case="medical_hall_radar" style="${selectedAbCase === "medical_hall_radar" ? "border-color:#18181b;color:#18181b;background:#f5f0e8;" : ""}">案例 2：多房间顶装感应防遮挡</button>
+              <button type="button" class="aa-btn-secondary ${selectedAbCase === "commercial_desk_swing" ? "active" : ""}" data-ab-case="commercial_desk_swing" style="${selectedAbCase === "commercial_desk_swing" ? "border-color:#18181b;color:#18181b;background:#f5f0e8;" : ""}">靶场 3：商业展厅工位门扇避让</button>
+              <button type="button" class="aa-btn-secondary ${selectedAbCase === "seminar_chair_sightline" ? "active" : ""}" data-ab-case="seminar_chair_sightline" style="${selectedAbCase === "seminar_chair_sightline" ? "border-color:#18181b;color:#18181b;background:#f5f0e8;" : ""}">靶场 4：研讨室围合退椅+主屏视域</button>
             </div>
 
             ${
@@ -343,12 +341,12 @@ export function initAgentArtsCockpitPlugin(opts: AgentArtsCockpitOptions) {
                         求解总耗时：<strong>${ab.baseline?.elapsedMs ?? 46.8} ms</strong>
                       </div>
                     </div>
-                    <div style="border:1px solid #99f6e4;background:#f0fdfa;border-radius:11px;padding:11px 12px;">
-                      <div style="font-size:11.5px;font-weight:700;color:#0f766e;margin-bottom:6px;">✓ ${esc(ab.evolved?.label || "激活外层 Harness 先验")}</div>
+                    <div style="border:1px solid #dfd6c7;background:#f5f0e8;border-radius:11px;padding:11px 12px;">
+                      <div style="font-size:11.5px;font-weight:700;color:#18181b;margin-bottom:6px;">✓ ${esc(ab.evolved?.label || "激活外层 Harness 先验")}</div>
                       <div style="font-size:12px;color:#0f172a;line-height:1.7;">
-                        首次门禁阻断：<strong style="color:#0f766e;">${ab.evolved?.firstPassViolations ?? 0} 处（一次全过）</strong><br/>
-                        沙箱返工重试：<strong style="color:#0f766e;">${ab.evolved?.sandboxRetries ?? 0} 轮</strong><br/>
-                        求解总耗时：<strong style="color:#0f766e;">${ab.evolved?.elapsedMs ?? 4.2} ms</strong>
+                        首次门禁阻断：<strong style="color:#18181b;">${ab.evolved?.firstPassViolations ?? 0} 处（一次全过）</strong><br/>
+                        沙箱返工重试：<strong style="color:#18181b;">${ab.evolved?.sandboxRetries ?? 0} 轮</strong><br/>
+                        求解总耗时：<strong style="color:#18181b;">${ab.evolved?.elapsedMs ?? 4.2} ms</strong>
                       </div>
                     </div>
                   </div>
@@ -369,7 +367,7 @@ export function initAgentArtsCockpitPlugin(opts: AgentArtsCockpitOptions) {
                 <div class="aa-bar-row" style="margin-bottom:6px;">
                   <strong style="font-size:11.5px;">${esc(st.stage)}</strong>
                   <div class="aa-bar-track"><div class="aa-bar-fill" style="width:${st.ratePct}%;"></div></div>
-                  <span style="color:#0f766e;font-weight:700;font-size:11.5px;text-align:right;">${st.ratePct}%（重试 ${st.avgRetries}）</span>
+                  <span style="color:#18181b;font-weight:700;font-size:11.5px;text-align:right;">${st.ratePct}%（重试 ${st.avgRetries}）</span>
                 </div>`,
                 )
                 .join("")}
@@ -388,14 +386,14 @@ export function initAgentArtsCockpitPlugin(opts: AgentArtsCockpitOptions) {
                 <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;">
                   <div style="display:flex;align-items:center;gap:6px;">
                     <span class="aa-dim-pill">${esc(r.id)}</span>
-                    <span style="font-size:11px;font-weight:700;color:#0f766e;background:#ccfbf1;padding:2px 8px;border-radius:999px;">${esc(r.xauPrimitive || "XAU 活动单元先验")}</span>
+                    <span style="font-size:11px;font-weight:700;color:#18181b;background:#ccfbf1;padding:2px 8px;border-radius:999px;">${esc(r.xauPrimitive || "XAU 活动单元先验")}</span>
                     <span style="font-size:11px;font-weight:600;color:#475569;background:#f1f5f9;padding:2px 7px;border-radius:999px;">${esc(srcLabel[r.sourceKind] || r.sourceKind)}</span>
                     <span style="font-size:11px;color:#64748b;">命中 ${r.hitCount ?? 1} 次 · 置信度 ${Math.round((r.confidence ?? 0.92) * 100)}%</span>
                   </div>
                   ${
                     r.promotedPatchStatus === "promoted"
                       ? `<span class="aa-score-pill">✓ 已晋升技能补丁 (${esc(r.targetSkillId)})</span>`
-                      : `<button type="button" class="aa-btn-secondary" data-promote-exp="${esc(r.id)}" style="padding:3px 9px;font-size:11px;color:#0f766e;border-color:#99f6e4;">回归校验并晋升补丁 →</button>`
+                      : `<button type="button" class="aa-btn-secondary" data-promote-exp="${esc(r.id)}" style="padding:3px 9px;font-size:11px;color:#18181b;border-color:#dfd6c7;">回归校验并晋升补丁 →</button>`
                   }
                 </div>
                 <strong style="font-size:12.5px;color:#0f172a;">${esc(r.title)}</strong>
@@ -489,7 +487,7 @@ export function initAgentArtsCockpitPlugin(opts: AgentArtsCockpitOptions) {
                     <div style="display:flex;align-items:center;gap:6px;margin-bottom:3px;">
                       <span class="aa-method ${esc(t.method)}">${esc(t.method)}</span>
                       <strong style="font-size:13px;">${esc(t.id)}</strong>
-                      <span style="font-size:11px;color:#0f766e;">${esc(t.server)}</span>
+                      <span style="font-size:11px;color:#18181b;">${esc(t.server)}</span>
                     </div>
                     <div style="font-size:11.5px;color:#475569;">${esc(t.zhDesc || t.summary || t.description || "")} (${esc(t.path)})</div>
                   </div>
@@ -523,7 +521,7 @@ export function initAgentArtsCockpitPlugin(opts: AgentArtsCockpitOptions) {
       const kb = overview.knowledgeBase || {};
       const queries = [
         "老人轮椅 1500mm 回转圆与无障碍通道净宽",
-        "卫生间与卧室 60GHz 毫米波防跌倒雷达安装高度",
+        "卫生间与卧室顶装防跌倒感应器推荐安装高度",
         "7度抗震区高大衣柜防倾覆 L 型墙锚要求",
         "门槛零高差斜坡与床边助力扶手规范",
         "独居老人夜间起夜 2700K 照明联动",
@@ -539,7 +537,7 @@ export function initAgentArtsCockpitPlugin(opts: AgentArtsCockpitOptions) {
             <span class="aa-score-pill">${esc(kb.embeddingModel || "pangu_embedding + pangu_rerank")} · ${kb.totalChunks ?? 41} 切片</span>
           </h3>
           <div class="aa-rag-bar">
-            <input id="aa-rag-input" class="aa-rag-input" type="text" value="${esc(ragResult?.query || queries[0])}" placeholder="输入居住安全、无障碍国标或华为鸿蒙雷达规范问题…" />
+            <input id="aa-rag-input" class="aa-rag-input" type="text" value="${esc(ragResult?.query || queries[0])}" placeholder="输入无障碍过道宽度、高柜靠墙防倒或顶装感应安装问题…" />
             <button type="button" class="aa-btn-primary" id="aa-rag-go">语义检索 Top-5</button>
           </div>
           <div class="aa-chip-row">
@@ -553,12 +551,12 @@ export function initAgentArtsCockpitPlugin(opts: AgentArtsCockpitOptions) {
             <div class="aa-hit-card">
               <div class="aa-hit-head">
                 <div style="display:flex;align-items:center;gap:8px;">
-                  <span style="padding:2px 8px;border-radius:6px;background:#0f766e;color:#fff;font-size:11px;font-weight:700;">${esc(h.chunkId)}</span>
+                  <span style="padding:2px 8px;border-radius:6px;background:#18181b;color:#fff;font-size:11px;font-weight:700;">${esc(h.chunkId)}</span>
                   <strong style="font-size:13.5px;color:#0f172a;">${esc(h.title)}</strong>
                 </div>
                 <span class="aa-score-pill">重排相似度 ${((Number(h.score) || 0.94) * 100).toFixed(1)}%</span>
               </div>
-              <div style="font-size:12px;color:#0f766e;font-weight:600;margin-bottom:4px;">权威依据：${esc(h.standard || "")}</div>
+              <div style="font-size:12px;color:#18181b;font-weight:600;margin-bottom:4px;">权威依据：${esc(h.standard || "")}</div>
               <div style="font-size:12px;color:#334155;line-height:1.55;margin-bottom:4px;"><strong>量化指标：</strong>${fmtInlineCode(h.threshold || "")}</div>
               <div style="font-size:12px;color:#475569;line-height:1.55;"><strong>整改指导：</strong>${fmtInlineCode(h.remedy || "")}</div>
             </div>
@@ -597,7 +595,7 @@ export function initAgentArtsCockpitPlugin(opts: AgentArtsCockpitOptions) {
           <div class="aa-bar-row">
             <strong>${esc(d.name)}</strong>
             <div class="aa-bar-track"><div class="aa-bar-fill" style="width:${d.score}%;"></div></div>
-            <span style="color:#0f766e;font-weight:600;text-align:right;">${esc(d.detail)}</span>
+            <span style="color:#18181b;font-weight:600;text-align:right;">${esc(d.detail)}</span>
           </div>
         `,
           )
@@ -614,7 +612,7 @@ export function initAgentArtsCockpitPlugin(opts: AgentArtsCockpitOptions) {
                 a2a_procurement: "A2A 跨智能体配单",
                 dynamic_n_room: "动态多房拓扑",
                 edit_scope: "局部锁定防漂移",
-                elderly_safety: "适老与 60GHz 守护",
+                elderly_safety: "适老与起夜看护",
                 floorplan_3d: "2D 户型图重建 3D",
                 memory_isolation: "记忆与多租户隔离",
                 multimodal_delivery: "多模态与方案交付",
@@ -627,7 +625,7 @@ export function initAgentArtsCockpitPlugin(opts: AgentArtsCockpitOptions) {
                 <td><strong>${esc(c.id || "")}</strong></td>
                 <td><span class="aa-dim-pill">${esc(dimLabel)}</span></td>
                 <td>${esc(c.prompt || c.query || "")}</td>
-                <td style="color:#0f766e;font-weight:600;">${esc(expText)}</td>
+                <td style="color:#18181b;font-weight:600;">${esc(expText)}</td>
               </tr>`;
             }).join("")}
           </tbody>

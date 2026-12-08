@@ -100,7 +100,7 @@ export function heroPreviewUrlFor(key: string): string | undefined {
 async function loadManifest() {
   if (manifest) return manifest;
   if (!manifestTask) {
-    manifestTask = fetch("/hero-assets/manifest.json?v=v7-59b", { cache: "no-cache" })
+    manifestTask = fetch("/hero-assets/manifest.json?v=v7-59b", {})
       .then((response) => {
         if (!response.ok) throw new Error("英雄资产清单不可用");
         return response.json();

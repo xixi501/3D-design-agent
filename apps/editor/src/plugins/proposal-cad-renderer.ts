@@ -30,8 +30,8 @@ export interface FfeScheduleRow {
 }
 
 const FLOOR_MAT_ZH: Record<string, string> = {
-  oak: "R10 防滑暖橡木实木复合地板",
-  softOak: "R11 医养防滑柔光橡木地板",
+  oak: "防滑暖橡木实木复合地板",
+  softOak: "柔光防滑浅橡木地板",
   walnut: "北美黑胡桃实木拼花地板",
   herring: "法式浅橡木人字拼木地板",
   marble: "雅士白天然纹理大理石大板",
@@ -45,7 +45,7 @@ const WALL_MAT_ZH: Record<string, string> = {
   latexWhite: "高反射低眩光纯白环保墙漆",
   wallpaper: "阻燃亲肤肌理艺术壁布",
   microcement: "无缝圆角防磕碰微水泥墙面",
-  woodPanel: "E0 级胡桃木饰面吸音护墙板",
+  woodPanel: "胡桃木饰面护墙板",
 };
 
 export function computeRoomSchedule(rootPlan: Plan): {
@@ -146,29 +146,32 @@ export function computeRoomSchedule(rootPlan: Plan): {
 
 function estimateFurniturePrice(f: Furniture): { categoryLabel: string; unitPrice: number } {
   const s = `${f.key} ${f.type} ${f.name}`.toLowerCase();
+  // Match small decor, plants, lamps, side tables & rugs FIRST so compound names (e.g. sofaSideTable / tvVase) never hit sofa/TV prices
+  if (/花瓶|摆件|饰品|雕塑|挂画|装饰画|果盘|托盘|vase|decor|art|painting/.test(s)) return { categoryLabel: "器物陈设摆件", unitPrice: 320 };
+  if (/plant|tree|绿植|琴叶榕|盆栽|翠竹|迎客松/.test(s)) return { categoryLabel: "景观绿植陈设", unitPrice: 380 };
+  if (/边几|床头柜|炕几|角几|小几|sidetable|nightstand|endtable/.test(s)) return { categoryLabel: "床头与沙发边几", unitPrice: 780 };
+  if (/茶几|子母圆茶几|coffeetable/.test(s) && !/茶台|茶桌/.test(s)) return { categoryLabel: "客厅茶几", unitPrice: 1280 };
+  if (/curtain|sheer|窗帘|纱帘|竹帘/.test(s)) return { categoryLabel: "布艺遮阳软装", unitPrice: 860 };
+  if (/rug|carpet|地毯|圆毯|剑麻毯/.test(s)) return { categoryLabel: "地面织物软装", unitPrice: 680 };
+  if (/lamp|light|chandelier|落地灯|台灯|吊灯|壁灯|钓鱼灯/.test(s)) return { categoryLabel: "氛围照明灯具", unitPrice: 760 };
   if (/罗汉|榻|daybed/.test(s)) return { categoryLabel: "东方座榻主家具", unitPrice: 4680 };
   if (/茶台|茶桌|品茗桌/.test(s)) return { categoryLabel: "中式茶席主桌", unitPrice: 3980 };
   if (/博古|多宝阁|陈列架/.test(s)) return { categoryLabel: "实木博古陈列柜", unitPrice: 3280 };
   if (/屏风|隔断|partition/.test(s)) return { categoryLabel: "东方框景屏风", unitPrice: 2180 };
   if (/圈椅|官帽椅|茶椅/.test(s)) return { categoryLabel: "实木品茗坐具", unitPrice: 1180 };
-  if (/bed|床/.test(s) && !/nightstand|床头柜/.test(s)) return { categoryLabel: "睡眠主家具", unitPrice: 3680 };
-  if (/sofa|couch|沙发/.test(s)) return { categoryLabel: "会客软体家具", unitPrice: 4580 };
-  if (/跑步|划船|力量|哑铃|训练凳|健身|瑜伽|treadmill|gym|fitness/.test(s)) return { categoryLabel: "专业运动健身器械", unitPrice: 3480 };
-  if (/wardrobe|衣柜|高柜|资料柜|器材柜|展柜|locker|bookcase|书柜/.test(s)) return { categoryLabel: "定制柜体收纳", unitPrice: 2860 };
-  if (/island|中岛|橱柜|counter|reception|接待台/.test(s)) return { categoryLabel: "定制台面岛台", unitPrice: 4200 };
-  if (/dining|longtable|roundmeeting|餐桌|会议|研讨|实验/.test(s)) return { categoryLabel: "桌台协作家具", unitPrice: 2480 };
-  if (/desk|书桌|书案|办公|工位|电竞桌/.test(s)) return { categoryLabel: "工作台桌", unitPrice: 1680 };
+  if (/bed|床/.test(s)) return { categoryLabel: "睡眠主家具", unitPrice: 3680 };
   if (/tvcabinet|cabtv|电视柜|边柜|餐边柜|玄关柜|鞋柜|sideboard/.test(s)) return { categoryLabel: "视听与收纳边柜", unitPrice: 1860 };
-  if (/ergonomic|armchair|工学椅|扶手椅|休闲椅|轮椅/.test(s)) return { categoryLabel: "人体工学坐具", unitPrice: 980 };
-  if (/chair|stool|餐椅|吧椅|座椅|茶凳/.test(s)) return { categoryLabel: "配套坐具", unitPrice: 520 };
-  if (/coffee|茶几|边几|炕几|nightstand|床头柜/.test(s)) return { categoryLabel: "辅助几柜", unitPrice: 680 };
-  if (/bathtub|shower|vanity|toilet|浴缸|淋浴|浴室柜|马桶/.test(s)) return { categoryLabel: "卫浴洁具", unitPrice: 2150 };
-  if (/fridge|washer|tv|screen|冰箱|洗衣|电视|智慧屏/.test(s)) return { categoryLabel: "智能大家电终端", unitPrice: 4299 };
-  if (/lamp|light|落地灯|台灯|吊灯|壁灯|灯/.test(s)) return { categoryLabel: "氛围护眼灯具", unitPrice: 690 };
-  if (/curtain|sheer|窗帘|纱帘|竹帘/.test(s)) return { categoryLabel: "布艺遮阳软装", unitPrice: 860 };
-  if (/rug|carpet|地毯/.test(s)) return { categoryLabel: "地面织物软装", unitPrice: 640 };
-  if (/plant|tree|绿植|琴叶榕|盆栽/.test(s)) return { categoryLabel: "景观绿植陈设", unitPrice: 380 };
-  return { categoryLabel: "空间配套软装", unitPrice: 620 };
+  if (/sofa|couch|沙发/.test(s)) return { categoryLabel: "会客软体主沙发", unitPrice: 4580 };
+  if (/跑步|划船|力量|哑铃|训练凳|健身|瑜伽|treadmill|gym|fitness/.test(s)) return { categoryLabel: "专业运动健身器械", unitPrice: 3480 };
+  if (/wardrobe|衣柜|高柜|资料柜|器材柜|展柜|locker|bookcase|书柜|书架/.test(s)) return { categoryLabel: "定制柜体收纳", unitPrice: 2860 };
+  if (/island|中岛|橱柜|counter|reception|接待台|吧台/.test(s)) return { categoryLabel: "定制台面岛台", unitPrice: 4200 };
+  if (/dining|longtable|roundmeeting|oval|餐桌|会议|研讨|实验/.test(s)) return { categoryLabel: "餐桌与大桌", unitPrice: 2480 };
+  if (/desk|书桌|书案|画案|办公|工位|电竞桌/.test(s)) return { categoryLabel: "书桌工作台", unitPrice: 1680 };
+  if (/ergonomic|armchair|readingchair|工学椅|扶手椅|休闲椅|单椅|太师椅/.test(s)) return { categoryLabel: "舒适休闲单椅", unitPrice: 980 };
+  if (/chair|stool|bench|餐椅|吧椅|座椅|茶凳|换鞋|长凳/.test(s)) return { categoryLabel: "配套餐椅坐具", unitPrice: 540 };
+  if (/bathtub|freeTub|shower|vanity|doubleVanity|toilet|浴缸|淋浴|浴室柜|洗手台|马桶/i.test(s)) return { categoryLabel: "卫浴洁具", unitPrice: 2150 };
+  if (/fridge|washer|hood|tv|screen|piano|冰箱|洗衣|油烟机|电视|智慧屏|钢琴/.test(s)) return { categoryLabel: "大家电与影音设备", unitPrice: 4299 };
+  return { categoryLabel: "空间配套软装", unitPrice: 580 };
 }
 
 export function computeFfeSchedule(rootPlan: Plan): {
@@ -276,17 +279,17 @@ export function renderProposalCadDataUrl(
   canvas.height = H;
   const ctx = canvas.getContext("2d")!;
 
-  // White engineering paper background
-  ctx.fillStyle = "#ffffff";
+  // Warm architectural vellum paper background
+  ctx.fillStyle = "#fcfbf8";
   ctx.fillRect(0, 0, W, H);
 
-  // Outer engineering border
-  ctx.strokeStyle = "#17375e";
-  ctx.lineWidth = 2.5;
-  ctx.strokeRect(14, 14, W - 28, H - 28);
-  ctx.strokeStyle = "rgba(23, 55, 94, 0.3)";
-  ctx.lineWidth = 1;
-  ctx.strokeRect(20, 20, W - 40, H - 40);
+  // Minimalist studio single hairline border
+  ctx.strokeStyle = "#27272a";
+  ctx.lineWidth = 1.4;
+  ctx.strokeRect(18, 18, W - 36, H - 36);
+  ctx.strokeStyle = "rgba(39, 39, 42, 0.14)";
+  ctx.lineWidth = 0.8;
+  ctx.strokeRect(24, 24, W - 48, H - 48);
 
   // Compute scene world bounding box in mm
   const allX: number[] = [];
@@ -326,7 +329,7 @@ export function renderProposalCadDataUrl(
   const ty = (yMm: number) => oy + yMm * scale;
 
   // 1000mm subtle architectural grid
-  ctx.strokeStyle = "#f1f5f9";
+  ctx.strokeStyle = "#f0ede6";
   ctx.lineWidth = 1;
   const gxStart = Math.floor(minX / 1000) * 1000;
   const gxEnd = Math.ceil(maxX / 1000) * 1000;
@@ -351,26 +354,26 @@ export function renderProposalCadDataUrl(
   if (mode === "safety_radar" && opts?.safety) {
     for (const cell of opts.safety.radar?.cells || []) {
       const cs = (cell.size || 350) * scale;
-      ctx.fillStyle = cell.covered ? "rgba(16, 185, 129, 0.16)" : "rgba(239, 68, 68, 0.30)";
+      ctx.fillStyle = cell.covered ? "rgba(63, 98, 77, 0.13)" : "rgba(166, 58, 43, 0.20)";
       ctx.fillRect(tx(cell.x) - cs / 2, ty(cell.y) - cs / 2, cs, cs);
     }
     for (const wc of opts.safety.wheelchairCircles || []) {
       const rPx = (Math.min(wc.maxDiameterMm || 1500, 1850) / 2) * scale;
       ctx.save();
       ctx.setLineDash([7, 5]);
-      ctx.strokeStyle = wc.passed ? "#059669" : "#dc2626";
-      ctx.fillStyle = wc.passed ? "rgba(16, 185, 129, 0.08)" : "rgba(220, 38, 38, 0.12)";
+      ctx.strokeStyle = wc.passed ? "#3f624d" : "#a63a2b";
+      ctx.fillStyle = wc.passed ? "rgba(63, 98, 77, 0.08)" : "rgba(166, 58, 43, 0.10)";
       ctx.lineWidth = 2.2;
       ctx.beginPath();
       ctx.arc(tx(wc.x), ty(wc.y), Math.max(18, rPx), 0, Math.PI * 2);
       ctx.fill();
       ctx.stroke();
       ctx.setLineDash([]);
-      ctx.fillStyle = wc.passed ? "#065f46" : "#991b1b";
+      ctx.fillStyle = wc.passed ? "#2f4d3b" : "#8c2f23";
       ctx.font = "700 13px 'Noto Sans SC', sans-serif";
       ctx.textAlign = "center";
       ctx.fillText(
-        wc.passed ? `✓ 净圆 Ø${Math.round(wc.maxDiameterMm)}mm` : `✕ 受阻 Ø${Math.round(wc.maxDiameterMm)}mm`,
+        wc.passed ? `转身空地 Ø${Math.round(wc.maxDiameterMm)}mm` : `转身偏窄 Ø${Math.round(wc.maxDiameterMm)}mm`,
         tx(wc.x),
         ty(wc.y) + 4,
       );
@@ -454,17 +457,17 @@ export function renderProposalCadDataUrl(
       ctx.strokeRect(-fw / 2, -fd / 2, fw, fd);
     } else {
       ctx.fillStyle = isBad
-        ? "rgba(254, 202, 202, 0.85)"
+        ? "rgba(249, 235, 234, 0.92)"
         : mode === "safety_radar" && isTall && isAnchored
-          ? "rgba(209, 250, 229, 0.88)"
-          : "#f8fafc";
-      ctx.strokeStyle = isBad ? "#dc2626" : "#334155";
+          ? "rgba(236, 242, 238, 0.92)"
+          : "#f5f3ee";
+      ctx.strokeStyle = isBad ? "#a63a2b" : "#3f3f46";
       ctx.lineWidth = isBad ? 2.4 : 1.5;
       ctx.fillRect(-fw / 2, -fd / 2, fw, fd);
       ctx.strokeRect(-fw / 2, -fd / 2, fw, fd);
 
       // Architectural front-direction line (+Y in local coords)
-      ctx.strokeStyle = isBad ? "#dc2626" : "#0d9488";
+      ctx.strokeStyle = isBad ? "#a63a2b" : "#8c5a3c";
       ctx.lineWidth = 2;
       ctx.beginPath();
       ctx.moveTo(-fw * 0.32, fd / 2 - 3);
@@ -480,13 +483,13 @@ export function renderProposalCadDataUrl(
       ctx.textAlign = "center";
       ctx.textBaseline = "middle";
       if (mode === "safety_radar" && isTall) {
-        ctx.fillStyle = isAnchored ? "#065f46" : "#b91c1c";
-        ctx.font = "700 11.5px 'Noto Sans SC', sans-serif";
-        ctx.fillText(isAnchored ? "⚓已加墙锚" : "⚠未锚固高柜", tx(f.x), ty(f.y));
-        placedBoxes.push({ x0: tx(f.x) - 38, y0: ty(f.y) - 10, x1: tx(f.x) + 38, y1: ty(f.y) + 10 });
+        ctx.fillStyle = isAnchored ? "#2f4d3b" : "#8c2f23";
+        ctx.font = "600 11px 'ActiScapeSans', 'Noto Sans SC', sans-serif";
+        ctx.fillText(isAnchored ? "已做靠墙固定" : "待做靠墙固定", tx(f.x), ty(f.y));
+        placedBoxes.push({ x0: tx(f.x) - 42, y0: ty(f.y) - 10, x1: tx(f.x) + 42, y1: ty(f.y) + 10 });
       } else if (tag) {
-        ctx.fillStyle = "#17375e";
-        ctx.font = "700 11px ui-monospace, Consolas, sans-serif";
+        ctx.fillStyle = "#52504a";
+        ctx.font = "600 10.5px 'Inter', 'ActiScapeSans', sans-serif";
         ctx.fillText(tag, tx(f.x), ty(f.y));
         placedBoxes.push({ x0: tx(f.x) - 20, y0: ty(f.y) - 9, x1: tx(f.x) + 20, y1: ty(f.y) + 9 });
       }
@@ -503,14 +506,14 @@ export function renderProposalCadDataUrl(
     const thickPx = Math.max(5, (w.t || 200) * scale);
     ctx.save();
     ctx.lineCap = "square";
-    ctx.strokeStyle = "#1e293b";
+    ctx.strokeStyle = "#27272a";
     ctx.lineWidth = thickPx + 2;
     ctx.beginPath();
     ctx.moveTo(tx(a.x), ty(a.y));
     ctx.lineTo(tx(b.x), ty(b.y));
     ctx.stroke();
 
-    ctx.strokeStyle = w.bearing !== false ? "#64748b" : "#cbd5e1";
+    ctx.strokeStyle = w.bearing !== false ? "#6e6b64" : "#d1cdc3";
     ctx.lineWidth = Math.max(2, thickPx - 2.5);
     ctx.beginPath();
     ctx.moveTo(tx(a.x), ty(a.y));
@@ -542,7 +545,7 @@ export function renderProposalCadDataUrl(
 
     // Clear wall opening gap
     ctx.save();
-    ctx.strokeStyle = "#ffffff";
+    ctx.strokeStyle = "#fcfbf8";
     ctx.lineWidth = thickPx;
     ctx.beginPath();
     ctx.moveTo(p0x, p0y);
@@ -552,7 +555,7 @@ export function renderProposalCadDataUrl(
     const ang = Math.atan2(uy, ux);
     const rPx = ow * scale;
     if (String(op.type || "").includes("window")) {
-      ctx.strokeStyle = "#0284c7";
+      ctx.strokeStyle = "#64748b";
       ctx.lineWidth = 1.6;
       ctx.beginPath();
       ctx.moveTo(p0x, p0y);
@@ -560,7 +563,7 @@ export function renderProposalCadDataUrl(
       ctx.stroke();
     } else {
       // Architectural door leaf + 90-degree swing arc
-      ctx.strokeStyle = "#0d9488";
+      ctx.strokeStyle = "#8c5a3c";
       ctx.lineWidth = 2;
       const leafEndX = p0x + Math.cos(ang + Math.PI / 2) * rPx;
       const leafEndY = p0y + Math.sin(ang + Math.PI / 2) * rPx;
@@ -620,20 +623,20 @@ export function renderProposalCadDataUrl(
     ]);
     ctx.save();
     ctx.fillStyle = "rgba(255, 255, 255, 0.92)";
-    ctx.strokeStyle = "rgba(23, 55, 94, 0.30)";
+    ctx.strokeStyle = "rgba(39, 39, 42, 0.18)";
     ctx.lineWidth = 1;
     ctx.beginPath();
     ctx.roundRect(px - bw / 2, py - 19, bw, 38, 6);
     ctx.fill();
     ctx.stroke();
 
-    ctx.fillStyle = "#0f172a";
+    ctx.fillStyle = "#18181b";
     ctx.font = "700 12.5px 'Noto Sans SC', sans-serif";
     ctx.textAlign = "center";
     ctx.fillText(st.name, px, py - 4);
-    ctx.fillStyle = "#0f766e";
+    ctx.fillStyle = "#8c5a3c";
     ctx.font = "700 11px ui-monospace, sans-serif";
-    ctx.fillText(`${st.areaM2} ㎡`, px, py + 12);
+    ctx.fillText(`${st.areaM2} m²`, px, py + 12);
     ctx.restore();
   }
 
@@ -655,15 +658,15 @@ export function renderProposalCadDataUrl(
       const py = ty(s.y);
       const code = `R-${String(idx + 1).padStart(2, "0")}`;
       ctx.save();
-      ctx.fillStyle = "#0f766e";
+      ctx.fillStyle = "#8c5a3c";
       ctx.beginPath();
       ctx.arc(px, py, 9, 0, Math.PI * 2);
       ctx.fill();
-      ctx.strokeStyle = "#ffffff";
+      ctx.strokeStyle = "#fcfbf8";
       ctx.lineWidth = 2;
       ctx.stroke();
 
-      ctx.strokeStyle = "#0d9488";
+      ctx.strokeStyle = "#8c5a3c";
       ctx.lineWidth = 1.4;
       ctx.beginPath();
       ctx.arc(px, py, 16, 0, Math.PI * 2);
@@ -684,13 +687,13 @@ export function renderProposalCadDataUrl(
         [0, 60],
       ]);
       ctx.fillStyle = "rgba(255, 255, 255, 0.92)";
-      ctx.strokeStyle = "rgba(13, 148, 136, 0.45)";
+      ctx.strokeStyle = "rgba(140, 90, 60, 0.38)";
       ctx.lineWidth = 1;
       ctx.beginPath();
       ctx.roundRect(lx - rw / 2, ly - 10, rw, 20, 4);
       ctx.fill();
       ctx.stroke();
-      ctx.fillStyle = "#0f172a";
+      ctx.fillStyle = "#18181b";
       ctx.font = "700 11px ui-monospace, Consolas, sans-serif";
       ctx.textAlign = "center";
       ctx.textBaseline = "middle";
@@ -702,8 +705,8 @@ export function renderProposalCadDataUrl(
   // Exterior Architectural Millimeter Dimension Lines (Top & Left)
   const drawDimLine = (x1: number, y1: number, x2: number, y2: number, label: string, horizontal: boolean) => {
     ctx.save();
-    ctx.strokeStyle = "#17375e";
-    ctx.fillStyle = "#17375e";
+    ctx.strokeStyle = "#27272a";
+    ctx.fillStyle = "#27272a";
     ctx.lineWidth = 1.3;
     ctx.beginPath();
     ctx.moveTo(x1, y1);
@@ -717,7 +720,7 @@ export function renderProposalCadDataUrl(
       ctx.lineTo(px + 5, py - 5);
       ctx.stroke();
       // Extension witness lines
-      ctx.strokeStyle = "rgba(23, 55, 94, 0.35)";
+      ctx.strokeStyle = "rgba(39, 39, 42, 0.25)";
       ctx.beginPath();
       if (horizontal) {
         ctx.moveTo(px, py - 6);
@@ -727,7 +730,7 @@ export function renderProposalCadDataUrl(
         ctx.lineTo(px + 24, py);
       }
       ctx.stroke();
-      ctx.strokeStyle = "#17375e";
+      ctx.strokeStyle = "#27272a";
     }
 
     ctx.font = "700 13px ui-monospace, Consolas, sans-serif";
@@ -746,20 +749,20 @@ export function renderProposalCadDataUrl(
   drawDimLine(tx(minX) - 36, ty(minY), tx(minX) - 36, ty(maxY), `总进深 ${Math.round(spanY)} mm`, false);
 
   // Sheet Top Banner & North Compass + Scale Bar
-  ctx.fillStyle = "#17375e";
-  ctx.font = "800 15px 'Noto Sans SC', sans-serif";
+  ctx.fillStyle = "#27272a";
+  ctx.font = "600 15px 'ActiScapeSerif', 'Noto Serif SC', serif";
   ctx.textAlign = "left";
   const banner =
     opts?.floorLabel ||
-    (mode === "safety_radar" ? "1F 国标无障碍净圆、抗震墙锚与 60GHz 雷达吸顶施工点位图" : "1F 建筑平面布置与毫米尺寸施工图 (单位: mm)");
+    (mode === "safety_radar" ? "首层安全防倒固定与顶装感应器位置图" : "首层平面尺寸与家具布置图（单位：毫米）");
   ctx.fillText(banner, 36, 46);
 
   // North arrow top-right
   const nx = W - 64;
   const ny = 52;
   ctx.save();
-  ctx.strokeStyle = "#17375e";
-  ctx.fillStyle = "#17375e";
+  ctx.strokeStyle = "#27272a";
+  ctx.fillStyle = "#27272a";
   ctx.lineWidth = 1.6;
   ctx.beginPath();
   ctx.arc(nx, ny, 16, 0, Math.PI * 2);
@@ -780,9 +783,9 @@ export function renderProposalCadDataUrl(
   const bar1m = 1000 * scale;
   const bx = W - 52 - bar1m * 2;
   const by = H - 38;
-  ctx.fillStyle = "#17375e";
+  ctx.fillStyle = "#27272a";
   ctx.fillRect(bx, by, bar1m, 5);
-  ctx.strokeStyle = "#17375e";
+  ctx.strokeStyle = "#27272a";
   ctx.strokeRect(bx + bar1m, by, bar1m, 5);
   ctx.font = "600 10.5px ui-monospace, sans-serif";
   ctx.fillText("0", bx - 3, by - 4);

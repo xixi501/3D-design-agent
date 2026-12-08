@@ -78,25 +78,25 @@ export interface V15FlagshipTemplateExt {
 
 export const V15_FLAGSHIP_TEMPLATES: V15FlagshipTemplateExt[] = [
   // =========================================================================
-  // 1. 260㎡ L型退台挑空鸿蒙全屋智能双层空中别墅 (12 Architectural Zones: 7 on 1F + 5 on 2F)
+  // 1. 265 m² L型退台挑空鸿蒙全屋智能双层空中别墅 (12 Architectural Zones: 7 on 1F + 5 on 2F)
   // =========================================================================
   {
     id: "duplex-harmony-villa",
-    name: "演境 · 260㎡ 鸿蒙全屋智能 L 型退台挑空双层别墅",
+    name: "265 m² 退台挑空双层别墅",
     tier: "duplex",
     tierLabel: "双层立体建筑",
     styleId: "modern",
     styleLabel: "现代轻奢 L 型退台复式",
-    roomCount: 12,
-    areaSummary: "14.4m × 10.8m L型错落双层（262㎡ | 12大建筑分区 | 客厅真挑空 + 24㎡二层玻璃护栏露台）",
+    roomCount: 14,
+    areaSummary: "14.4m × 10.8m L型错落双层（265 m² ｜ 14 个生活空间 ｜ 客厅挑空 + 17.2 m² 二层观景露台）",
     highlights: [
       "非方盒 L 型退台双层建筑：含独立玄关、封闭 L 型中厨、瀑布岛台宴会厅、客厅吹拔挑空、长辈房、四分离主卫与星空大露台",
       "室内中轴严苛对位：岩板与胡桃木格栅背景墙、挑空主吊灯、成套烟机灶具双门冰箱与独立浴缸全精度建模",
-      "搭载跨层 XAU 数字人自动推门巡检流线与华为 PLC 主机、中控屏 S2、智慧屏 V5 Pro、Sound X 及 60GHz 雷达全屋联动",
+      "首层与二层动线顺畅衔接，全屋灯光、电动窗帘、智慧大屏与顶装人体感应器自然配合",
     ],
     domain: "duplex_villa",
     anchorTallCabinets: true,
-    levelNames: ["1F 首层挑空会客/中西双厨/长辈套房 (7区)", "2F 二层奢享主卧四分离套间与星空退台露台 (5区)"],
+    levelNames: ["1F 首层挑空会客 / 中西双厨 / 长辈套房 (7区)", "2F 二层主卧套间 / 书房衣帽间 / 观景露台 (7区)"],
     stairwell: { x: 9200, y: 8800, w: 2600, d: 1700, direction: "west", style: "straight" },
     voidRect: { x: 650, y: 650, w: 4200, d: 4000, label: "客厅挑空吹拔" },
     safetyProfile: {
@@ -108,24 +108,24 @@ export const V15_FLAGSHIP_TEMPLATES: V15FlagshipTemplateExt[] = [
       radarCheck: true,
       minRadarCoverageRatio: 0.85,
       radarSensors: [
-        { id: "villa-r1a", name: "1F 挑空客厅北侧雷达", x: 2000, y: 1650, z: 3100, fovDeg: 360, maxRangeMm: 9500 },
-        { id: "villa-r1b", name: "1F 挑空客厅南侧雷达", x: 4600, y: 5150, z: 3100, fovDeg: 360, maxRangeMm: 9500 },
-        { id: "villa-r2a", name: "1F 岛台西厨感知雷达", x: 7400, y: 1200, z: 3100, fovDeg: 360, maxRangeMm: 9500 },
-        { id: "villa-r2b", name: "1F 宴会餐厅感知雷达", x: 9950, y: 5550, z: 3100, fovDeg: 360, maxRangeMm: 9500 },
-        { id: "villa-r3", name: "1F 中厨燃气安防雷达", x: 12200, y: 2450, z: 3100, fovDeg: 360, maxRangeMm: 9000 },
-        { id: "villa-r4", name: "1F 干湿客卫防跌倒雷达", x: 12200, y: 5950, z: 3100, fovDeg: 360, maxRangeMm: 8500 },
-        { id: "villa-r5a", name: "1F 长辈房西侧睡眠雷达", x: 1650, y: 7800, z: 3100, fovDeg: 360, maxRangeMm: 9000 },
-        { id: "villa-r5b", name: "1F 长辈房东侧起夜雷达", x: 3950, y: 9200, z: 3100, fovDeg: 360, maxRangeMm: 9000 },
-        { id: "villa-r6", name: "1F 入户玄关迎宾雷达", x: 6400, y: 8400, z: 3100, fovDeg: 360, maxRangeMm: 9000 },
-        { id: "villa-r7", name: "1F 北向楼梯厅补盲雷达", x: 9200, y: 7600, z: 3100, fovDeg: 360, maxRangeMm: 9000 },
-        { id: "villa-r8", name: "1F 客厅西南角补盲雷达", x: 850, y: 5600, z: 3100, fovDeg: 360, maxRangeMm: 9000 },
-        { id: "villa-r9", name: "1F 西厨北角补盲雷达", x: 7400, y: 3200, z: 3100, fovDeg: 360, maxRangeMm: 9000 },
-        { id: "villa-r10", name: "1F 客卫南侧补盲雷达", x: 12400, y: 7100, z: 3100, fovDeg: 360, maxRangeMm: 8500 },
-        { id: "villa-r11", name: "1F 长辈房南窗补盲雷达", x: 3200, y: 10200, z: 3100, fovDeg: 360, maxRangeMm: 9000 },
-        { id: "villa-r12", name: "1F 客厅西北角雷达", x: 650, y: 1500, z: 3100, fovDeg: 360, maxRangeMm: 9000 },
-        { id: "villa-r13", name: "1F 长辈房西南角雷达", x: 850, y: 9850, z: 3100, fovDeg: 360, maxRangeMm: 9000 },
-        { id: "villa-r14", name: "1F 中厨东侧雷达", x: 13550, y: 1200, z: 3100, fovDeg: 360, maxRangeMm: 8500 },
-        { id: "villa-r15", name: "1F 客卫东侧雷达", x: 13550, y: 6150, z: 3100, fovDeg: 360, maxRangeMm: 8500 },
+        { id: "villa-r1a", name: "1F 挑空客厅北侧顶装人体感应器", x: 2000, y: 1650, z: 3100, fovDeg: 360, maxRangeMm: 9500 },
+        { id: "villa-r1b", name: "1F 挑空客厅南侧顶装人体感应器", x: 4600, y: 5150, z: 3100, fovDeg: 360, maxRangeMm: 9500 },
+        { id: "villa-r2a", name: "1F 岛台西厨感知顶装人体感应器", x: 7400, y: 1200, z: 3100, fovDeg: 360, maxRangeMm: 9500 },
+        { id: "villa-r2b", name: "1F 宴会餐厅感知顶装人体感应器", x: 9950, y: 5550, z: 3100, fovDeg: 360, maxRangeMm: 9500 },
+        { id: "villa-r3", name: "1F 中厨燃气安防顶装人体感应器", x: 12200, y: 2450, z: 3100, fovDeg: 360, maxRangeMm: 9000 },
+        { id: "villa-r4", name: "1F 干湿客卫顶装人体感应器", x: 12200, y: 5950, z: 3100, fovDeg: 360, maxRangeMm: 8500 },
+        { id: "villa-r5a", name: "1F 长辈房西侧睡眠顶装人体感应器", x: 1650, y: 7800, z: 3100, fovDeg: 360, maxRangeMm: 9000 },
+        { id: "villa-r5b", name: "1F 长辈房东侧起夜顶装人体感应器", x: 3950, y: 9200, z: 3100, fovDeg: 360, maxRangeMm: 9000 },
+        { id: "villa-r6", name: "1F 入户玄关迎宾顶装人体感应器", x: 6400, y: 8400, z: 3100, fovDeg: 360, maxRangeMm: 9000 },
+        { id: "villa-r7", name: "1F 北向楼梯厅顶装人体感应器", x: 9200, y: 7600, z: 3100, fovDeg: 360, maxRangeMm: 9000 },
+        { id: "villa-r8", name: "1F 客厅西南角顶装人体感应器", x: 850, y: 5600, z: 3100, fovDeg: 360, maxRangeMm: 9000 },
+        { id: "villa-r9", name: "1F 西厨北角顶装人体感应器", x: 7400, y: 3200, z: 3100, fovDeg: 360, maxRangeMm: 9000 },
+        { id: "villa-r10", name: "1F 客卫南侧顶装人体感应器", x: 12400, y: 7100, z: 3100, fovDeg: 360, maxRangeMm: 8500 },
+        { id: "villa-r11", name: "1F 长辈房南窗顶装人体感应器", x: 3200, y: 10200, z: 3100, fovDeg: 360, maxRangeMm: 9000 },
+        { id: "villa-r12", name: "1F 客厅西北角顶装人体感应器", x: 650, y: 1500, z: 3100, fovDeg: 360, maxRangeMm: 9000 },
+        { id: "villa-r13", name: "1F 长辈房西南角顶装人体感应器", x: 850, y: 9850, z: 3100, fovDeg: 360, maxRangeMm: 9000 },
+        { id: "villa-r14", name: "1F 中厨东侧顶装人体感应器", x: 13550, y: 1200, z: 3100, fovDeg: 360, maxRangeMm: 8500 },
+        { id: "villa-r15", name: "1F 客卫东侧顶装人体感应器", x: 13550, y: 6150, z: 3100, fovDeg: 360, maxRangeMm: 8500 },
       ],
     },
     harmonyDevices: [
@@ -134,10 +134,10 @@ export const V15_FLAGSHIP_TEMPLATES: V15FlagshipTemplateExt[] = [
       { id: "hv-tv-1f", kind: "smart_screen_v5", name: "华为智慧屏 V5 Pro 98英寸", model: "Vision V5 Pro", floor: 1, x: 3200, y: 220, z: 1450, rot: 0, roomName: "1F 挑空影音主客厅" },
       { id: "hv-sx-1", kind: "sound_x", name: "华为 Sound X 空间音频 (左声道)", model: "Sound X 2024", floor: 1, x: 1650, y: 480, z: 0, rot: 0, roomName: "1F 挑空影音主客厅" },
       { id: "hv-sx-2", kind: "sound_x", name: "华为 Sound X 空间音频 (右声道)", model: "Sound X 2024", floor: 1, x: 4750, y: 480, z: 0, rot: 0, roomName: "1F 挑空影音主客厅" },
-      { id: "hv-rad-elder", kind: "radar_60g", name: "华为 60GHz 康养传感器 (1F 长辈房)", model: "AI 康养传感器", floor: 1, x: 2600, y: 8400, z: 2980, rot: 0, roomName: "1F 长辈康养套房卧" },
+      { id: "hv-rad-elder", kind: "radar_60g", name: "顶装人体感应器 (1F 长辈房)", model: "AI 康养传感器", floor: 1, x: 2600, y: 8400, z: 2980, rot: 0, roomName: "1F 长辈康养套房卧" },
       { id: "hv-s2-2f", kind: "control_panel_s2", name: "华为智能中控屏 Mini (2F 主卧)", model: "HarmonyOS Mini", floor: 2, x: 6560, y: 3900, z: 1400, rot: 270, roomName: "2F 康养全景主卧" },
       { id: "hv-tv-2f", kind: "smart_screen_v5", name: "华为智慧屏 S5 75英寸 (2F 主卧)", model: "Vision S5", floor: 2, x: 10980, y: 2100, z: 1420, rot: 90, roomName: "2F 康养全景主卧" },
-      { id: "hv-rad-2f", kind: "radar_60g", name: "华为 60GHz 防跌倒雷达 (2F 四分离主卫)", model: "AI 康养传感器", floor: 2, x: 12800, y: 5600, z: 2780, rot: 0, roomName: "2F 四分离奢享主卫" },
+      { id: "hv-rad-2f", kind: "radar_60g", name: "顶装人体感应器 (2F 四分离主卫)", model: "AI 康养传感器", floor: 2, x: 12800, y: 5600, z: 2780, rot: 0, roomName: "2F 四分离奢享主卫" },
     ],
     activityUnits: [
       {
@@ -181,7 +181,7 @@ export const V15_FLAGSHIP_TEMPLATES: V15FlagshipTemplateExt[] = [
         floor: 1,
         bounds: { x: 450, y: 6700, w: 4400, d: 3700 },
         harmonyMode: "night_care",
-        contracts: ["Ø1500mm 轮椅回转达标", "60GHz 睡眠看护全覆盖", "免爬楼首层静谧安置"],
+        contracts: ["Ø1500mm 轮椅回转达标", "顶装睡眠感应全覆盖", "免爬楼首层静谧安置"],
         status: "pass",
       },
       {
@@ -249,7 +249,7 @@ export const V15_FLAGSHIP_TEMPLATES: V15FlagshipTemplateExt[] = [
       },
     ],
     spec: {
-      name: "260㎡ 鸿蒙全屋智能双层空中别墅",
+      name: "265 m² 鸿蒙全屋智能双层空中别墅",
       height: 3150,
       phase: "renovate",
       autoElec: false,
@@ -429,21 +429,21 @@ export const V15_FLAGSHIP_TEMPLATES: V15FlagshipTemplateExt[] = [
   },
 
   // =========================================================================
-  // 2. 240㎡ 新中式 L 型合院双层禅意雅墅 (9 Architectural Zones: 5 on 1F + 4 on 2F)
+  // 2. 240 m² 新中式 L 型合院双层禅意雅墅 (9 Architectural Zones: 5 on 1F + 4 on 2F)
   // =========================================================================
   {
     id: "duplex-chinese-courtyard",
-    name: "演境 · 240㎡ 新中式 L 型合院竹影双层雅墅",
+    name: "演境 · 240 m² 新中式 L 型合院竹影双层雅墅",
     tier: "duplex",
     tierLabel: "双层立体建筑",
     styleId: "chinese",
     styleLabel: "新中式合院复式",
     roomCount: 9,
-    areaSummary: "13.6m × 10.2m L型合院双层（236㎡ | 9大礼序分区 | 影壁门厅+正堂茶室+二层观竹退台）",
+    areaSummary: "13.6m × 10.2m L型合院双层（240 m² | 9大礼序分区 | 影壁门厅+正堂茶室+二层观竹退台）",
     highlights: [
       "东方合院 L 型非方盒建筑：东北角内退竹影合院，1F 影壁门厅、博古正堂、水墨茶室、家宴中厨、客卫五区礼序分明",
       "乌金胡桃木格栅背景墙与中式博古架、罗汉床、茶台官帽椅严格中轴对称，2F 设禅意主卧、泡池主卫、琴书画斋与观竹露台",
-      "预置华为鸿蒙智家中式暖光氛围五模、PLC 全屋组网与双层雅集游园 XAU 活动流线",
+      "预置中式暖光氛围照明、墙面智能面板与双层合院游园走动路线",
     ],
     domain: "duplex_villa",
     anchorTallCabinets: true,
@@ -454,7 +454,7 @@ export const V15_FLAGSHIP_TEMPLATES: V15FlagshipTemplateExt[] = [
       { id: "cn-plc-1f", kind: "plc_host", name: "华为全屋智能主机 (PLC)", model: "PLC Host", floor: 1, x: 7450, y: 9800, z: 1200, rot: 180, roomName: "1F 影壁迎宾门厅" },
       { id: "cn-tv-1f", kind: "smart_screen_v5", name: "华为智慧屏 V5 85寸 (正堂)", model: "Vision V5", floor: 1, x: 3100, y: 220, z: 1420, rot: 0, roomName: "1F 博古正堂客厅" },
       { id: "cn-sx-1f", kind: "sound_x", name: "华为 Sound X 琉璃金", model: "Sound X", floor: 1, x: 1550, y: 480, z: 0, rot: 0, roomName: "1F 博古正堂客厅" },
-      { id: "cn-rad-2f", kind: "radar_60g", name: "华为 60GHz 康养雷达 (2F 主卧)", model: "AI 康养传感器", floor: 2, x: 3100, y: 2800, z: 2780, rot: 0, roomName: "2F 东方禅意主卧" },
+      { id: "cn-rad-2f", kind: "radar_60g", name: "顶装人体感应器 (2F 主卧)", model: "AI 康养传感器", floor: 2, x: 3100, y: 2800, z: 2780, rot: 0, roomName: "2F 东方禅意主卧" },
     ],
     activityFlows: [
       {
@@ -594,21 +594,21 @@ export const V15_FLAGSHIP_TEMPLATES: V15FlagshipTemplateExt[] = [
   },
 
   // =========================================================================
-  // 3. 210㎡ 法式奶油挑空艺术跃层大宅 (8 Architectural Zones: 4 on 1F + 4 on 2F)
+  // 3. 210 m² 法式奶油挑空艺术跃层大宅 (8 Architectural Zones: 4 on 1F + 4 on 2F)
   // =========================================================================
   {
     id: "duplex-cream-loft",
-    name: "演境 · 210㎡ 法式奶油挑空艺术跃层花园大宅",
+    name: "演境 · 210 m² 法式奶油挑空艺术跃层花园大宅",
     tier: "duplex",
     tierLabel: "双层立体建筑",
     styleId: "cream",
     styleLabel: "法式奶油挑空跃层",
     roomCount: 8,
-    areaSummary: "12.8m × 9.8m 挑空退台跃层（212㎡ | 8大法式分区 | 鼠尾草绿护墙板+挑空沙龙+花园露台）",
+    areaSummary: "12.8m × 9.8m 挑空退台跃层（210 m² | 8大法式分区 | 鼠尾草绿护墙板+挑空沙龙+花园露台）",
     highlights: [
       "法式艺术挑空跃层：1F 法式护墙玄关、吹拔奶油沙龙客厅、瀑布岛台餐厨、精致客卫；2F 挑空画廊、法式主卧、鹅卵石浴缸主卫与阳光花园露台",
       "全屋搭载法式线条护墙板（法式鼠尾草护墙）、圆润羊羔绒弧形沙发、立式钢琴、抛物线钓鱼灯与双层柔光纱帘",
-      "内置鸿蒙五模柔光声场联动与双层浪漫居家 XAU 动态走位流线",
+      "内置四种居家柔和光影场景，首层与二层日常走动及门柜开合均顺畅宽裕",
     ],
     domain: "duplex_villa",
     anchorTallCabinets: true,
@@ -740,21 +740,21 @@ export const V15_FLAGSHIP_TEMPLATES: V15FlagshipTemplateExt[] = [
   },
 
   // =========================================================================
-  // 4. 320㎡ 鸿蒙智慧医养与无障碍康复中心 (10 Architectural Zones: 6 on 1F + 4 on 2F)
+  // 4. 320 m² 鸿蒙智慧医养与无障碍康复中心 (10 Architectural Zones: 6 on 1F + 4 on 2F)
   // =========================================================================
   {
     id: "med-rehab-care-center",
-    name: "演境 · 320㎡ 鸿蒙智慧医养与无障碍康复中心",
+    name: "演境 · 320 m² 鸿蒙智慧医养与无障碍康复中心",
     tier: "industry",
     tierLabel: "跨行业医养工程",
     styleId: "aging_care",
     styleLabel: "医疗康养无障碍",
     roomCount: 10,
-    areaSummary: "15.2m × 10.6m 双层退台院区（318㎡ | 10大医养分区 | 全院 1.5m 无障碍回转与3D轮椅动态巡检）",
+    areaSummary: "15.2m × 10.6m 双层退台院区（320 m² | 10大医养分区 | 全院 1.5m 无障碍回转与3D轮椅动态巡检）",
     highlights: [
       "医疗建筑级 10 分区：1F 迎宾分诊护士总站、步态器械康复大厅、独立理疗评估室、智慧药房、无障碍示范公卫与医用梯厅",
       "2F 设双床智能看护病房、尊享适老单人套间、零高差助浴中心及南向阳光复健大露台，马桶与淋浴房全配防滑助力扶手",
-      "支持 3D 轮椅长者数字体沿全院走廊与病房实地执行 Ø1500mm 360° 原地回转与自动推门检验",
+      "支持沿全院走廊与房间实地核验 1.5 米轮椅 360° 原地转身与房门无障碍通行",
     ],
     domain: "medical_rehab",
     anchorTallCabinets: true,
@@ -769,23 +769,23 @@ export const V15_FLAGSHIP_TEMPLATES: V15FlagshipTemplateExt[] = [
       radarCheck: true,
       minRadarCoverageRatio: 0.85,
       radarSensors: [
-        { id: "med-r1a", name: "1F 分诊大厅西雷达", x: 1400, y: 8600, z: 3180, fovDeg: 360, maxRangeMm: 9500 },
-        { id: "med-r1b", name: "1F 分诊大厅东雷达", x: 4800, y: 7200, z: 3180, fovDeg: 360, maxRangeMm: 9500 },
-        { id: "med-r2a", name: "1F 步态康复西雷达", x: 2200, y: 3600, z: 3180, fovDeg: 360, maxRangeMm: 9500 },
-        { id: "med-r2b", name: "1F 器械康复东雷达", x: 5200, y: 4200, z: 3180, fovDeg: 360, maxRangeMm: 9500 },
-        { id: "med-r3", name: "1F 理疗评估室雷达", x: 9600, y: 2400, z: 3180, fovDeg: 360, maxRangeMm: 9000 },
-        { id: "med-r4", name: "1F 药房冷链库雷达", x: 13200, y: 4200, z: 3180, fovDeg: 360, maxRangeMm: 9000 },
-        { id: "med-r5", name: "1F 无障碍公卫防跌倒雷达", x: 8600, y: 7600, z: 3180, fovDeg: 360, maxRangeMm: 9000 },
-        { id: "med-r6", name: "1F 医用梯厅补盲雷达", x: 13000, y: 7400, z: 3180, fovDeg: 360, maxRangeMm: 9000 },
-        { id: "med-r7", name: "1F 步态跑台前补盲雷达", x: 2400, y: 650, z: 3180, fovDeg: 360, maxRangeMm: 9000 },
-        { id: "med-r8", name: "1F 理疗室南侧雷达", x: 9600, y: 4600, z: 3180, fovDeg: 360, maxRangeMm: 9000 },
+        { id: "med-r1a", name: "1F 分诊大厅西顶装人体感应器", x: 1400, y: 8600, z: 3180, fovDeg: 360, maxRangeMm: 9500 },
+        { id: "med-r1b", name: "1F 分诊大厅东顶装人体感应器", x: 4800, y: 7200, z: 3180, fovDeg: 360, maxRangeMm: 9500 },
+        { id: "med-r2a", name: "1F 步态康复西顶装人体感应器", x: 2200, y: 3600, z: 3180, fovDeg: 360, maxRangeMm: 9500 },
+        { id: "med-r2b", name: "1F 器械康复东顶装人体感应器", x: 5200, y: 4200, z: 3180, fovDeg: 360, maxRangeMm: 9500 },
+        { id: "med-r3", name: "1F 理疗评估室顶装人体感应器", x: 9600, y: 2400, z: 3180, fovDeg: 360, maxRangeMm: 9000 },
+        { id: "med-r4", name: "1F 药房冷链库顶装人体感应器", x: 13200, y: 4200, z: 3180, fovDeg: 360, maxRangeMm: 9000 },
+        { id: "med-r5", name: "1F 无障碍公卫顶装人体感应器", x: 8600, y: 7600, z: 3180, fovDeg: 360, maxRangeMm: 9000 },
+        { id: "med-r6", name: "1F 医用梯厅顶装人体感应器", x: 13000, y: 7400, z: 3180, fovDeg: 360, maxRangeMm: 9000 },
+        { id: "med-r7", name: "1F 步态跑台前顶装人体感应器", x: 2400, y: 650, z: 3180, fovDeg: 360, maxRangeMm: 9000 },
+        { id: "med-r8", name: "1F 理疗室南侧顶装人体感应器", x: 9600, y: 4600, z: 3180, fovDeg: 360, maxRangeMm: 9000 },
       ],
     },
     harmonyDevices: [
       { id: "med-s2-1f", kind: "control_panel_s2", name: "护士总站鸿蒙总控屏 S2", model: "HarmonyOS Med", floor: 1, x: 2600, y: 6900, z: 1250, rot: 0, roomName: "1F 无障碍迎宾分诊大厅" },
       { id: "med-plc-1f", kind: "plc_host", name: "院区级 PLC 物联网网关", model: "PLC Med Host", floor: 1, x: 420, y: 7200, z: 1350, rot: 270, roomName: "1F 无障碍迎宾分诊大厅" },
       { id: "med-tv-1f", kind: "smart_screen_v5", name: "华为 IdeaHub 康复指导大屏", model: "IdeaHub S2", floor: 1, x: 3800, y: 240, z: 1500, rot: 0, roomName: "1F 步态与器械康复大厅" },
-      { id: "med-rad-2f", kind: "radar_60g", name: "病房 60GHz 呼吸心率跌倒雷达", model: "AI 医疗看护雷达", floor: 2, x: 3600, y: 2800, z: 2850, rot: 0, roomName: "2F 一号双床智能看护病房" },
+      { id: "med-rad-2f", kind: "radar_60g", name: "病房 顶装人体感应器", model: "AI 医疗看护顶装人体感应器", floor: 2, x: 3600, y: 2800, z: 2850, rot: 0, roomName: "2F 一号双床智能看护病房" },
     ],
     activityFlows: [
       {
@@ -864,7 +864,7 @@ export const V15_FLAGSHIP_TEMPLATES: V15FlagshipTemplateExt[] = [
     },
     upperSpec: {
       name: "2F 二层智能看护病房与阳光复健露台层",
-      source: { kind: "safety-profile", safetyProfile: { enabled: true, elderlyWheelchair: true, wheelchairDiameterMm: 1500, accessibleCorridorMm: 1100, seismicIntensity: 8, radarCheck: true, minRadarCoverageRatio: 0.85, radarSensors: [ { id: "med2-r1a", name: "2F 一号病房西雷达", x: 1800, y: 3800, z: 2920, fovDeg: 360, maxRangeMm: 9000 }, { id: "med2-r1b", name: "2F 一号病房东雷达", x: 5200, y: 3800, z: 2920, fovDeg: 360, maxRangeMm: 9000 }, { id: "med2-r2a", name: "2F 二号套间北雷达", x: 9200, y: 3600, z: 2920, fovDeg: 360, maxRangeMm: 9000 }, { id: "med2-r2b", name: "2F 二号套间南雷达", x: 9200, y: 5600, z: 2920, fovDeg: 360, maxRangeMm: 9000 }, { id: "med2-r3", name: "2F 无障碍助浴中心雷达", x: 13200, y: 3400, z: 2920, fovDeg: 360, maxRangeMm: 9000 }, { id: "med2-r4a", name: "2F 复健露台西雷达", x: 2400, y: 8600, z: 2920, fovDeg: 360, maxRangeMm: 9500 }, { id: "med2-r4b", name: "2F 复健露台东雷达", x: 7400, y: 8600, z: 2920, fovDeg: 360, maxRangeMm: 9500 }, { id: "med2-r5", name: "2F 东侧梯厅雷达", x: 12400, y: 8400, z: 2920, fovDeg: 360, maxRangeMm: 9000 } ] } },
+      source: { kind: "safety-profile", safetyProfile: { enabled: true, elderlyWheelchair: true, wheelchairDiameterMm: 1500, accessibleCorridorMm: 1100, seismicIntensity: 8, radarCheck: true, minRadarCoverageRatio: 0.85, radarSensors: [ { id: "med2-r1a", name: "2F 一号病房西顶装人体感应器", x: 1800, y: 3800, z: 2920, fovDeg: 360, maxRangeMm: 9000 }, { id: "med2-r1b", name: "2F 一号病房东顶装人体感应器", x: 5200, y: 3800, z: 2920, fovDeg: 360, maxRangeMm: 9000 }, { id: "med2-r2a", name: "2F 二号套间北顶装人体感应器", x: 9200, y: 3600, z: 2920, fovDeg: 360, maxRangeMm: 9000 }, { id: "med2-r2b", name: "2F 二号套间南顶装人体感应器", x: 9200, y: 5600, z: 2920, fovDeg: 360, maxRangeMm: 9000 }, { id: "med2-r3", name: "2F 无障碍助浴中心顶装人体感应器", x: 13200, y: 3400, z: 2920, fovDeg: 360, maxRangeMm: 9000 }, { id: "med2-r4a", name: "2F 复健露台西顶装人体感应器", x: 2400, y: 8600, z: 2920, fovDeg: 360, maxRangeMm: 9500 }, { id: "med2-r4b", name: "2F 复健露台东顶装人体感应器", x: 7400, y: 8600, z: 2920, fovDeg: 360, maxRangeMm: 9500 }, { id: "med2-r5", name: "2F 东侧梯厅顶装人体感应器", x: 12400, y: 8400, z: 2920, fovDeg: 360, maxRangeMm: 9000 } ] } },
       height: 3000,
       phase: "renovate",
       autoElec: false,
@@ -917,21 +917,21 @@ export const V15_FLAGSHIP_TEMPLATES: V15FlagshipTemplateExt[] = [
   },
 
   // =========================================================================
-  // 5. 360㎡ 高校具身智能与开源鸿蒙实训中心 (9 Architectural Zones: 5 on 1F + 4 on 2F)
+  // 5. 360 m² 高校具身智能与开源鸿蒙实训中心 (9 Architectural Zones: 5 on 1F + 4 on 2F)
   // =========================================================================
   {
     id: "edu-ai-embodied-center",
-    name: "演境 · 360㎡ 高校具身智能与开源鸿蒙创新实训中心",
+    name: "演境 · 360 m² 高校具身智能与开源鸿蒙创新实训中心",
     tier: "edu_lab",
     tierLabel: "高校科研实训",
     styleId: "modern",
     styleLabel: "现代科创教研空间",
     roomCount: 9,
-    areaSummary: "15.6m × 10.8m L型双层科创楼（356㎡ | 9大教研分区 | 机器人演练场+四岛研讨厅+路演露台）",
+    areaSummary: "15.6m × 10.8m L型双层科创楼（360 m² | 9大教研分区 | 机器人演练场+四岛研讨厅+路演露台）",
     highlights: [
       "高校新工科 9 分区真建筑：1F 科创展厅门廊、具身机器人动态演练场、多机遥操作算力控制室、开源鸿蒙创客工坊与精密传感器库",
       "2F 设四岛围合跨学科研讨大厅（带智能升降讲台与双联黑板）、玻璃隔断导师科研室、学术咖啡交流廊及南向路演露台",
-      "搭载具身智能机器人 3D 动态巡航与激光雷达扫描仿真，无缝对接华为云 AgentArts 多智能体工程实训",
+      "支持多人分组研讨、移动设备巡行通道核验与器材高柜安全固定规划",
     ],
     domain: "smart_edu",
     anchorTallCabinets: true,
@@ -1011,7 +1011,7 @@ export const V15_FLAGSHIP_TEMPLATES: V15FlagshipTemplateExt[] = [
         { key: "pcTower", name: "昇腾边缘算力塔 1", at: [11850, 1100], rot: 90 },
         { key: "pcTower", name: "昇腾边缘算力塔 2", at: [11850, 5150], rot: 90 },
         // Sensor Vault
-        { key: "lockers", name: "激光雷达与传感器储物高柜", at: [14000, 450], rot: 0, w: 1800, d: 450, h: 2050 },
+        { key: "lockers", name: "激光扫描与传感器储物高柜", at: [14000, 450], rot: 0, w: 1800, d: 450, h: 2050 },
         { key: "storageShelf", name: "机器人关节模组货架", at: [15050, 2800], rot: 90 },
         // Innovation Lobby
         { key: "reception", name: "科创中心迎宾导览台", at: [1550, 8000], rot: 270, w: 1800, d: 700, h: 1050 },
@@ -1099,17 +1099,17 @@ export const V15_FLAGSHIP_TEMPLATES: V15FlagshipTemplateExt[] = [
   },
 
   // =========================================================================
-  // 6. 280㎡ 华为鸿蒙智家街角商业旗舰展厅 (7 Architectural Zones, L-Shaped 3.5m High Showroom)
+  // 6. 280 m² 华为鸿蒙智家街角商业旗舰展厅 (7 Architectural Zones, L-Shaped 3.5m High Showroom)
   // =========================================================================
   {
     id: "commercial-harmony-flagship",
-    name: "演境 · 280㎡ 华为鸿蒙智家街角商业旗舰体验展厅",
+    name: "演境 · 280 m² 华为鸿蒙智家街角商业旗舰体验展厅",
     tier: "industry",
     tierLabel: "商业空间旗舰",
     styleId: "european",
     styleLabel: "黑曜奢石商业旗舰",
     roomCount: 7,
-    areaSummary: "15.4m × 11.2m L型街角高挑展厅（276㎡ | 7大商业体验舱 | 迎宾厅+影院舱+餐厨舱+康养舱+会议签约）",
+    areaSummary: "15.4m × 11.2m L型街角高挑展厅（280 m² | 7大商业体验舱 | 迎宾厅+影院舱+餐厨舱+康养舱+会议签约）",
     highlights: [
       "非方盒 L 型街角商业展厅：含玻璃幕墙迎宾接待前厅、98寸全屋影院沉浸舱、智慧餐厨 PLC 体验舱、适老康养样板舱、十人远程会议室、VIP 签约室与研发工位区",
       "黑曜石奢石品牌背景墙（曜石黑奢石）配圆弧木格栅总控迎宾台、瀑布岩板岛台与全套高精陈列软装",
@@ -1123,13 +1123,13 @@ export const V15_FLAGSHIP_TEMPLATES: V15FlagshipTemplateExt[] = [
       { id: "com-tv-cinema", kind: "smart_screen_v5", name: "华为智慧屏 V5 Pro 98英寸", model: "Vision V5 Pro 98", floor: 1, x: 2900, y: 240, z: 1550, rot: 0, roomName: "98寸全屋影院沉浸体验舱" },
       { id: "com-sx-l", kind: "sound_x", name: "华为 Sound X 金耳朵左声道", model: "Sound X 2024", floor: 1, x: 1350, y: 520, z: 0, rot: 0, roomName: "98寸全屋影院沉浸体验舱" },
       { id: "com-sx-r", kind: "sound_x", name: "华为 Sound X 金耳朵右声道", model: "Sound X 2024", floor: 1, x: 4450, y: 520, z: 0, rot: 0, roomName: "98寸全屋影院沉浸体验舱" },
-      { id: "com-rad-care", kind: "radar_60g", name: "60GHz 康养样板舱演示雷达", model: "AI 康养传感器", floor: 1, x: 13500, y: 5400, z: 3350, rot: 0, roomName: "鸿蒙适老康养样板舱" },
-      { id: "com-rad-cinema", kind: "radar_60g", name: "60GHz 影院舱空间感知雷达", model: "AI 空间传感器", floor: 1, x: 2900, y: 3300, z: 3350, rot: 0, roomName: "98寸全屋影院沉浸体验舱" },
-      { id: "com-rad-kitchen", kind: "radar_60g", name: "60GHz 餐厨舱空间感知雷达", model: "AI 空间传感器", floor: 1, x: 8700, y: 3300, z: 3350, rot: 0, roomName: "智慧餐厨 PLC 联动体验舱" },
-      { id: "com-rad-lobby", kind: "radar_60g", name: "60GHz 迎宾前厅客流感知雷达", model: "AI 空间传感器", floor: 1, x: 2900, y: 8900, z: 3350, rot: 0, roomName: "玻璃幕墙迎宾接待前厅" },
-      { id: "com-rad-meet", kind: "radar_60g", name: "60GHz 协作会议室存在雷达", model: "AI 空间传感器", floor: 1, x: 7800, y: 8900, z: 3350, rot: 0, roomName: "IdeaHub 远程协作会议室" },
-      { id: "com-rad-vip", kind: "radar_60g", name: "60GHz VIP 签约室感知雷达", model: "AI 空间传感器", floor: 1, x: 11200, y: 9100, z: 3350, rot: 0, roomName: "VIP 尊享签约洽谈室" },
-      { id: "com-rad-rd", kind: "radar_60g", name: "60GHz 研发工位区节能雷达", model: "AI 空间传感器", floor: 1, x: 14000, y: 9100, z: 3350, rot: 0, roomName: "后区全屋方案研发工位区" },
+      { id: "com-rad-care", kind: "radar_60g", name: "顶装人体感应器", model: "AI 康养传感器", floor: 1, x: 13500, y: 5400, z: 3350, rot: 0, roomName: "鸿蒙适老康养样板舱" },
+      { id: "com-rad-cinema", kind: "radar_60g", name: "顶装人体感应器", model: "AI 空间传感器", floor: 1, x: 2900, y: 3300, z: 3350, rot: 0, roomName: "98寸全屋影院沉浸体验舱" },
+      { id: "com-rad-kitchen", kind: "radar_60g", name: "顶装人体感应器", model: "AI 空间传感器", floor: 1, x: 8700, y: 3300, z: 3350, rot: 0, roomName: "智慧餐厨 PLC 联动体验舱" },
+      { id: "com-rad-lobby", kind: "radar_60g", name: "顶装人体感应器", model: "AI 空间传感器", floor: 1, x: 2900, y: 8900, z: 3350, rot: 0, roomName: "玻璃幕墙迎宾接待前厅" },
+      { id: "com-rad-meet", kind: "radar_60g", name: "顶装人体感应器", model: "AI 空间传感器", floor: 1, x: 7800, y: 8900, z: 3350, rot: 0, roomName: "IdeaHub 远程协作会议室" },
+      { id: "com-rad-vip", kind: "radar_60g", name: "顶装人体感应器", model: "AI 空间传感器", floor: 1, x: 11200, y: 9100, z: 3350, rot: 0, roomName: "VIP 尊享签约洽谈室" },
+      { id: "com-rad-rd", kind: "radar_60g", name: "顶装人体感应器", model: "AI 空间传感器", floor: 1, x: 14000, y: 9100, z: 3350, rot: 0, roomName: "后区全屋方案研发工位区" },
     ],
     activityUnits: [
       {
@@ -1173,7 +1173,7 @@ export const V15_FLAGSHIP_TEMPLATES: V15FlagshipTemplateExt[] = [
         floor: 1,
         bounds: { x: 6150, y: 6900, w: 8800, d: 3900 },
         harmonyMode: "night_care",
-        contracts: ["60GHz 雷达实景体验无盲区", "十人会议退椅净空达标"],
+        contracts: ["顶装人体感应覆盖无死角", "十人会议退椅净空达标"],
         status: "pass",
       },
     ],

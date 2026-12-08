@@ -538,7 +538,7 @@ export function reconstructStructuredRoomFromRemyPly(
     const hex = rgbToHex(avgR, avgG, avgB);
 
     let key = "armchair";
-    let label = "存量单人扶手椅";
+    let label = "单人扶手椅";
     let rot = 0;
     let targetW = Math.max(600, wMm);
     let targetD = Math.max(560, dMm);
@@ -547,7 +547,7 @@ export function reconstructStructuredRoomFromRemyPly(
 
     if (hMm >= 1680) {
       key = "wardrobe";
-      label = "未锚固存量双门高衣柜";
+      label = "旧双门高衣柜";
       const nearNorth = cyMm < D * 0.35;
       const nearEast = cxMm > W * 0.68;
       const nearWest = cxMm < W * 0.32;
@@ -555,39 +555,39 @@ export function reconstructStructuredRoomFromRemyPly(
       targetW = Math.max(1100, Math.min(1800, Math.max(wMm, dMm)));
       targetD = 580;
       targetH = Math.max(2050, Math.min(2250, hMm));
-      hazardHint = "未加装防震墙锚 + 平开门前向碰撞 + 遮挡顶角 60GHz 雷达";
+      hazardHint = "未做靠墙防倒固定｜开门易碰家具｜挡住顶装感应器";
     } else if (footprint >= 1850000 && hMm <= 1250) {
       key = "bed15";
-      label = "存量实木护脊双人床";
+      label = "实木双人床";
       rot = cyMm < D * 0.5 ? 0 : 180;
       targetW = 1580;
       targetD = 2060;
       targetH = 960;
     } else if (hMm <= 560 && Math.max(wMm, dMm) >= 820) {
       key = "coffeeTable";
-      label = "挡道老旧实木茶几";
+      label = "旧实木茶几";
       rot = wMm >= dMm ? 0 : 90;
       targetW = Math.max(960, Math.min(1300, Math.max(wMm, dMm)));
       targetD = Math.max(560, Math.min(760, Math.min(wMm, dMm)));
       targetH = 450;
-      hazardHint = "横亘起夜主通道，阻断 GB 50763 Ø1500mm 轮椅回转净圆";
+      hazardHint = "挡在床边起夜走道中间，轮椅转不开身（不足 1.5 米）";
     } else if (Math.max(wMm, dMm) <= 680 && hMm <= 720) {
       key = "nightstand";
-      label = "存量实木床头柜";
+      label = "实木床头柜";
       rot = 0;
       targetW = 480;
       targetD = 420;
       targetH = 540;
     } else if (hMm >= 680 && Math.max(wMm, dMm) >= 1050) {
       key = "desk";
-      label = "存量靠窗阅读书桌";
+      label = "靠窗木书桌";
       rot = cyMm > D * 0.65 ? 180 : 0;
       targetW = 1200;
       targetD = 600;
       targetH = 750;
     } else {
       key = "armchair";
-      label = "存量布艺陪护扶手椅";
+      label = "布艺单人扶手椅";
       rot = cxMm < W * 0.5 ? 90 : 270;
       targetW = 740;
       targetD = 720;
@@ -661,11 +661,11 @@ export function reconstructStructuredRoomFromRemyPly(
   const ward = furnitureList.find((f) => f.key === "wardrobe");
   const radarX = ward ? Math.min(W - 220, Math.max(260, ward.x + 180)) : Math.round(W * 0.88);
   const radarY = ward ? Math.max(240, ward.y - 820) : 320;
-  const roomDisplayName = opts?.roomName || "鸿蒙 Remy 存量老人卧室";
+  const roomDisplayName = opts?.roomName || "父母旧卧室";
 
   const plan: Plan = {
     version: 2,
-    name: opts?.projectName || "华为 Remy 3DGS 存量老人房适老安全改造",
+    name: opts?.projectName || "父母旧卧室适老改造方案",
     height: slice.ceilingHeightMm,
     nodes: [n1, n2, n3, n4],
     walls: [wNorth, wEast, wSouth, wWest],
@@ -707,7 +707,7 @@ export function reconstructStructuredRoomFromRemyPly(
         {
           id: "remy-plc-host",
           kind: "plc_host",
-          name: "鸿蒙全屋智能 PLC 主机",
+          name: "全屋智能主机",
           model: "HUAWEI PLC-Host Mini",
           x: 220,
           y: Math.round(D * 0.82),
@@ -718,7 +718,7 @@ export function reconstructStructuredRoomFromRemyPly(
         {
           id: "remy-s2-panel",
           kind: "control_panel_s2",
-          name: "智能中控屏 S2",
+          name: "墙面智能开关面板",
           model: "HUAWEI S2",
           x: 160,
           y: Math.round(D * 0.64),
@@ -729,7 +729,7 @@ export function reconstructStructuredRoomFromRemyPly(
         {
           id: "remy-radar-1",
           kind: "radar_60g",
-          name: "华为 60GHz 毫米波防跌倒雷达",
+          name: "顶装人体感应器",
           model: "HarmonyOS AI Sensor 60G",
           x: radarX,
           y: radarY,
@@ -739,7 +739,7 @@ export function reconstructStructuredRoomFromRemyPly(
         {
           id: "remy-soundx-1",
           kind: "sound_x",
-          name: "床头紧急呼叫与语音管家 Sound X",
+          name: "床头呼叫与语音音箱",
           model: "HUAWEI Sound X",
           x: Math.round(W * 0.22),
           y: 520,
@@ -758,7 +758,7 @@ export function reconstructStructuredRoomFromRemyPly(
         radarSensors: [
           {
             id: "remy-radar-1",
-            name: "华为 60GHz 毫米波防跌倒雷达",
+            name: "顶装人体感应器",
             x: radarX,
             y: radarY,
             z: slice.ceilingHeightMm - 80,

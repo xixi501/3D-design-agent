@@ -1,11 +1,31 @@
 function sanitizeGalleryCopy(raw: string): string {
   return String(raw || "")
-    .replace(/obsidianStone/g, "曜石黑奢石")
-    .replace(/sagePanel/g, "法式鼠尾草护墙")
+    .replace(/^演境\s*[·|｜-]?\s*/g, "")
+    .replace(/鸿蒙全屋智能\s*/g, "").replace(/鸿蒙康养/g, "适老舒适").replace(/鸿蒙毫米波看护|鸿蒙毫米波/g, "顶装人体感应").replace(/全高柜墙锚|防震墙锚|防倾倒墙锚|墙锚/g, "高柜靠墙固定")
+    .replace(/㎡/g, " m²")
+    .replace(/67\.5\s*m²/g, "68 m²")
+    .replace(/12\s*大建筑分区\s*\|\s*客厅真挑空\s*\+\s*24\s*m²\s*二层玻璃护栏露台/g, "14 个生活空间 ｜ 客厅挑空 + 17.2 m² 二层观景露台")
+    .replace(/与双层雅集游园\s*(?:XAU|日常走动)\s*活动流线/g, "与双层合院游园走动路线")
+    .replace(/obsidianStone/g, "曜石黑岩板")
+    .replace(/sagePanel/g, "鼠尾草绿护墙")
     .replace(/walnutSlats/g, "胡桃木格栅")
     .replace(/sinteredStone/g, "暖灰岩板")
-    .replace(/microcement/g, "艺术微水泥")
-    .replace(/V100\s*精模/g, "高精度 PBR 资产");
+    .replace(/microcement/g, "微水泥")
+    .replace(/V100\s*精模|高精度 PBR 资产/g, "精细三维家具")
+    .replace(/日常走动与推门自动推门巡检流线|XAU\s*数字人自动推门巡检流线|XAU\s*动态走位流线/g, "日常走动与开门路线")
+    .replace(/3D\s*轮椅数字人实地巡检拉出毫米激光碰撞卡尺/g, "1.5 米轮椅转身与通道尺寸模拟")
+    .replace(/3D\s*轮椅长者数字体|3D\s*轮椅数字人实地巡检/g, "1.5 米轮椅转身模拟")
+    .replace(/一键自愈|秒级自愈|自动自愈/g, "一键摆顺家具")
+    .replace(/（四重隐患待自愈）|（待自愈）/g, "")
+    .replace(/未锚固/g, "未固定")
+    .replace(/防震锚固|防震墙锚|防倾倒墙锚/g, "靠墙防倒固定")
+    .replace(/XAU\s*数字人|XAU/g, "日常走动")
+    .replace(/无缝对接华为云\s*AgentArts\s*多智能体工程实训/g, "支持多人研讨与设备通道尺寸核对")
+    .replace(/安全自愈靶场/g, "起居安全改造样板")
+    .replace(/双重物理门禁/g, "开门与过道尺寸检查")
+    .replace(/60GHz\s*毫米波\s*雷达|60GHz\s*雷达|顶装感应\s*雷达|60GHz\s*毫米波|60GHz/g, "顶装人体感应器")
+    .replace(/\s+m²/g, " m²")
+    .replace(/·/g, " / ");
 }
 import { enhanceStudioModal } from "../ui/window-chrome.js";
 import { api, post } from "../api.js";
@@ -218,20 +238,12 @@ const GALLERY_CSS = `
   pointer-events: none;
 }
 .sg-cover-area {
-  max-width: calc(100% - 16px);
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  position: absolute;
-  left: 8px;
-  bottom: 8px;
-  padding: 2px 8px;
-  border-radius: 999px;
-  background: rgba(15, 23, 42, 0.72);
-  backdrop-filter: blur(6px);
-  color: #f8fafc;
-  font-size: 10.5px;
+  display: block;
+  font-size: 11.5px;
+  color: #8c5a3c;
   font-weight: 500;
+  margin: 0 0 6px;
+  line-height: 1.4;
 }
 .sg-card-body {
   padding: 12px 13px 13px;
@@ -248,19 +260,17 @@ const GALLERY_CSS = `
   margin-bottom: 6px;
 }
 .sg-badge {
-  font-size: 10px;
-  padding: 1.5px 6px;
-  backdrop-filter: blur(6px);
-  opacity: 0.92;
+  font-size: 10.5px;
+  padding: 2px 8px;
+  backdrop-filter: blur(8px);
   border-radius: 999px;
-  background: #f3ede2;
-  color: #5a5246;
-  font-weight: 600;
+  background: rgba(250, 249, 245, 0.94);
+  border: 1px solid rgba(24, 24, 27, 0.12);
+  color: #27272a;
+  font-weight: 500;
 }
-.sg-badge.tier-edu_lab { background: #dcfce7; color: #166534; }
-.sg-badge.tier-suite { background: #e0f2fe; color: #0369a1; }
-.sg-badge.tier-full_home { background: #fef3c7; color: #b45309; }
-.sg-badge.tier-safety_lab { background: #fee2e2; color: #b91c1c; }
+.sg-head h2 { font-family: var(--font-serif, "ActiScapeSerif", serif); font-weight: 600; color: #18181b; }
+.sg-card h3 { font-family: var(--font-serif, "ActiScapeSerif", serif); font-weight: 600; color: #18181b; }
 .sg-card h3 {
   margin: 0 0 4px;
   font-size: 14.5px;
@@ -320,7 +330,7 @@ export function initSceneGalleryPlugin(host: SceneGalleryHostBridge) {
   const triggerBtn = document.createElement("button");
   triggerBtn.id = "scene-gallery-btn";
   triggerBtn.type = "button";
-  triggerBtn.innerHTML = `${svgIcon("grid", 13)}<span>样板画廊</span>`;
+  triggerBtn.innerHTML = `${svgIcon("grid", 13)}<span>空间样板</span>`;
   triggerBtn.title = "一键体验精品单间、连通套间、单层复杂全屋及六大风格换装";
   if (barActions) {
     barActions.insertBefore(triggerBtn, barActions.firstChild);
@@ -390,14 +400,31 @@ export function initSceneGalleryPlugin(host: SceneGalleryHostBridge) {
     }
   }
 
+  async function postWithRetry<T>(url: string, body: unknown, retries = 2): Promise<T> {
+    let lastErr: unknown;
+    for (let attempt = 0; attempt <= retries; attempt++) {
+      try {
+        return await post<T>(url, body);
+      } catch (err) {
+        lastErr = err;
+        if (attempt < retries) {
+          await new Promise((r) => setTimeout(r, 320 * (attempt + 1)));
+        }
+      }
+    }
+    throw lastErr;
+  }
+
   async function launchTemplate(tpl: TemplateMeta) {
     if (busy) return;
     busy = true;
+    const remyBar = document.getElementById("remy-stage-bar");
+    if (remyBar) remyBar.hidden = true;
     render();
     try {
       document.querySelector<HTMLDialogElement>("#dialog")?.close();
-      const created = await post<Project>("/projects", {});
-      const res = await post<{ project: Project }>(
+      const created = await postWithRetry<Project>("/projects", {});
+      const res = await postWithRetry<{ project: Project }>(
         `/projects/${created.id}/apply-template`,
         { templateId: tpl.id },
       );
@@ -406,8 +433,12 @@ export function initSceneGalleryPlugin(host: SceneGalleryHostBridge) {
       host.setViewMode("3d");
       await host.openProject(res.project);
       host.setViewMode("3d");
+      const pPlan = res.project.plan;
+      const lv2Plan = ((pPlan.source as any)?.multiFloor?.levels || []).find((l: any) => l.level === 2)?.plan;
+      const totalRoomCnt = (pPlan.rooms?.length || 0) + (lv2Plan?.rooms?.length || 0) || tpl.roomCount;
+      const totalFurnCnt = (pPlan.furniture?.length || 0) + (lv2Plan?.furniture?.length || 0);
       host.notifyMessage(
-        `已载入「${tpl.name}」（${tpl.roomCount} 空间 · ${res.project.plan.furniture.length} 件资产）`,
+        `已载入「${sanitizeGalleryCopy(tpl.name)}」（共 ${totalRoomCnt} 个空间 / ${totalFurnCnt} 件家具）`,
       );
     } catch (err) {
       host.notifyMessage(`载入样板失败：${(err as Error).message}`);
@@ -444,39 +475,39 @@ export function initSceneGalleryPlugin(host: SceneGalleryHostBridge) {
     };
     const TEMPLATE_ORDER = [
       "duplex-harmony-villa",
-      "med-rehab-care-center",
-      "edu-ai-embodied-center",
-      "commercial-harmony-flagship",
       "duplex-chinese-courtyard",
       "duplex-cream-loft",
       "modern-3bhk-fullhome",
+      "elderly-master-suite",
+      "chinese-zen-tearoom",
+      "cream-media-lounge",
+      "youth-studio-suite",
+      "euro-banquet-dining",
+      "modern-home-gym",
+      "modern-esports-studio",
       "elderly-care-hazard",
       "seismic-bedroom-hazard",
-      "elderly-master-suite",
-      "cream-media-lounge",
-      "chinese-zen-tearoom",
-      "youth-studio-suite",
-      "modern-esports-studio",
-      "modern-home-gym",
-      "euro-banquet-dining",
+      "commercial-harmony-flagship",
+      "med-rehab-care-center",
+      "edu-ai-embodied-center",
       "edu-science-hub",
       "edu-wisdom-atelier",
-      "bio-chem-teaching-lab",
       "multimedia-seminar-room",
+      "bio-chem-teaching-lab",
     ];
     const rankOf = (id: string) => {
       const idx = TEMPLATE_ORDER.indexOf(id);
       return idx === -1 ? 99 : idx;
     };
     const tiers: Array<[string, string]> = [
-      ["all", `全部 (${templates.length})`],
-      ["duplex", "双层复式别墅"],
-      ["industry", "跨行业旗舰"],
-      ["full_home", "单层复杂全屋"],
-      ["single", "精品单间"],
-      ["suite", "连通套间"],
-      ["safety_lab", "安全与鸿蒙推演"],
-      ["edu_lab", "教学实验样板"],
+      ["all", `全部空间 (${templates.length})`],
+      ["duplex", "双层别墅与合院"],
+      ["full_home", "多居室全屋"],
+      ["suite", "舒适套间"],
+      ["single", "书房茶室与单间"],
+      ["safety_lab", "适老与安全改造"],
+      ["industry", "展厅与医养空间"],
+      ["edu_lab", "研讨与教学空间"],
     ];
     const sorted = [...templates].sort((a, b) => rankOf(a.id) - rankOf(b.id));
     const filtered =
@@ -488,9 +519,9 @@ export function initSceneGalleryPlugin(host: SceneGalleryHostBridge) {
       <div class="sg-modal" role="dialog" aria-label="精品样板与多房画廊">
         <div class="sg-head">
           <div>
-            <div class="sg-kicker">ACTISCAPE CURATED GALLERY · MULTI-TIER SCENES</div>
-            <h2>${svgIcon("grid", 17)}精品样板与多房空间画廊</h2>
-            <p class="sg-sub">涵盖双层空中别墅、江南新中式合院、三甲医养康复中心、高校具身智能实训楼、商业旗舰展厅及安全自愈靶场，全系通过双重物理门禁验收。</p>
+            <div class="sg-kicker" style="text-transform:none;letter-spacing:0.06em;font-weight:500;">精选三维空间样板库</div>
+            <h2>空间样板与风格换装</h2>
+            <p class="sg-sub">涵盖双层挑空别墅、中式庭院合院、三室两厅全屋、父母适老卧室及茶室书房等 20 套真实尺寸空间，打开即可自由调整布局并导出设计方案册。</p>
           </div>
           <div class="sg-head-actions" style="display:flex;align-items:center;gap:8px;flex-shrink:0;"><button type="button" class="sg-close" aria-label="关闭">×</button></div>
         </div>
@@ -530,11 +561,11 @@ export function initSceneGalleryPlugin(host: SceneGalleryHostBridge) {
                   <span class="sg-badge tier-${t.tier}">${t.tierLabel}</span>
                   <span class="sg-badge">${svgIcon(styleIconName(t.styleId), 12)}${stripLeadingEmoji(t.styleLabel)}</span>
                 </div>
-                <span class="sg-cover-area">${t.areaSummary}</span>
               </div>
               <div class="sg-card-body">
                 <div>
-                  <h3>${t.name}</h3>
+                  <h3>${sanitizeGalleryCopy(t.name)}</h3>
+                  <span class="sg-cover-area">${sanitizeGalleryCopy(t.areaSummary)}</span>
                   <ul class="sg-highlights">
                     ${(t.highlights || []).slice(0, 3).map((h) => `<li>${sanitizeGalleryCopy(h)}</li>`).join("")}
                   </ul>

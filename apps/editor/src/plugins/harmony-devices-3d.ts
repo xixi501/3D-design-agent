@@ -33,61 +33,61 @@ export const HARMONY_SCENE_MODES: Record<
   }
 > = {
   welcome: {
-    label: "归家迎宾",
-    shortDesc: "4000K 暖白渐亮 · 电动梦幻帘开启 85% · 智慧屏迎宾 · Sound X 轻柔声场",
-    kelvin: "4000K",
+    label: "回家亮灯",
+    shortDesc: "4000K 柔和暖白光渐亮｜窗帘拉开 85%｜轻柔背景音乐",
+    kelvin: "4000K 暖白",
     curtainOpenRatio: 0.85,
-    screenTitle: "欢迎回家 · 华为鸿蒙智家",
-    screenSubtitle: "室内 23.5°C  |  湿度 48%  |  PLC 全屋设备在线",
-    screenAccent: "#0f766e",
+    screenTitle: "欢迎回家｜温暖起居模式",
+    screenSubtitle: "室内 23.5°C  |  湿度 48%  |  全屋灯光与窗帘已就绪",
+    screenAccent: "#6e4730",
     soundWaves: true,
     radarEmphasis: false,
     lightingMood: "day",
   },
   focus: {
-    label: "专注研学",
-    shortDesc: "5000K 高显色护眼照明 · 电动帘全开采光 · 智慧屏协作白板模式",
-    kelvin: "5000K",
+    label: "阅读办公",
+    shortDesc: "5000K 清爽护眼照明｜窗帘全开自然采光｜安静免打扰",
+    kelvin: "5000K 护眼",
     curtainOpenRatio: 1.0,
-    screenTitle: "HarmonyOS 协同白板 · 专注模式",
-    screenSubtitle: "护眼 5000K 照度 520lx  |  免打扰已开启",
-    screenAccent: "#1d4ed8",
+    screenTitle: "安静阅读与专注办公",
+    screenSubtitle: "5000K 柔和无眩光照明  |  室内安静模式已开启",
+    screenAccent: "#524c44",
     soundWaves: false,
     radarEmphasis: false,
     lightingMood: "day",
   },
   cinema: {
-    label: "影院沉浸",
-    shortDesc: "电动梦幻帘全闭遮光 · 灯光调暗至 15% 氛围光 · 智慧屏 4K 巨幕 + Sound X 环绕声场",
-    kelvin: "2800K 氛围",
+    label: "观影暗场",
+    shortDesc: "遮光窗帘自动合拢｜灯光调暗至柔和背光｜环绕音响开启",
+    kelvin: "2800K 暗场",
     curtainOpenRatio: 0.08,
-    screenTitle: "华为智慧屏 V5 Pro · 4K HDR 影院",
-    screenSubtitle: "Sound X 360° 空间音频已激活  |  电动帘已闭合",
-    screenAccent: "#b45309",
+    screenTitle: "客厅家庭影院模式",
+    screenSubtitle: "遮光帘已合拢  |  环绕音响与柔和背光已就位",
+    screenAccent: "#7c4d32",
     soundWaves: true,
     radarEmphasis: false,
     lightingMood: "evening",
   },
   night_care: {
-    label: "适老起夜",
-    shortDesc: "2700K 低位防眩夜灯带 · 60GHz 毫米波防跌倒全时守护 · 床边到卫浴柔光循迹",
+    label: "起夜柔光",
+    shortDesc: "2700K 床底与地脚柔和夜灯｜夜间下床自动感应照亮去卫生间的路",
     kelvin: "2700K 柔光",
     curtainOpenRatio: 0.12,
-    screenTitle: "鸿蒙 AI 康养守护 · 夜间模式",
-    screenSubtitle: "60GHz 雷达呼吸/跌倒监测中  |  走廊 2700K 低位引导",
-    screenAccent: "#059669",
+    screenTitle: "夜间安心起夜看护",
+    screenSubtitle: "顶装看护感应开启中  |  地脚 2700K 柔和夜灯待命",
+    screenAccent: "#3f624d",
     soundWaves: false,
     radarEmphasis: true,
     lightingMood: "night_sleep",
   },
   away_guard: {
-    label: "离家布防",
-    shortDesc: "全屋照明影音待机节能 · 窗帘自动合拢 · 60GHz 存在感知与 PLC 安防全域守护",
+    label: "离家节能",
+    shortDesc: "全屋主灯与电视自动待机｜窗帘合拢防晒｜保持居家看护感应",
     kelvin: "节能待机",
     curtainOpenRatio: 0.05,
-    screenTitle: "离家布防节能态 · HarmonyOS",
-    screenSubtitle: "60GHz 空间入侵/存在监测开启  |  预计日省电 28%",
-    screenAccent: "#475569",
+    screenTitle: "离家节能与安静值守",
+    screenSubtitle: "照明与影音已待机省电  |  全屋门窗与空间看护中",
+    screenAccent: "#4a4843",
     soundWaves: false,
     radarEmphasis: true,
     lightingMood: "evening",
@@ -121,13 +121,13 @@ function makeScreenTexture(title: string, subtitle: string, accent: string, w = 
   ctx.beginPath();
   ctx.roundRect(26, 22, 198, 34, 17);
   ctx.fill();
-  ctx.fillStyle = "#5eead4";
+  ctx.fillStyle = "#d6b894";
   ctx.beginPath();
   ctx.arc(46, 39, 5, 0, Math.PI * 2);
   ctx.fill();
   ctx.fillStyle = "#f8fafc";
   ctx.font = "600 18px 'Noto Sans SC', sans-serif";
-  ctx.fillText("HarmonyOS 智家", 60, 45);
+  ctx.fillText("全屋智能场景", 60, 45);
 
   // Main title & subtitle
   ctx.fillStyle = "#ffffff";
@@ -230,7 +230,7 @@ export class HarmonyDevices3DController {
     this.activeDevices = devices;
     const modeCfg = HARMONY_SCENE_MODES[this.currentMode];
     const screenTex = makeScreenTexture(modeCfg.screenTitle, modeCfg.screenSubtitle, modeCfg.screenAccent, 512, 288);
-    const panelTex = makeScreenTexture(`中控屏 S2 · ${modeCfg.label}`, `${modeCfg.kelvin} · 23.5°C`, modeCfg.screenAccent, 320, 180);
+    const panelTex = makeScreenTexture(`墙面面板｜${modeCfg.label}`, `${modeCfg.kelvin} · 23.5°C`, modeCfg.screenAccent, 320, 180);
 
     let hostPos: THREE.Vector3 | null = null;
     const nodePositions: THREE.Vector3[] = [];
@@ -273,7 +273,7 @@ export class HarmonyDevices3DController {
         );
         const led = new THREE.Mesh(
           new THREE.TorusGeometry(0.036, 0.006, 10, 24),
-          new THREE.MeshStandardMaterial({ color: "#14b8a6", emissive: "#14b8a6", emissiveIntensity: 1.4 }),
+          new THREE.MeshStandardMaterial({ color: "#c29b70", emissive: "#c29b70", emissiveIntensity: 1.4 }),
         );
         led.position.set(0, 0.07, 0.042);
         g.add(body, led);
@@ -336,7 +336,7 @@ export class HarmonyDevices3DController {
         for (let i = 0; i < 3; i++) {
           const ringGeo = new THREE.RingGeometry(0.28 + i * 0.40, 0.385 + i * 0.40, 48);
           const ringMat = new THREE.MeshBasicMaterial({
-            color: this.currentMode === "cinema" ? "#fbbf24" : "#2dd4bf",
+            color: this.currentMode === "cinema" ? "#c29b70" : "#9a6b42",
             transparent: true,
             opacity: modeCfg.soundWaves ? 0.78 - i * 0.14 : 0,
             side: THREE.DoubleSide,
@@ -373,9 +373,9 @@ export class HarmonyDevices3DController {
         const pts = curve.getPoints(20);
         const geo = new THREE.BufferGeometry().setFromPoints(pts);
         const mat = new THREE.LineBasicMaterial({
-          color: "#0ea5e9",
+          color: "#9a6b42",
           transparent: true,
-          opacity: 0.48,
+          opacity: 0.28,
         });
         this.plcLinesGroup.add(new THREE.Line(geo, mat));
       }
@@ -672,7 +672,7 @@ export class HarmonyDevices3DController {
     }
 
     if (isAlert) {
-      const alertTex = makeScreenTexture("🚨 60GHz 毫米波姿态告警", "检测到卫浴跌倒风险 | 已通知家属与中控 S2", "#b91c1c", 512, 288);
+      const alertTex = makeScreenTexture("卫生间跌倒及时提醒", "检测到异常跌倒 ｜ 已通知家人手机", "#a63a2b", 512, 288);
       for (const sm of [...this.screenMats, ...this.panelMats]) {
         sm.map = alertTex;
         sm.emissiveMap = alertTex;

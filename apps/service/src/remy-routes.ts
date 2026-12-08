@@ -67,8 +67,8 @@ export function remyRoutes(
 
     const splats = parseRemy3dgsPly(plyBytes, 22000);
     const recon = reconstructStructuredRoomFromRemyPly(splats, {
-      roomName: body.roomName || "鸿蒙 Remy 存量老人卧室",
-      projectName: body.projectName || "华为 Remy 3DGS 存量老人房适老安全改造",
+      roomName: body.roomName || "父母旧卧室",
+      projectName: body.projectName || "父母旧卧室适老改造方案",
     });
 
     // Assign coherent photorealistic Hero GLB 3D assets to reconstructed rigid-body furniture!
@@ -96,7 +96,7 @@ export function remyRoutes(
 
     (recon.plan.source as any).beforeRepairSummary = {
       capturedAt: new Date().toISOString(),
-      sourceLabel: "华为鸿蒙 6 Remy 单房间 3DGS 实景解构初始现状",
+      sourceLabel: "旧房原始摆放状态与调整后方案对照",
       blockingCount: blockingIssues.length,
       radarCoveragePct: Math.round((safetyBefore.radar.coverageRatio || 0) * 1000) / 10,
       minWheelchairDiaMm: safetyBefore.wheelchairCircles?.[0]

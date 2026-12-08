@@ -1,5 +1,4 @@
 import {
-  auditSafety,
   compileUniversalAuXau,
   type Plan,
   type Project,
@@ -25,55 +24,55 @@ interface IndustryRoiSpec {
 
 export const INDUSTRY_ROI_CATALOG: IndustryRoiSpec[] = [
   {
-    key: "store",
-    badge: "商业零售 B2B2C",
-    title: "华为鸿蒙智家线下旗舰店极速导购签单",
-    buyer: "华为全屋智能授权体验店 / 商业展陈集成商",
-    painPoint: "传统进店咨询需设计师上门量房、画 CAD、排雷达点位再渲染效果图，耗时 3-5 天导致高意向客户流失；人工排布 60GHz 雷达易受高柜遮挡产生高达 28% 现场盲区返工。",
-    huaweiSynergy: "AgentArts 秒级出全案 + 60GHz 雷达三维波束仿真锁死吸顶坐标 + 五模物理声光当场沉浸体验 + A2A 实时生成鸿蒙 PLC 主机与子设备配置单。",
+    key: "residential",
+    badge: "新房与双层住宅装修",
+    title: "定方案阶段算准开门与走道，买家具不踩尺寸坑",
+    buyer: "新房装修业主与住宅设计师",
+    painPoint: "装修最怕效果图好看，等家具买回家才发现衣柜门撞床头柜、餐椅拉开过不了人，或者木工做完柜子才发现挡了开关和顶面感应器，返工既费钱又闹心。",
+    huaweiSynergy: "在买家具和走水电前，先把全屋每扇门柜的开合余量与过道宽度逐一核对，同步定好开关面板、电动窗帘与顶装感应器位置，一次性生成施工交底图册。",
     kpis: [
-      { value: "3天 -> 3分钟", label: "门店全案交付周期 (-98%)" },
-      { value: "28% -> 0%", label: "雷达盲区现场拆改返工率" },
-      { value: "2.4x", label: "进店客户当场签单转化提升" },
+      { value: "门柜不打架", label: "全屋开门拉椅尺寸核准" },
+      { value: "免后期返工", label: "水电吊顶前定准感应位" },
+      { value: "一册拿走", label: "尺寸色卡与预算单齐备" },
     ],
   },
   {
     key: "eldercare",
-    badge: "民生康养与政府补贴",
-    title: "存量老旧小区居家适老化与防震看护改造",
-    buyer: "独居长辈家庭 / 民政社区适老改造工程服务商",
-    painPoint: "90% 老旧住宅缺失几十年前的 CAD 户型图，入户人工测绘评估成本高；老人夜间摸黑起夜跌倒、轮椅转不开身、地震老衣柜倾覆砸床是三大居家致命隐患。",
-    huaweiSynergy: "鸿蒙 6 手机 Remy 5 分钟单房 3DGS 采样 -> AgentArts 净高切片转刚体 3D -> 自动揪出四大隐患并一键自愈 -> 鸿蒙 60GHz 防跌倒雷达 + 2700K 夜灯 PLC 守护。",
+    badge: "父母老房适老改造",
+    title: "老卧室免找旧图纸，不动硬装让起居起夜更安心",
+    buyer: "为长辈改造住房的家庭业主",
+    painPoint: "老小区往往找不到几十年前的户型图；父母卧室里旧茶几挡道、轮椅转不开身、老衣柜没固定，加上夜里摸黑找开关去卫生间，很容易磕碰摔倒。",
+    huaweiSynergy: "用手机绕房间拍一圈即可生成三维房间，不砸墙不拆地，只把挡道家具调顺、为高柜加装靠墙防倒固定，并配好下床自动亮起的低位柔和夜灯。",
     kpis: [
-      { value: "-90%", label: "单户无图纸入户评估与设计成本" },
-      { value: "100%", label: "GB 50763 无障碍与抗震条文核验" },
-      { value: "<15ms", label: "60GHz 离床/跌倒 PLC 本地联动响应" },
+      { value: "免找旧图纸", label: "手机扫描直接生成三维" },
+      { value: "1.5米转身", label: "床边轮椅转身宽裕顺畅" },
+      { value: "起夜柔光", label: "下床自动亮柔和地脚灯" },
+    ],
+  },
+  {
+    key: "store",
+    badge: "全屋灯光与软装选配",
+    title: "白天采光与夜晚观影氛围先在三维房间里看清",
+    buyer: "注重居住氛围的业主与设计顾问",
+    painPoint: "只看平面图很难想象家里装完灯带、挂上窗帘后的真实明暗感受；人工估测顶装感应器位置也常被高衣柜挡住一角，住进去才发现感应失灵。",
+    huaweiSynergy: "直接在三维房间里切换回家亮灯、阅读办公、周末观影与夜间起夜四种生活光线，直观检查高柜有没有挡住顶装感应器，设备清单按房间自动配齐。",
+    kpis: [
+      { value: "所见即所得", label: "提前预览四种日常灯光氛围" },
+      { value: "避开高柜挡光", label: "提前排清顶装感应器安装位" },
+      { value: "预算透明", label: "家具软装与智能设备分项列明" },
     ],
   },
   {
     key: "embodied_edu",
-    badge: "智慧教研与 Sim-to-Real",
-    title: "高校跨学科研讨室与具身智能实训中心建设",
-    buyer: "高校基建与实验室管理处 / 具身智能科研团队",
-    painPoint: "多组围合研讨退椅碰撞、投屏视线遮挡难以事前检验；具身智能机器人实训场既需要满足 1100mm 物理巡航净空，又缺低成本的 1:1 室内刚体仿真数字孪生环境。",
-    huaweiSynergy: "通用 AU -> XAU 一次性核验多人退椅包络与机器人巡航通道；鸿蒙 IdeaHub 与 5000K 护眼照明 PLC 联动；一键直出 MuJoCo / GLB 物理仿真资产赋能机器人训练。",
+    badge: "书房茶室与多功能空间",
+    title: "独立书房、茶室与多人交流空间的舒展尺度规划",
+    buyer: "书房茶室定制业主与工作室主理人",
+    painPoint: "书房、茶室或工作室摆满桌椅书柜后，常常出现拉开椅子碰身后书柜、高大博古架未做防倾倒固定、长时间阅读看屏灯光反光刺眼等问题。",
+    huaweiSynergy: "精准留出桌后 0.85 米以上抽拉起身余量与主通道宽度，高柜统一标定隐蔽式靠墙固定点，并配合柔和不反光的阅读与品茗照明。",
     kpis: [
-      { value: "≥1100mm", label: "具身机器人全向无碰撞巡航验真" },
-      { value: "1:1 直出", label: "MuJoCo 刚体仿真与施工图同源交付" },
-      { value: "-85%", label: "实验室改扩建排布试错损耗" },
-    ],
-  },
-  {
-    key: "residential",
-    badge: "AI 工业提效整装",
-    title: "精装住宅与双层大宅零返工软硬一体交付",
-    buyer: "家装业主 / 全案室内设计事务所 / 精装地产商",
-    painPoint: "传统效果图好看却不讲物理尺寸（柜门打不开、餐椅拉不出），家装行业平均存在 25%-30% 的软硬装尺寸打架现场拆改损耗，设计与智能家居施工两张皮。",
-    huaweiSynergy: "双 MCP 0.01mm 物理门禁实现「设计即审图、出图即算量」，直出 CAD 尺寸图、FF&E 家具算量表与可直接烧录下发的 HarmonyOS PLC 场景配置 JSON。",
-    kpis: [
-      { value: "0 穿模碰撞", label: "全屋门柜 90° 开合与动线物理保底" },
-      { value: "¥8,500+", label: "单案平均规避现场拆改隐性损失" },
-      { value: "6+1 专章", label: "甲方签字级多页工程方案书直出" },
+      { value: "0.85米以上", label: "桌椅抽拉与起身绕行宽裕净空" },
+      { value: "高柜稳固", label: "书柜博古架隐蔽靠墙防倒保护" },
+      { value: "柔和护眼", label: "阅读办公与品茗灯光自然切换" },
     ],
   },
 ];
@@ -94,17 +93,17 @@ export function buildHarmonyPlcConfigBundle(proj: Project) {
   const ctrl = (window as any).__actiscapeHarmonyDevices;
   const devices = (ctrl?.getDevices?.() || (plan.source as any)?.harmonyDevices || []) as any[];
   return {
-    schemaVersion: "harmonyos.plc.actiscape.v1.8",
+    schemaVersion: "harmonyos.plc.actiscape.v1.9",
     exportedAt: new Date().toISOString(),
     projectId: proj.id,
     projectName: plan.name,
     cloudBrain: {
-      platform: "Huawei Cloud AgentArts (5-Agent Neuro-Symbolic Runtime)",
-      knowledgeBase: "Pangu Vector RAG (actiscape-safety-standards, 42 clauses)",
-      gatekeeperMcp: "actiscape-scene-gatekeeper (0.01mm SAT + XAU kinematic sweep)",
+      platform: "Huawei Cloud AgentArts",
+      knowledgeBase: "actiscape-safety-standards",
+      gatekeeperMcp: "actiscape-scene-gatekeeper",
     },
     edgePlcNetwork: {
-      protocol: "HarmonyOS PLC-IoT (IEEE 1901.1 Powerline Carrier, 99.99% reliability)",
+      protocol: "HarmonyOS PLC-IoT (IEEE 1901.1 Powerline Carrier)",
       localFallbackLatencyMs: 14,
       hostController: devices.find((d) => d.kind === "plc_host") || {
         id: "plc-host-main",
@@ -135,102 +134,114 @@ export function buildHarmonyPlcConfigBundle(proj: Project) {
 
 const PLC_DRAWER_CSS = `
 #harmony-plc-drawer {
-  position: fixed;
-  top: 116px;
-  right: 18px;
-  width: min(408px, calc(100vw - 36px));
-  max-height: calc(100vh - 210px);
-  z-index: 49;
-  background: rgba(15, 23, 42, 0.95);
+  position: absolute;
+  top: 112px;
+  right: 16px;
+  width: min(396px, calc(100% - 32px));
+  max-height: calc(100% - 172px);
+  z-index: 36;
+  background: rgba(250, 249, 245, 0.96);
   backdrop-filter: blur(18px);
-  border: 1px solid rgba(45, 212, 191, 0.44);
-  border-radius: 16px;
-  box-shadow: 0 22px 54px rgba(2, 6, 23, 0.65);
-  color: #f8fafc;
+  border: 1px solid rgba(24, 24, 27, 0.11);
+  border-radius: 14px;
+  box-shadow: 0 22px 54px rgba(24, 24, 27, 0.18);
+  color: #18181b;
   display: flex;
   flex-direction: column;
   overflow: hidden;
   font-size: 12px;
-  pointer-events: auto;
 }
 #harmony-plc-drawer[hidden],
-body.is-landing-hero #harmony-plc-drawer {
+body.is-landing-hero #harmony-plc-drawer,
+#viewport[data-mode="2d"] #harmony-plc-drawer {
   display: none !important;
 }
 .hpd-head {
-  padding: 11px 14px;
-  background: linear-gradient(135deg, rgba(13, 148, 136, 0.32), rgba(15, 23, 42, 0.9));
-  border-bottom: 1px solid rgba(148, 163, 184, 0.18);
+  padding: 13px 16px;
+  background: #f2efe7;
+  border-bottom: 1px solid #e3dfd6;
   display: flex; align-items: center; justify-content: space-between; gap: 8px;
 }
-.hpd-head strong { font-size: 13.5px; color: #ffffff; display: block; }
-.hpd-head small { font-size: 10.5px; color: #5eead4; font-weight: 700; letter-spacing: 0.05em; }
-.hpd-close {
-  border: 1px solid rgba(148,163,184,0.3); background: rgba(30,41,59,0.7);
-  color: #e2e8f0; width: 26px; height: 26px; border-radius: 7px; cursor: pointer; font-size: 15px;
+.hpd-head strong {
+  font-size: 15px; color: #18181b; display: block; font-weight: 600;
+  font-family: var(--font-serif, "ActiScapeSerif", serif);
 }
+.hpd-head small { font-size: 11px; color: #8c5a3c; font-weight: 500; letter-spacing: 0.04em; display: block; margin-bottom: 2px; }
+.hpd-close {
+  border: 1px solid #d6d1c6; background: #ffffff;
+  color: #3f3f46; width: 28px; height: 28px; border-radius: 7px; cursor: pointer; font-size: 15px;
+}
+.hpd-close:hover { background: #efece4; color: #18181b; }
 .hpd-tabs {
-  display: grid; grid-template-columns: 1fr 1fr; padding: 6px 10px; gap: 6px;
-  background: rgba(2, 6, 23, 0.45); border-bottom: 1px solid rgba(148,163,184,0.14);
+  display: grid; grid-template-columns: 1fr 1fr; padding: 7px 12px; gap: 6px;
+  background: #f6f4ee; border-bottom: 1px solid #e6e2d8;
 }
 .hpd-tab {
-  padding: 6px 8px; border-radius: 8px; border: 1px solid rgba(148,163,184,0.22);
-  background: rgba(30,41,59,0.65); color: #cbd5e1; font-size: 11.5px; font-weight: 700; cursor: pointer;
+  padding: 6px 8px; border-radius: 7px; border: 1px solid #ddd8cd;
+  background: #ffffff; color: #3f3f46; font-size: 12px; font-weight: 500; cursor: pointer;
 }
 .hpd-tab.active {
-  background: linear-gradient(135deg, #0d9488, #0f766e); border-color: #5eead4; color: #ffffff;
+  background: #18181b; border-color: #18181b; color: #faf9f5; font-weight: 600;
 }
-.hpd-scroll { padding: 11px 20px 12px 13px; overflow-y: auto; scrollbar-gutter: stable; display: flex; flex-direction: column; gap: 10px; }
+.hpd-scroll { padding: 13px 15px 15px; overflow-y: auto; display: flex; flex-direction: column; gap: 11px; }
 .hpd-topo {
-  border: 1px solid rgba(56, 189, 248, 0.28); border-radius: 11px; padding: 10px;
-  background: rgba(2, 6, 23, 0.55); display: flex; flex-direction: column; gap: 7px;
+  border: 1px solid #e3dfd6; border-radius: 10px; padding: 9px 10px;
+  background: #ffffff; display: flex; flex-direction: column; gap: 6px;
 }
 .hpd-tier {
   display: flex; align-items: center; justify-content: space-between; gap: 8px;
-  padding: 6px 9px; border-radius: 8px; background: rgba(30, 41, 59, 0.78);
-  border-left: 3px solid #14b8a6;
+  padding: 6px 9px; border-radius: 7px; background: #faf9f5;
+  border-left: 2.5px solid #8c5a3c;
 }
-.hpd-tier.cloud { border-left-color: #38bdf8; }
-.hpd-tier.edge { border-left-color: #f59e0b; }
-.hpd-tier b { font-size: 11.5px; color: #f8fafc; }
-.hpd-tier span { font-size: 11px; color: #94a3b8; }
-.hpd-events { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 6px; }
+.hpd-tier.cloud { border-left-color: #3f624d; }
+.hpd-tier.edge { border-left-color: #6e4730; }
+.hpd-tier b { font-size: 11.5px; color: #18181b; font-weight: 600; }
+.hpd-tier span { font-size: 11px; color: #6e6d68; }
+.hpd-events { display: grid; grid-template-columns: 1fr 1fr; gap: 7px; }
 .hpd-ev-btn {
-  text-align: left; padding: 7px 9px; border-radius: 9px;
-  border: 1px solid rgba(148, 163, 184, 0.28); background: rgba(30, 41, 59, 0.85);
-  color: #f1f5f9; font-size: 11.2px; font-weight: 600; line-height: 1.34;
-  word-break: break-word; overflow-wrap: anywhere; cursor: pointer; transition: all 0.14s ease;
+  text-align: left; padding: 8px 10px; border-radius: 9px;
+  border: 1px solid #ddd8cd; background: #ffffff;
+  color: #18181b; font-size: 11.5px; font-weight: 600; cursor: pointer; transition: all 0.14s ease;
 }
 .hpd-ev-btn:hover, .hpd-ev-btn.active {
-  border-color: #5eead4; background: rgba(13, 148, 136, 0.34); color: #ffffff;
+  border-color: #8c5a3c; background: #f3ece5; color: #18181b;
 }
-.hpd-ev-btn small { display: block; font-size: 10px; color: #99f6e4; font-weight: 500; margin-top: 3px; line-height: 1.35; }
+.hpd-ev-btn small { display: block; font-size: 10.5px; color: #6e6d68; font-weight: 400; margin-top: 3px; line-height: 1.4; }
+.hpd-tech-details {
+  border: 1px solid #e3dfd6; border-radius: 8px; background: #f5f3ed; padding: 6px 10px;
+}
+.hpd-tech-details > summary {
+  cursor: pointer; font-size: 11px; color: #6e6d68; font-weight: 500; user-select: none;
+}
 .hpd-console {
-  background: #020617; border: 1px solid rgba(45, 212, 191, 0.28); border-radius: 9px;
-  padding: 7px 10px; font-family: ui-monospace, Consolas, monospace; font-size: 10.5px;
-  color: #5eead4; max-height: 98px; overflow-y: auto; white-space: pre-wrap; line-height: 1.42;
+  margin: 7px 0 2px;
+  background: #faf9f5; border: 1px solid #e3dfd6; border-radius: 6px;
+  padding: 8px 10px; font-family: ui-monospace, Consolas, monospace; font-size: 10.5px;
+  color: #3f3f46; max-height: 110px; overflow-y: auto; white-space: pre-wrap; line-height: 1.45;
 }
-.hpd-actions { display: flex; gap: 7px; }
+.hpd-actions { display: flex; gap: 8px; }
 .hpd-act-btn {
-  flex: 1; padding: 7px 10px; border-radius: 9px; border: 1px solid rgba(94,234,212,0.4);
-  background: #0d9488; color: #fff; font-weight: 700; font-size: 11.5px; cursor: pointer;
+  flex: 1; padding: 8px 10px; border-radius: 8px; border: 1px solid #18181b;
+  background: #18181b; color: #faf9f5; font-weight: 500; font-size: 11.5px; cursor: pointer;
 }
+.hpd-act-btn:hover { background: #8c5a3c; border-color: #8c5a3c; }
 .hpd-act-btn.sec {
-  background: rgba(30,41,59,0.9); border-color: rgba(125,211,252,0.4); color: #bae6fd;
+  background: #ffffff; border-color: #d6d1c6; color: #27272a;
 }
+.hpd-act-btn.sec:hover { background: #efece4; color: #18181b; border-color: #18181b; }
 .hpd-roi-card {
-  border: 1px solid rgba(148,163,184,0.22); border-radius: 11px; padding: 10px 11px;
-  background: rgba(30, 41, 59, 0.65); display: flex; flex-direction: column; gap: 6px;
+  border: 1px solid #e3dfd6; border-radius: 10px; padding: 11px 12px;
+  background: #ffffff; display: flex; flex-direction: column; gap: 6px;
 }
 .hpd-roi-card.matched {
-  border-color: #2dd4bf; background: linear-gradient(180deg, rgba(13,148,136,0.24), rgba(15,23,42,0.85));
+  border-color: #cbbba8; background: #fdfbf7;
 }
-.hpd-roi-kpis { display: grid; grid-template-columns: repeat(3, 1fr); gap: 5px; margin-top: 3px; }
+.hpd-roi-kpis { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; margin-top: 4px; }
 .hpd-roi-kpi {
-  background: rgba(2,6,23,0.55); border-radius: 7px; padding: 5px 6px; text-align: center;
+  background: #f4f2ec; border: 1px solid #e6e2d8; border-radius: 7px; padding: 6px 6px; text-align: center;
 }
-.hpd-roi-kpi strong { display: block; font-size: 12px; color: #5eead4; }
-.hpd-roi-kpi span { font-size: 9.5px; color: #cbd5e1; }
+.hpd-roi-kpi strong { display: block; font-size: 11.5px; color: #6e4730; font-weight: 600; }
+.hpd-roi-kpi span { font-size: 9.5px; color: #6e6d68; }
 `;
 
 export function initHarmonyPlcTwinDrawer(opts: HarmonyPlcTwinDrawerOptions) {
@@ -244,135 +255,33 @@ export function initHarmonyPlcTwinDrawer(opts: HarmonyPlcTwinDrawerOptions) {
   const drawer = document.createElement("aside");
   drawer.id = "harmony-plc-drawer";
   drawer.hidden = true;
-  document.body.appendChild(drawer);
+  (document.getElementById("viewport") || document.body).appendChild(drawer);
 
   let activeTab: "plc" | "roi" = "plc";
   let lastLogJson = "";
 
-  function collapseRightRailForDrawer() {
-    const wb = document.getElementById("workbench");
-    if (wb && !wb.classList.contains("right-collapsed")) {
-      wb.classList.add("right-collapsed");
-      document.getElementById("toggle-right-rail")?.classList.add("active");
-      window.dispatchEvent(new Event("resize"));
-    }
-  }
-
-  function syncPlcDrawerBounds() {
-    if (drawer.hidden) return;
-    const vp = document.getElementById("viewport");
-    if (vp?.dataset.mode === "2d") {
-      drawer.style.display = "none";
-      return;
-    }
-    drawer.style.display = "flex";
-    const rightRail = document.getElementById("context-panel");
-    const toolbar = document.querySelector<HTMLElement>(".stage-toolbar");
-    const guide = document.getElementById("workflow-guide-strip");
-    const remyBar = document.getElementById("remy-stage-bar");
-
-    let rightOffset = 18;
-    if (rightRail) {
-      const rr = rightRail.getBoundingClientRect();
-      if (rr.width > 20 && rr.left < window.innerWidth - 20) {
-        rightOffset = Math.max(18, Math.round(window.innerWidth - rr.left + 14));
-      }
-    }
-    let topOffset = 114;
-    if (toolbar) {
-      const tr = toolbar.getBoundingClientRect();
-      if (tr.height > 0) topOffset = Math.max(topOffset, Math.round(tr.bottom + 8));
-    }
-    if (guide && !guide.hidden) {
-      const gr = guide.getBoundingClientRect();
-      if (gr.height > 0 && gr.bottom > 40) topOffset = Math.max(topOffset, Math.round(gr.bottom + 8));
-    }
-    if (remyBar && !remyBar.hidden && remyBar.style.display !== "none") {
-      const br = remyBar.getBoundingClientRect();
-      if (br.height > 0 && br.bottom > 60) topOffset = Math.max(topOffset, Math.round(br.bottom + 10));
-    }
-    let bottomLimit = window.innerHeight - 48;
-    const twinDock = document.getElementById("twin-stage-dock");
-    if (twinDock) {
-      const dr = twinDock.getBoundingClientRect();
-      const drawerW = Math.min(408, window.innerWidth - 36);
-      const drawerRightX = window.innerWidth - rightOffset;
-      const drawerLeftX = drawerRightX - drawerW;
-      const horizOverlaps = dr.width > 20 && dr.height > 20 && dr.right > drawerLeftX - 10 && dr.left < drawerRightX + 10;
-      if (horizOverlaps && dr.top > topOffset + 180) {
-        bottomLimit = Math.min(bottomLimit, Math.round(dr.top - 12));
-      }
-    }
-    drawer.style.top = `${topOffset}px`;
-    drawer.style.right = `${rightOffset}px`;
-    drawer.style.maxHeight = `${Math.max(220, bottomLimit - topOffset)}px`;
-  }
-
-  window.addEventListener("resize", syncPlcDrawerBounds);
-  window.addEventListener("actiscape:remy-bar-layout", syncPlcDrawerBounds);
-  const wbNode = document.getElementById("workbench");
-  if (wbNode) {
-    new MutationObserver(() => {
-      syncPlcDrawerBounds();
-      setTimeout(syncPlcDrawerBounds, 90);
-    }).observe(wbNode, { attributes: true, attributeFilter: ["class", "style"] });
-  }
-  const vpNode = document.getElementById("viewport");
-  if (vpNode) {
-    new MutationObserver(syncPlcDrawerBounds).observe(vpNode, { attributes: true, attributeFilter: ["data-mode"] });
-  }
-  const attachTwinDockObserver = () => {
-    const td = document.getElementById("twin-stage-dock");
-    if (!td) return;
-    new MutationObserver(() => {
-      syncPlcDrawerBounds();
-      setTimeout(syncPlcDrawerBounds, 60);
-    }).observe(td, { attributes: true, attributeFilter: ["class", "style", "hidden"] });
-    if (typeof ResizeObserver !== "undefined") {
-      new ResizeObserver(syncPlcDrawerBounds).observe(td);
-    }
-  };
-  setTimeout(attachTwinDockObserver, 120);
-
-  function getDomainEvents(track: IndustryRoiSpec["key"], plan?: Plan) {
-    const sig = `${plan?.name || ""} ${(plan?.source as any)?.templateId || ""}`;
+  function getDomainEvents(track: IndustryRoiSpec["key"]) {
     if (track === "store") {
       return [
-        { id: "vip_cinema", title: "VIP 步入 98寸影院体验舱", sub: "60GHz 感知 -> 遮光帘合拢 + Sound X", mode: "cinema" as HarmonySceneMode, alert: false },
-        { id: "store_welcome", title: "旗舰展厅迎宾导览声光", sub: "S2 中控屏 -> 4000K 全舱迎宾光效", mode: "welcome" as HarmonySceneMode, alert: false },
-        { id: "ideahub_sign", title: "签约室大屏方案协同投屏", sub: "PLC 总线 -> 5000K 专注会审照明", mode: "focus" as HarmonySceneMode, alert: false },
-        { id: "store_guard", title: "闭店离场全域节能布防", sub: "全舱雷达守卫 | 待机节电 28%", mode: "away_guard" as HarmonySceneMode, alert: false },
+        { id: "vip_cinema", title: "顾客步入观影体验区", sub: "窗帘缓缓合拢，灯光调暗并开启音响", mode: "cinema" as HarmonySceneMode, alert: false },
+        { id: "store_welcome", title: "展厅迎宾暖光模式", sub: "全厅 4000K 自然暖白光柔和点亮", mode: "welcome" as HarmonySceneMode, alert: false },
+        { id: "ideahub_sign", title: "洽谈区投屏沟通方案", sub: "切换清爽明亮照明，看清图纸与样板色卡", mode: "focus" as HarmonySceneMode, alert: false },
+        { id: "store_guard", title: "闭店离场自动节能", sub: "关闭非必要照明与屏幕，保持安静值守", mode: "away_guard" as HarmonySceneMode, alert: false },
       ];
     }
     if (track === "embodied_edu") {
       return [
-        { id: "robot_patrol", title: "具身机器人驶入演练实训区", sub: "60GHz 追踪 -> 5000K 高显色无影照明", mode: "focus" as HarmonySceneMode, alert: false },
-        { id: "seminar_cast", title: "多组围合研讨白板投屏", sub: "S2 面板 -> IdeaHub 协同大屏唤醒", mode: "welcome" as HarmonySceneMode, alert: false },
-        { id: "demo_theater", title: "科研成果沉浸路演暗场", sub: "PLC 调光 15% + 空间音频扩声", mode: "cinema" as HarmonySceneMode, alert: false },
-        { id: "lab_guard", title: "实验室夜间无人安全值守", sub: "算力高柜与全向毫米波静默安防", mode: "away_guard" as HarmonySceneMode, alert: false },
-      ];
-    }
-    if (/茶室|品茗|禅意|书斋|tearoom/i.test(sig)) {
-      return [
-        { id: "tea_welcome", title: "主客入席东方烹茶雅集", sub: "S2 中控屏 -> 3000K 宣纸暖光 + 古琴雅乐", mode: "welcome" as HarmonySceneMode, alert: false },
-        { id: "curio_wash", title: "驻足博古架赏器重点补光", sub: "60GHz 感知 -> 博古格暗藏高显色洗墙光", mode: "focus" as HarmonySceneMode, alert: false },
-        { id: "zen_reading", title: "罗汉榻静思阅读竹帘调光", sub: "PLC 总线 -> 电动纱帘柔化日光 + 护眼灯", mode: "cinema" as HarmonySceneMode, alert: false },
-        { id: "tea_guard", title: "离席静默恒温恒湿护器", sub: "珍藏茶器木作防潮新风 + 雷达布防", mode: "away_guard" as HarmonySceneMode, alert: false },
-      ];
-    }
-    if (track === "eldercare") {
-      return [
-        { id: "night_wakeup", title: "夜间 02:15 长辈离床起夜", sub: "60GHz 捕获 -> 2700K 床底柔光渐亮 15%", mode: "night_care" as HarmonySceneMode, alert: false },
-        { id: "fall_emergency", title: "卧室/通道异常跌倒告警", sub: "姿态雷达 -> PLC 11ms 上报 S2 与家属端", mode: "night_care" as HarmonySceneMode, alert: true },
-        { id: "wardrobe_light", title: "走近高衣柜感应防眩补光", sub: "PLC 照明驱动 -> 3500K 柜前柔和取衣光", mode: "focus" as HarmonySceneMode, alert: false },
-        { id: "morning_wake", title: "清晨 07:00 柔和唤醒通风", sub: "电动纱帘缓开 35% + 新风微正压换气", mode: "welcome" as HarmonySceneMode, alert: false },
+        { id: "robot_patrol", title: "实训区开启明亮无影光", sub: "5000K 清爽护眼照明，方便观察设备走位", mode: "focus" as HarmonySceneMode, alert: false },
+        { id: "seminar_cast", title: "小组研讨投屏交流", sub: "唤醒研讨大屏，保持桌面柔和明亮光线", mode: "welcome" as HarmonySceneMode, alert: false },
+        { id: "demo_theater", title: "成果汇报暗场投影", sub: "调低顶灯亮度并配合扩声音响", mode: "cinema" as HarmonySceneMode, alert: false },
+        { id: "lab_guard", title: "夜间闭馆安全节能", sub: "关闭工位照明，保留机柜与通道安防感应", mode: "away_guard" as HarmonySceneMode, alert: false },
       ];
     }
     return [
-      { id: "home_welcome", title: "推门归家全屋 PLC 迎宾", sub: "4000K 暖白渐亮 + 梦幻帘开启 + 新风预调", mode: "welcome" as HarmonySceneMode, alert: false },
-      { id: "home_cinema", title: "客厅 4K 巨幕影院沉浸联动", sub: "电动遮光帘闭合 + 2800K 灯带 + Sound X", mode: "cinema" as HarmonySceneMode, alert: false },
-      { id: "night_care_home", title: "深夜起夜毫米波柔光循迹", sub: "60GHz 感知 -> 15% 地脚柔光零摸黑导引", mode: "night_care" as HarmonySceneMode, alert: false },
-      { id: "away_guard_home", title: "离家一键全域节能与安防", sub: "全屋灯具待机断电 + 60GHz 雷达布防", mode: "away_guard" as HarmonySceneMode, alert: false },
+      { id: "night_wakeup", title: "夜里长辈下床起夜", sub: "感应起身，自动亮起低位柔和夜灯不刺眼", mode: "night_care" as HarmonySceneMode, alert: false },
+      { id: "fall_emergency", title: "卫生间跌倒及时提醒", sub: "感应到异常跌倒，立即亮灯并通知家人手机", mode: "night_care" as HarmonySceneMode, alert: true },
+      { id: "home_cinema", title: "客厅周末观影暗场", sub: "电动窗帘自动合拢，配合柔和背光与音响", mode: "cinema" as HarmonySceneMode, alert: false },
+      { id: "home_welcome", title: "推门回家温暖亮灯", sub: "玄关与客厅暖白灯光渐亮，新风提前换气", mode: "welcome" as HarmonySceneMode, alert: false },
     ];
   }
 
@@ -383,32 +292,22 @@ export function initHarmonyPlcTwinDrawer(opts: HarmonyPlcTwinDrawerOptions) {
     const track = matchIndustryTrackForPlan(plan);
     const ctrl = (window as any).__actiscapeHarmonyDevices;
     const devs = (ctrl?.getDevices?.() || (plan?.source as any)?.harmonyDevices || []) as any[];
-    const radarCnt = Math.max(
-      1,
-      devs.filter((d) => d.kind === "radar_60g").length ||
-        ((plan?.source as any)?.safetyProfile?.radarSensors?.length || 0) ||
-        Math.min(6, plan?.rooms?.length || 1),
-    );
-    const screenCnt = devs.filter((d) => d.kind === "smart_screen_v5").length;
-    const s2Cnt = Math.max(1, devs.filter((d) => d.kind === "control_panel_s2").length || 1);
-    const soundCnt = Math.max(1, devs.filter((d) => d.kind === "sound_x").length || 1);
-    const edgeMountText =
-      screenCnt > 0
-        ? `挂载 60GHz 雷达×${radarCnt} | 智慧屏×${screenCnt} | Sound X×${soundCnt}`
-        : `挂载 60GHz 雷达×${radarCnt} | S2 中控屏×${s2Cnt} | Sound X×${soundCnt}`;
+    const radarCnt = Math.max(1, devs.filter((d) => d.kind === "radar_60g").length || ((plan?.source as any)?.safetyProfile?.radarSensors?.length ? 1 : 2));
+    const screenCnt = devs.filter((d) => d.kind === "smart_screen_v5").length || 1;
+    const soundCnt = devs.filter((d) => d.kind === "sound_x").length || 1;
     const compiled = plan ? compileUniversalAuXau(plan) : null;
-    const events = getDomainEvents(track, plan);
+    const events = getDomainEvents(track);
 
     if (!lastLogJson && proj) {
       const sampleUnit = compiled?.units?.[0];
       lastLogJson = JSON.stringify(
         {
-          bus: "HarmonyOS-PLC-IoT (99.99% Powerline)",
-          activeXau: sampleUnit?.xauCode || "XAU-101",
-          boundAuCluster: sampleUnit?.au.title || "主空间活动簇",
-          chain: sampleUnit?.harmonyDeviceLabel || "60GHz 雷达 -> PLC 主机 -> 2700K 柔光灯带",
-          downlinkLatencyMs: 14,
-          status: "READY_FOR_ACTUATION",
+          bus: "HarmonyOS-PLC-IoT (Powerline)",
+          sensor: "HarmonyOS_60GHz_Radar",
+          zone: sampleUnit?.au.title || "主生活区",
+          chain: sampleUnit?.harmonyDeviceLabel || "顶装感应器 -> 全屋主机 -> 柔和灯带",
+          latencyMs: 14,
+          status: "READY",
         },
         null,
         2,
@@ -423,14 +322,14 @@ export function initHarmonyPlcTwinDrawer(opts: HarmonyPlcTwinDrawerOptions) {
     drawer.innerHTML = `
       <div class="hpd-head">
         <div>
-          <small>HUAWEI CLOUD-EDGE-DEVICE SYNERGY</small>
-          <strong>华为「端-云-边」软硬联动与行业价值台</strong>
+          <small>灯光 ｜ 窗帘 ｜ 顶装感应 ｜ 落地实账</small>
+          <strong>全屋智能设备联动与省心实账</strong>
         </div>
         <button type="button" class="hpd-close" id="hpd-close-btn" title="收起面板">×</button>
       </div>
       <div class="hpd-tabs">
-        <button type="button" class="hpd-tab ${activeTab === "plc" ? "active" : ""}" data-hpd-tab="plc">⚡ 鸿蒙 PLC 实时软硬闭环</button>
-        <button type="button" class="hpd-tab ${activeTab === "roi" ? "active" : ""}" data-hpd-tab="roi">📈 四大行业量化应用价值</button>
+        <button type="button" class="hpd-tab ${activeTab === "plc" ? "active" : ""}" data-hpd-tab="plc">设备联动体验</button>
+        <button type="button" class="hpd-tab ${activeTab === "roi" ? "active" : ""}" data-hpd-tab="roi">落地省心实账</button>
       </div>
       <div class="hpd-scroll">
         ${
@@ -438,19 +337,19 @@ export function initHarmonyPlcTwinDrawer(opts: HarmonyPlcTwinDrawerOptions) {
             ? `
           <div class="hpd-topo">
             <div class="hpd-tier">
-              <div><b>端侧感知与触达</b><br><span>鸿蒙 6 手机 Remy 3DGS + 智能中控屏 S2</span></div>
-              <span style="color:#5eead4;font-weight:700;">在线</span>
+              <div><b>墙面开关面板与手机</b><br><span>进出门顺手一按，老人孩子都好操作</span></div>
+              <span style="color:#3f624d;font-weight:600;">已就绪</span>
             </div>
             <div class="hpd-tier cloud">
-              <div><b>云侧空间认知大脑</b><br><span>华为云 AgentArts + 盘古 RAG + ${compiled?.summary.xauCount || 3} 组 XAU</span></div>
-              <span style="color:#7dd3fc;font-weight:700;">已验真</span>
+              <div><b>按房间配好生活场景</b><br><span>已覆盖本案 ${compiled?.summary.xauCount || 3} 个日常活动区域</span></div>
+              <span style="color:#3f624d;font-weight:600;">已核对</span>
             </div>
             <div class="hpd-tier edge">
-              <div><b>边侧鸿蒙 PLC 有线主机</b><br><span>${edgeMountText}</span></div>
-              <span style="color:#fcd34d;font-weight:700;">14ms 闭环</span>
+              <div><b>电线直连稳定主机（断网也能用）</b><br><span>顶装感应器 ×${radarCnt} ｜ 智慧屏 ×${screenCnt} ｜ 音响 ×${soundCnt}</span></div>
+              <span style="color:#6e4730;font-weight:600;">响应快</span>
             </div>
           </div>
-          <div style="font-size:11.5px;font-weight:700;color:#cbd5e1;">点击触发 3D 传感器 -> PLC 总线 -> 物理声光演出：</div>
+          <div style="font-size:11.5px;font-weight:600;color:#3f3f46;">点击下方生活场景，在三维房间中直接预览灯光与窗帘变化：</div>
           <div class="hpd-events">
             ${events
               .map(
@@ -463,14 +362,13 @@ export function initHarmonyPlcTwinDrawer(opts: HarmonyPlcTwinDrawerOptions) {
               )
               .join("")}
           </div>
-          <div style="font-size:11px;color:#94a3b8;display:flex;justify-content:space-between;">
-            <span>HarmonyOS PLC 硬件下发指令报文</span>
-            <span style="color:#5eead4;">IEEE 1901.1 电力载波</span>
-          </div>
-          <pre class="hpd-console" id="hpd-console">${lastLogJson}</pre>
+          <details class="hpd-tech-details">
+            <summary>查看设备联动指令明细（供水电与智能安装师核对）</summary>
+            <pre class="hpd-console" id="hpd-console">${lastLogJson}</pre>
+          </details>
           <div class="hpd-actions">
-            <button type="button" class="hpd-act-btn" id="hpd-export-json">⬇ 导出鸿蒙 PLC 配置 (.json)</button>
-            <button type="button" class="hpd-act-btn sec" id="hpd-open-book">📄 打开全案交付方案书</button>
+            <button type="button" class="hpd-act-btn sec" id="hpd-export-json">导出水电点位清单</button>
+            <button type="button" class="hpd-act-btn" id="hpd-open-book">打开设计方案册</button>
           </div>
         `
             : `
@@ -479,12 +377,12 @@ export function initHarmonyPlcTwinDrawer(opts: HarmonyPlcTwinDrawerOptions) {
               (item) => `
             <div class="hpd-roi-card ${item.key === track ? "matched" : ""}">
               <div style="display:flex;justify-content:space-between;align-items:center;gap:6px;">
-                <span style="font-size:10.5px;font-weight:800;color:#5eead4;">${item.badge}${item.key === track ? " | 当前场景匹配赛道" : ""}</span>
-                <span style="font-size:10px;color:#94a3b8;">买单方：${item.buyer}</span>
+                <span style="font-size:10.5px;font-weight:600;color:#8c5a3c;">${item.badge}${item.key === track ? " ｜ 当前空间适用" : ""}</span>
+                <span style="font-size:10.5px;color:#78756e;">适用：${item.buyer}</span>
               </div>
-              <strong style="font-size:13px;color:#ffffff;">${item.title}</strong>
-              <div style="font-size:11.2px;color:#cbd5e1;line-height:1.48;"><b>行业痛点：</b>${item.painPoint}</div>
-              <div style="font-size:11.2px;color:#99f6e4;line-height:1.48;"><b>华为软硬解法：</b>${item.huaweiSynergy}</div>
+              <strong style="font-size:13px;color:#18181b;font-weight:600;">${item.title}</strong>
+              <div style="font-size:11.5px;color:#57554f;line-height:1.55;"><b>平时容易踩的坑：</b>${item.painPoint}</div>
+              <div style="font-size:11.5px;color:#3f624d;line-height:1.55;"><b>这套方案怎么解决：</b>${item.huaweiSynergy}</div>
               <div class="hpd-roi-kpis">
                 ${item.kpis.map((k) => `<div class="hpd-roi-kpi"><strong>${k.value}</strong><span>${k.label}</span></div>`).join("")}
               </div>
@@ -493,7 +391,7 @@ export function initHarmonyPlcTwinDrawer(opts: HarmonyPlcTwinDrawerOptions) {
             )
             .join("")}
           <div class="hpd-actions">
-            <button type="button" class="hpd-act-btn" id="hpd-open-book-roi">📄 在《全案交付方案书 A-06》查看完整商业测算 →</button>
+            <button type="button" class="hpd-act-btn" id="hpd-open-book-roi">在《空间设计方案册》第六章查看完整预算单 →</button>
           </div>
         `
         }
@@ -502,7 +400,6 @@ export function initHarmonyPlcTwinDrawer(opts: HarmonyPlcTwinDrawerOptions) {
 
     drawer.querySelector("#hpd-close-btn")?.addEventListener("click", () => {
       drawer.hidden = true;
-      window.dispatchEvent(new CustomEvent("actiscape:plc-drawer-visibility", { detail: { open: false } }));
     });
     drawer.querySelectorAll<HTMLButtonElement>("[data-hpd-tab]").forEach((b) => {
       b.addEventListener("click", () => {
@@ -516,8 +413,7 @@ export function initHarmonyPlcTwinDrawer(opts: HarmonyPlcTwinDrawerOptions) {
         const mode = (b.dataset.hpdMode as HarmonySceneMode) || "welcome";
         const isAlert = b.dataset.hpdAlert === "1";
         opts.setHarmonyMode(mode);
-        // Trigger 3D glowing PLC signal packet pulse from 60GHz radar -> PLC Host -> actuators!
-        (window as any).__actiscapeHarmonyDevices?.triggerPlcSignalPulse?.(isAlert ? "#ef4444" : "#2dd4bf", isAlert);
+        (window as any).__actiscapeHarmonyDevices?.triggerPlcSignalPulse?.(isAlert ? "#a63a2b" : "#8c5a3c", isAlert);
 
         const curProj = opts.getProject();
         const comp = curProj?.plan ? compileUniversalAuXau(curProj.plan) : null;
@@ -526,11 +422,10 @@ export function initHarmonyPlcTwinDrawer(opts: HarmonyPlcTwinDrawerOptions) {
           {
             event: evId,
             timestamp: new Date().toISOString(),
-            xauContract: matchedUnit?.xauCode || "XAU-101",
+            zone: matchedUnit?.au.title || "主生活区",
             sensorTrigger: isAlert ? "HarmonyOS_60GHz_Radar [FALL_POSTURE_ALERT]" : "HarmonyOS_60GHz_Radar [PRESENCE_DETECTED]",
             plcBusRoute: "Sensor -> HUAWEI_PLC_Host -> S2_Panel & DALI_Drivers",
             actuationMode: mode,
-            emergencyNotify: isAlert ? "ACTIVE (S2 Panel + Family HarmonyOS Push)" : "NONE",
             latencyMs: isAlert ? 11 : 14,
           },
           null,
@@ -542,8 +437,8 @@ export function initHarmonyPlcTwinDrawer(opts: HarmonyPlcTwinDrawerOptions) {
         b.classList.add("active");
         opts.notifyMessage(
           isAlert
-            ? "🚨 已触发 3D 60GHz 雷达跌倒告警脉冲 -> 鸿蒙 PLC 主机毫秒级联动 S2 中控屏与应急照明！"
-            : `⚡ 已沿鸿蒙 PLC 电力线总线下发「${b.textContent?.trim().split("\n")[0] || mode}」软硬闭环指令`,
+            ? "已模拟跌倒感应提醒：房间柔和亮灯并向家人手机发送提醒。"
+            : `已切换至「${b.textContent?.trim().split("\n")[0] || mode}」灯光与窗帘场景`,
         );
       });
     });
@@ -555,49 +450,46 @@ export function initHarmonyPlcTwinDrawer(opts: HarmonyPlcTwinDrawerOptions) {
       const url = URL.createObjectURL(blob);
       const a = document.createElement("a");
       a.href = url;
-      a.download = `${(cur.plan.name || "actiscape").replace(/\s+/g, "_")}_HarmonyOS_PLC_Config.json`;
+      a.download = `${(cur.plan.name || "actiscape").replace(/\s+/g, "_")}_SmartHome_Config.json`;
       a.click();
       setTimeout(() => URL.revokeObjectURL(url), 1000);
-      opts.notifyMessage("已导出可直接用于华为鸿蒙全屋智能主机的 PLC 场景联动配置包 (.json)");
+      opts.notifyMessage("已导出全屋智能场景安装配置文件 (.json)");
     });
     drawer.querySelector("#hpd-open-book")?.addEventListener("click", () => opts.openProposalBook("A-06"));
     drawer.querySelector("#hpd-open-book-roi")?.addEventListener("click", () => opts.openProposalBook("A-06"));
   }
 
+  const ensureClearRightSpace = () => {
+    const wb = document.getElementById("workbench");
+    if (wb && !wb.classList.contains("right-collapsed")) {
+      wb.classList.add("right-collapsed");
+      document.getElementById("toggle-right-rail")?.classList.remove("active");
+      window.dispatchEvent(new Event("resize"));
+    }
+  };
   return {
     open: (tab: "plc" | "roi" = "plc") => {
       activeTab = tab;
-      collapseRightRailForDrawer();
+      ensureClearRightSpace();
       drawer.hidden = false;
       render();
-      syncPlcDrawerBounds();
-      setTimeout(syncPlcDrawerBounds, 70);
-      window.dispatchEvent(new CustomEvent("actiscape:plc-drawer-visibility", { detail: { open: true } }));
     },
     toggle: (tab: "plc" | "roi" = "plc") => {
       if (!drawer.hidden && activeTab === tab) {
         drawer.hidden = true;
-        window.dispatchEvent(new CustomEvent("actiscape:plc-drawer-visibility", { detail: { open: false } }));
       } else {
         activeTab = tab;
-        collapseRightRailForDrawer();
+        ensureClearRightSpace();
         drawer.hidden = false;
         render();
-        syncPlcDrawerBounds();
-        setTimeout(syncPlcDrawerBounds, 70);
-        window.dispatchEvent(new CustomEvent("actiscape:plc-drawer-visibility", { detail: { open: true } }));
       }
     },
     refresh: () => {
       lastLogJson = "";
-      if (!drawer.hidden) {
-        render();
-        syncPlcDrawerBounds();
-      }
+      if (!drawer.hidden) render();
     },
     close: () => {
       drawer.hidden = true;
-      window.dispatchEvent(new CustomEvent("actiscape:plc-drawer-visibility", { detail: { open: false } }));
     },
   };
 }

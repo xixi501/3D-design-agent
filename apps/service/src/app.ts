@@ -486,6 +486,10 @@ export async function createApp(options: {
         return result;
       },
     );
+  try {
+    (app.server as any).keepAliveTimeout = 65000;
+    (app.server as any).headersTimeout = 66000;
+  } catch {}
   app.get("/api/projects/:id/events", async (req, reply) => {
     const id = (req.params as any).id,
       project = store.get(id);
@@ -520,7 +524,7 @@ export async function createApp(options: {
           stream.end();
         } catch {}
       }
-    }, 22000);
+    }, 55000);
     req.raw.on("close", () => {
       clearInterval(heartbeat);
       clearTimeout(cleanRotate);

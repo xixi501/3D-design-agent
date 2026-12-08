@@ -1575,7 +1575,10 @@ export class ThreeView {
             }
           }
 
-          const areaM2 = Number(((rc.w * rc.h) / 1e6).toFixed(1));
+          const polyMm2 = rects.length
+            ? rects.reduce((acc: number, p: any) => acc + Math.max(0, p.w || 0) * Math.max(0, p.h || 0), 0)
+            : rc.w * rc.h;
+          const areaM2 = Number((Math.max(2_500_000, polyMm2) / 1e6).toFixed(1));
           if (areaM2 < 1.8) return;
           const cleanId = String(rm.id || `${prefix}-rm-${idx}`).replace(/[^a-zA-Z0-9_-]/g, "_");
           zones.push({
@@ -1884,11 +1887,28 @@ export class ThreeView {
     const w = this.host.clientWidth,
       h = this.host.clientHeight;
     if (!w || !h) return;
+    const sizeKey = `${w}x${h}@${this.renderer.getPixelRatio()}`;
+    if ((this as any)._lastSizeKey === sizeKey) return;
+    (this as any)._lastSizeKey = sizeKey;
     this.camera.aspect = w / h;
     this.camera.updateProjectionMatrix();
     this.renderer.setSize(w, h);
     this.realism?.setSize(w, h);
     this.invalidate();
+    if (this.plan) {
+      try {
+        this.updateAdaptiveSprites();
+        const stylized = ["diorama", "colorplan"].includes((this.plan as any)?.look?.style);
+        if (!stylized && this.realism) {
+          this.realism.renderInteractive();
+        } else {
+          this.ensureEnv();
+          this.renderer.render(this.scene, this.camera);
+        }
+      } catch {
+        // Fallback to next animation loop tick
+      }
+    }
   }
   box(
     w: number,
@@ -2370,17 +2390,24 @@ export class ThreeView {
         const title = displayRoomName(
           plan.rooms.find((r) => r.id === label.id) || label,
         );
-        const area = Math.round((room.bb.w * room.bb.h) / 100000) / 10;
-        const sprite = this.roomSprite(`${title} · ${area}㎡`);
-        sprite.position.set(
-          (room.bb.x + room.bb.w / 2) / 1000,
-          1.55,
-          (room.bb.y + room.bb.h / 2) / 1000,
-        );
-        sprite.visible = !this.walking && this.labelsVisible;
+        const rectsMm2 = Array.isArray((room as any).rects) && (room as any).rects.length
+          ? (room as any).rects.reduce((acc: number, b: any) => acc + Math.max(0, b.w || 0) * Math.max(0, b.h || 0), 0)
+          : room.bb.w * room.bb.h;
+        const area = Math.round((Math.max(2_500_000, rectsMm2) / 1_000_000) * 10) / 10;
+        const sprite = this.roomSprite(`${title}  ${area} m²`);
+        let lx = (room.bb.x + room.bb.w / 2) / 1000;
+        let ly = 1.42;
+        let lz = (room.bb.y + room.bb.h / 2) / 1000;
+        for (const prev of this.roomLabels) {
+          if (Math.hypot(prev.position.x - lx, prev.position.z - lz) < 2.35 && Math.abs(prev.position.y - ly) < 0.36) {
+            ly += 0.36;
+            lz += 0.45;
+          }
+        }
+        sprite.position.set(lx, ly, lz);
         this.root.add(sprite);
         const overlayHiding = Boolean((window as any).__actiscapeXauOverlay?.isEnabled?.() || (window as any).__actiscapeSafetyOverlayActive);
-        sprite.visible = !overlayHiding && !this.walking && this.cameraPreset !== "eyelevel" && this.labelsVisible;
+        sprite.visible = !overlayHiding && !this.groundFloorHidden && !this.walking && this.cameraPreset !== "eyelevel" && this.labelsVisible;
         this.roomLabels.push(sprite);
       }
       const ceiling = ei(label);
@@ -3279,36 +3306,37 @@ export class ThreeView {
     this.invalidate();
   }
   private roomSprite(text: string) {
-    const padX = 36;
-    const pillH = 92;
+    const padX = 32;
+    const pillH = 80;
+    const fontSpec = '600 34px "ActiScapeSans","Noto Sans SC","PingFang SC",sans-serif';
     const measureCanvas = document.createElement("canvas");
     const mctx = measureCanvas.getContext("2d")!;
-    mctx.font = '600 40px "Inter","PingFang SC","Microsoft YaHei",sans-serif';
-    const textW = Math.min(620, Math.ceil(mctx.measureText(text).width));
-    const pillW = Math.max(200, textW + padX * 2);
+    mctx.font = fontSpec;
+    const textW = Math.min(600, Math.ceil(mctx.measureText(text).width));
+    const pillW = Math.max(188, textW + padX * 2);
     const canvas = document.createElement("canvas");
     canvas.width = pillW + 24;
     canvas.height = pillH + 24;
     const ctx = canvas.getContext("2d")!;
     ctx.clearRect(0, 0, canvas.width, canvas.height);
 
-    ctx.shadowColor = "rgba(15, 23, 42, 0.32)";
-    ctx.shadowBlur = 12;
-    ctx.shadowOffsetY = 3;
-    ctx.fillStyle = "rgba(20, 23, 28, 0.86)";
+    ctx.shadowColor = "rgba(24, 24, 27, 0.12)";
+    ctx.shadowBlur = 10;
+    ctx.shadowOffsetY = 2;
+    ctx.fillStyle = "rgba(250, 249, 245, 0.95)";
     ctx.beginPath();
-    ctx.roundRect(12, 12, pillW, pillH, pillH / 2);
+    ctx.roundRect(12, 12, pillW, pillH, 16);
     ctx.fill();
     ctx.shadowColor = "transparent";
-    ctx.strokeStyle = "rgba(255, 255, 255, 0.34)";
-    ctx.lineWidth = 3;
+    ctx.strokeStyle = "rgba(140, 90, 60, 0.34)";
+    ctx.lineWidth = 2.2;
     ctx.stroke();
 
-    ctx.fillStyle = "#ffffff";
-    ctx.font = '600 40px "Inter","PingFang SC","Microsoft YaHei",sans-serif';
+    ctx.fillStyle = "#18181b";
+    ctx.font = fontSpec;
     ctx.textAlign = "center";
     ctx.textBaseline = "middle";
-    ctx.fillText(text, canvas.width / 2, canvas.height / 2 + 1, pillW - padX * 1.4);
+    ctx.fillText(text, canvas.width / 2, canvas.height / 2 + 1, pillW - padX * 1.3);
 
     const texture = new THREE.CanvasTexture(canvas);
     texture.colorSpace = THREE.SRGBColorSpace;
@@ -4084,6 +4112,7 @@ export class ThreeView {
 
   public setGroundFloorVisible(visible: boolean): void {
     this.groundFloorHidden = !visible;
+    this.root.visible = visible;
     this.envelopeLayer.visible = visible;
     this.pickLayer.visible = visible;
     for (const label of this.roomLabels) {

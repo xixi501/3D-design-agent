@@ -121,22 +121,26 @@ export function initAiRenderPlugin(opts: AiRenderPluginOptions) {
         align-items: center;
         justify-content: space-between;
         gap: 14px;
-        padding: 14px 20px;
-        background: #ffffff;
-        border-bottom: 1px solid rgba(15, 23, 42, 0.08);
+        padding: 15px 22px;
+        background: #f2efe7;
+        border-bottom: 1px solid #e3dfd6;
       }
+      .air-modal input[type="checkbox"] { accent-color: #18181b !important; }
+      .air-head h2 { font-family: var(--font-serif, "ActiScapeSerif", serif) !important; font-weight: 600 !important; }
+      .air-kicker { color: #8c5a3c !important; font-weight: 500 !important; letter-spacing: 0.06em !important; }
+      .air-studio-pill { color: #6e4730 !important; }
       .air-head-left { display: flex; align-items: center; gap: 14px; min-width: 0; }
-      .air-kicker { font-size: 11px; letter-spacing: 0.08em; font-weight: 700; color: #0f766e; }
-      .air-head h2 { margin: 2px 0 0; font-size: 18px; font-weight: 700; color: #17375e; display: flex; align-items: center; gap: 8px; }
+      .air-kicker { font-size: 11px; letter-spacing: 0.08em; font-weight: 700; color: #18181b; }
+      .air-head h2 { margin: 2px 0 0; font-size: 18px; font-weight: 700; color: #18181b; display: flex; align-items: center; gap: 8px; }
       .air-studio-pill {
         display: inline-flex;
         align-items: center;
         gap: 6px;
         padding: 6px 12px;
         border-radius: 999px;
-        background: #eef6f4;
-        border: 1px solid #cce5df;
-        color: #0f766e;
+        background: #f3ece5;
+        border: 1px solid #e2d5c6;
+        color: #18181b;
         font-size: 12.5px;
         font-weight: 700;
         white-space: nowrap;
@@ -191,9 +195,9 @@ export function initAiRenderPlugin(opts: AiRenderPluginOptions) {
       .air-meta-pill {
         font-size: 12px;
         font-weight: 600;
-        color: #0f766e;
-        background: #ecfdf5;
-        border: 1px solid #a7f3d0;
+        color: #18181b;
+        background: #f3f1eb;
+        border: 1px solid #dcd7cb;
         padding: 5px 11px;
         border-radius: 999px;
       }
@@ -244,11 +248,11 @@ export function initAiRenderPlugin(opts: AiRenderPluginOptions) {
         transition: border-color 0.16s ease, box-shadow 0.16s ease, transform 0.16s ease;
       }
       .air-shot-card.is-selected {
-        border-color: rgba(15, 118, 110, 0.45);
+        border-color: rgba(140, 90, 60, 0.45);
       }
       .air-shot-card.is-done {
-        border-color: #0f766e;
-        box-shadow: 0 6px 20px rgba(15, 118, 110, 0.12);
+        border-color: #18181b;
+        box-shadow: 0 6px 20px rgba(140, 90, 60, 0.12);
       }
       .air-shot-card:hover { transform: translateY(-1px); box-shadow: 0 8px 22px rgba(15, 23, 42, 0.09); }
       .air-shot-thumb {
@@ -274,8 +278,8 @@ export function initAiRenderPlugin(opts: AiRenderPluginOptions) {
         font-weight: 700;
         backdrop-filter: blur(6px);
       }
-      .air-shot-badge.mode-overview { background: rgba(23, 55, 94, 0.84); color: #fff; }
-      .air-shot-badge.mode-room { background: rgba(15, 118, 110, 0.86); color: #fff; }
+      .air-shot-badge.mode-overview { background: rgba(24, 24, 27, 0.82); color: #fff; }
+      .air-shot-badge.mode-room { background: rgba(140, 90, 60, 0.86); color: #fff; }
       .air-shot-status {
         position: absolute;
         right: 8px;
@@ -287,7 +291,7 @@ export function initAiRenderPlugin(opts: AiRenderPluginOptions) {
         background: rgba(255, 255, 255, 0.92);
         color: #334155;
       }
-      .air-shot-status.done { background: #0f766e; color: #fff; }
+      .air-shot-status.done { background: #18181b; color: #fff; }
       .air-shot-status.rendering { background: #d97706; color: #fff; }
       .air-shot-status.error { background: #dc2626; color: #fff; }
       .air-shot-rendering-mask {
@@ -362,7 +366,7 @@ export function initAiRenderPlugin(opts: AiRenderPluginOptions) {
         white-space: nowrap;
       }
       .air-shot-dl {
-        color: #0f766e;
+        color: #18181b;
         text-decoration: none;
         font-weight: 600;
         white-space: nowrap;
@@ -380,7 +384,7 @@ export function initAiRenderPlugin(opts: AiRenderPluginOptions) {
         min-width: 0;
         border: 1px solid rgba(15, 23, 42, 0.14);
         background: #f8fafc;
-        color: #17375e;
+        color: #18181b;
         padding: 6px 10px;
         border-radius: 8px;
         font-size: 12px;
@@ -390,16 +394,16 @@ export function initAiRenderPlugin(opts: AiRenderPluginOptions) {
         text-align: center;
         flex-shrink: 0;
       }
-      .air-shot-act:hover:not(:disabled) { background: #17375e; color: #fff; border-color: #17375e; }
+      .air-shot-act:hover:not(:disabled) { background: #18181b; color: #fff; border-color: #18181b; }
       .air-shot-act.primary {
-        border-color: rgba(15, 118, 110, 0.35);
-        background: #f0fdfa;
-        color: #0f766e;
+        border-color: rgba(140, 90, 60, 0.35);
+        background: #faf9f5;
+        color: #18181b;
       }
       .air-shot-act.primary:hover:not(:disabled) {
-        background: #0f766e;
+        background: #18181b;
         color: #fff;
-        border-color: #0f766e;
+        border-color: #18181b;
       }
       .air-shot-act:disabled { opacity: 0.48; cursor: not-allowed; }
 
@@ -453,8 +457,8 @@ export function initAiRenderPlugin(opts: AiRenderPluginOptions) {
         height: 40px;
         border-radius: 50%;
         background: #ffffff;
-        border: 2px solid #0f766e;
-        color: #0f766e;
+        border: 2px solid #18181b;
+        color: #18181b;
         display: flex;
         align-items: center;
         justify-content: center;
@@ -473,7 +477,7 @@ export function initAiRenderPlugin(opts: AiRenderPluginOptions) {
         pointer-events: none;
       }
       .air-corner-tag.left { left: 12px; background: rgba(15, 23, 42, 0.72); color: #fff; }
-      .air-corner-tag.right { right: 12px; background: rgba(15, 118, 110, 0.9); color: #fff; }
+      .air-corner-tag.right { right: 12px; background: rgba(140, 90, 60, 0.9); color: #fff; }
       .air-side-grid {
         width: 100%;
         height: 100%;
@@ -521,7 +525,7 @@ export function initAiRenderPlugin(opts: AiRenderPluginOptions) {
         padding: 0;
         text-align: left;
       }
-      .air-hist-item.active { border-color: #0f766e; }
+      .air-hist-item.active { border-color: #18181b; }
       .air-hist-item img { width: 100%; height: 64px; object-fit: cover; display: block; }
       .air-hist-item span { display: block; padding: 4px 6px; font-size: 11px; color: #334155; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 
@@ -539,7 +543,7 @@ export function initAiRenderPlugin(opts: AiRenderPluginOptions) {
       .air-sec-title {
         font-size: 13px;
         font-weight: 700;
-        color: #17375e;
+        color: #18181b;
         margin-bottom: 8px;
         display: flex;
         align-items: center;
@@ -561,8 +565,8 @@ export function initAiRenderPlugin(opts: AiRenderPluginOptions) {
         white-space: normal;
         transition: all 0.15s ease;
       }
-      .air-preset:hover { border-color: rgba(15, 118, 110, 0.45); background: #f3faf8; }
-      .air-preset.active { border-color: #0f766e; background: #ecfdf5; box-shadow: 0 0 0 1px #0f766e; }
+      .air-preset:hover { border-color: rgba(140, 90, 60, 0.45); background: #f3faf8; }
+      .air-preset.active { border-color: #18181b; background: #f3f1eb; box-shadow: 0 0 0 1px #18181b; }
       .air-swatches { display: flex; gap: 4px; margin-bottom: 5px; }
       .air-swatches i { width: 12px; height: 12px; border-radius: 50%; border: 1px solid rgba(0,0,0,0.12); display: inline-block; }
       .air-preset-name { font-size: 12.5px; font-weight: 700; color: #0f172a; display: block; }
@@ -583,7 +587,7 @@ export function initAiRenderPlugin(opts: AiRenderPluginOptions) {
         overflow: hidden;
         text-overflow: ellipsis;
       }
-      .air-mood.active { border-color: #17375e; background: #eff6ff; color: #17375e; }
+      .air-mood.active { border-color: #18181b; background: #eff6ff; color: #18181b; }
 
       .air-cam-toggle { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
       .air-cam-btn {
@@ -596,7 +600,7 @@ export function initAiRenderPlugin(opts: AiRenderPluginOptions) {
         font-weight: 600;
         cursor: pointer;
       }
-      .air-cam-btn.active { border-color: #0f766e; background: #ecfdf5; color: #0f766e; }
+      .air-cam-btn.active { border-color: #18181b; background: #f3f1eb; color: #18181b; }
 
       .air-textarea {
         width: 100%;
@@ -616,7 +620,7 @@ export function initAiRenderPlugin(opts: AiRenderPluginOptions) {
         border: 0 !important;
         border-radius: 12px;
         padding: 12px 16px;
-        background: linear-gradient(135deg, #17375e 0%, #0f766e 100%) !important;
+        background: linear-gradient(135deg, #18181b 0%, #18181b 100%) !important;
         color: #ffffff !important;
         font-size: 14px;
         font-weight: 700;
@@ -626,13 +630,13 @@ export function initAiRenderPlugin(opts: AiRenderPluginOptions) {
         justify-content: center;
         gap: 8px;
         opacity: 1 !important;
-        box-shadow: 0 8px 22px rgba(15, 118, 110, 0.25);
+        box-shadow: 0 8px 22px rgba(140, 90, 60, 0.25);
       }
       .air-primary-btn:hover:not(:disabled),
       #air-generate.air-primary-btn:hover:not(:disabled) {
         background: linear-gradient(135deg, #122c4d 0%, #0b5d56 100%) !important;
         color: #ffffff !important;
-        box-shadow: 0 10px 26px rgba(15, 118, 110, 0.34);
+        box-shadow: 0 10px 26px rgba(140, 90, 60, 0.34);
       }
       .air-primary-btn:disabled,
       #air-generate.air-primary-btn:disabled {
@@ -661,8 +665,8 @@ export function initAiRenderPlugin(opts: AiRenderPluginOptions) {
       }
       .air-sec-btn:hover:not(:disabled) { background: #f8fafc; border-color: rgba(15, 23, 42, 0.28); }
       .air-sec-btn:disabled { opacity: 0.45; cursor: not-allowed; }
-      .air-sec-btn.accent { border-color: #0f766e; color: #0f766e; background: #f0fdfa; }
-      .air-sec-btn.accent:hover { background: #0f766e; color: #fff; }
+      .air-sec-btn.accent { border-color: #18181b; color: #18181b; background: #faf9f5; }
+      .air-sec-btn.accent:hover { background: #18181b; color: #fff; }
       .air-spinner {
         width: 24px;
         height: 24px;
@@ -684,7 +688,7 @@ export function initAiRenderPlugin(opts: AiRenderPluginOptions) {
         gap: 12px;
         padding: 10px 16px;
         border-radius: 999px;
-        background: linear-gradient(135deg, #17375e 0%, #0f766e 100%);
+        background: linear-gradient(135deg, #18181b 0%, #18181b 100%);
         color: #ffffff;
         font-size: 13px;
         font-weight: 600;
@@ -696,13 +700,13 @@ export function initAiRenderPlugin(opts: AiRenderPluginOptions) {
         border: 0;
         border-radius: 999px;
         background: #ffffff;
-        color: #0f766e;
+        color: #18181b;
         padding: 6px 14px;
         font-size: 12.5px;
         font-weight: 700;
         cursor: pointer;
       }
-      .air-aim-confirm:hover { background: #ecfdf5; }
+      .air-aim-confirm:hover { background: #f3f1eb; }
       .air-aim-walk {
         border: 1px solid rgba(255, 255, 255, 0.45);
         border-radius: 999px;
@@ -775,7 +779,7 @@ export function initAiRenderPlugin(opts: AiRenderPluginOptions) {
   aimPill.className = "air-aim-pill";
   aimPill.id = "air-aim-pill";
   aimPill.hidden = true;
-  aimPill.innerHTML = `<span id="air-aim-label">📷 正在自由调整 3D 视口机位（支持拖转/缩放/漫游进房间）</span><button type="button" class="air-aim-walk" id="air-aim-walk" aria-pressed="false" title="切换第一人称漫游（WASD 移动 · 拖动环顾 · Esc 退出）">进入漫游</button><button type="button" class="air-aim-confirm" id="air-aim-capture">✓ 锁定此角度并返回出图</button><button type="button" class="air-aim-cancel" id="air-aim-cancel">取消</button>`;
+  aimPill.innerHTML = `<span id="air-aim-label">正在自由调整三维视角（支持拖转、缩放或漫游进入房间）</span><button type="button" class="air-aim-walk" id="air-aim-walk" aria-pressed="false" title="切换第一人称漫游（WASD 移动 · 拖动环顾 · Esc 退出）">进入漫游</button><button type="button" class="air-aim-confirm" id="air-aim-capture">✓ 锁定此角度并返回出图</button><button type="button" class="air-aim-cancel" id="air-aim-cancel">取消</button>`;
   document.body.appendChild(aimPill);
 
   function syncAimWalkBtn() {
@@ -864,14 +868,19 @@ export function initAiRenderPlugin(opts: AiRenderPluginOptions) {
   }
 
   function syncHistoryToIdleShots() {
+    const newestFirst = [...history].reverse();
     for (const shot of albumShots) {
       if (shot.isCustomPose || shot.status === "done") continue;
-      const match = history.find(
+      const match = newestFirst.find(
         (h) =>
+          !/b8be522b2d81fc|73e93d140969c1/.test(String(h.renderId || "") + String(h.afterUrl || "")) &&
           isRenderValidForCurrentRevision(h) &&
           ((h.stylePreset === selectedPreset && h.lightingMood === selectedMood) || Boolean(h.cached)) &&
           ((shot.roomId && h.roomId === shot.roomId) ||
-            (shot.roomName && h.roomName && (shot.roomName.includes(h.roomName) || h.roomName.includes(shot.roomName))) ||
+            (shot.roomName && h.roomName && (
+              shot.roomName.replace(/\s*m²/gi, "㎡").includes(h.roomName.replace(/\s*m²/gi, "㎡")) ||
+              h.roomName.replace(/\s*m²/gi, "㎡").includes(shot.roomName.replace(/\s*m²/gi, "㎡"))
+            )) ||
             (!shot.roomId && !shot.roomName && h.cameraMode === "overview_dollhouse")),
       );
       if (match) {
@@ -970,13 +979,13 @@ export function initAiRenderPlugin(opts: AiRenderPluginOptions) {
     const confirmBtn = aimPill.querySelector<HTMLButtonElement>("#air-aim-capture");
     if (targetShot) {
       if (labelEl) {
-        labelEl.textContent = `📷 正在调整「${targetShot.label}」3D 机位（支持拖转/缩放/漫游进房间）`;
+        labelEl.textContent = `正在调整「${targetShot.label}」3D 机位（支持拖转/缩放/漫游进房间）`;
       }
       if (confirmBtn) confirmBtn.textContent = "✓ 锁定此角度并返回出图";
       opts.notifyMessage(`已定位到「${targetShot.label}」当前机位，可拖动缩放或点「进入漫游」，调好后点击顶部确认按钮返回！`);
     } else {
       if (labelEl) {
-        labelEl.textContent = "📷 正在取景新增自定义 3D 机位（支持拖转/缩放/漫游进房间）";
+        labelEl.textContent = "正在取景新增自定义 3D 机位（支持拖转/缩放/漫游进房间）";
       }
       if (confirmBtn) confirmBtn.textContent = "✓ 新增此机位并返回画册";
       opts.notifyMessage("请自由拖动/缩放 3D 视角或点「进入漫游」进入房间，调好后点击顶部确认按钮即可添加机位！");
@@ -1178,7 +1187,7 @@ export function initAiRenderPlugin(opts: AiRenderPluginOptions) {
       stageContentHtml = `
         <div class="air-stage-bar">
           <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
-            <strong style="font-size:14px;color:#17375e;">${summaryLabel}</strong>
+            <strong style="font-size:14px;color:#18181b;">${summaryLabel}</strong>
             <button type="button" class="air-back-btn" id="air-select-all">${selectedShotsCount === albumShots.length ? "取消全选" : "全选全部机位"}</button>
             <button type="button" class="air-back-btn" id="air-add-shot">+ 新增当前视角机位</button>
             <button type="button" class="air-back-btn" id="air-recapture-album">重新扫描全屋机位</button>
@@ -1194,7 +1203,7 @@ export function initAiRenderPlugin(opts: AiRenderPluginOptions) {
               .map((s) => {
                 const imgSrc = s.render?.afterUrl || s.dataUrl;
                 const badgeCls = s.cameraMode === "overview_dollhouse" ? "mode-overview" : "mode-room";
-                const badgeTxt = s.cameraMode === "overview_dollhouse" ? "俯视鸟瞰锁定" : `室内眼平 1.45m${s.areaM2 ? ` · ${s.areaM2}㎡` : ""}`;
+                const badgeTxt = s.cameraMode === "overview_dollhouse" ? "俯视鸟瞰锁定" : `室内眼平 1.45m${s.areaM2 ? ` ｜ ${s.areaM2} m²` : ""}`;
                 const stCls = s.status === "done" ? "done" : s.status === "rendering" ? "rendering" : s.status === "error" ? "error" : "";
                 const stTxt =
                   s.status === "done"
@@ -1293,8 +1302,8 @@ export function initAiRenderPlugin(opts: AiRenderPluginOptions) {
         <div class="air-head" id="air-header">
           <div class="air-head-left">
             <div>
-              <div class="air-kicker">ACTISCAPE PHOTOREAL STUDIO · MULTI-ANGLE GEOMETRY-LOCKED RENDERING</div>
-              <h2>${svgIcon("camera", 18)}AI 全屋多机位写实出图工作室</h2>
+              <div class="air-kicker">空间实景光影画册｜与三维墙体家具尺寸严格一致</div>
+              <h2>${svgIcon("camera", 18)}各房间实景光影效果图画册</h2>
             </div>
             <span class="air-studio-pill">全屋多机位画册 · ${albumShots.length} 机位</span>
           </div>
@@ -1306,7 +1315,7 @@ export function initAiRenderPlugin(opts: AiRenderPluginOptions) {
           <div class="air-stage">${stageContentHtml}</div>
           <div class="air-side">
             <div>
-              <div class="air-sec-title"><span>1. 选择写实风格预设</span><small style="color:#64748b;font-weight:500;">6 大精选材质光照</small></div>
+              <div class="air-sec-title"><span>1. 选择写实风格预设</span><small style="color:#8c5a3c;font-weight:500;">6 套常用材质光影</small></div>
               <div class="air-presets">
                 ${presets
                   .map(
@@ -1345,10 +1354,10 @@ export function initAiRenderPlugin(opts: AiRenderPluginOptions) {
             </button>
 
             <div class="air-actions-row">
-              <button type="button" class="air-sec-btn" id="air-recapture">${isInspectingAlbumShot ? "去 3D 调整此机位" : "+ 新增当前 3D 机位"}</button>
+              <button type="button" class="air-sec-btn" id="air-recapture">${isInspectingAlbumShot ? "回到三维视图微调角度" : "刷新当前三维画面"}</button>
               <button type="button" class="air-sec-btn" id="air-force-regen" ${albumBusy || activeShot?.status === "rendering" ? "disabled" : ""}>${isInspectingAlbumShot ? "强制重绘此机位" : "强制重绘已选机位"}</button>
               <button type="button" class="air-sec-btn" id="air-download" ${hasDownloadableRender ? "" : "disabled"}>${isInspectingAlbumShot ? "下载当前高清 PNG" : "下载写实大图 PNG"}</button>
-              <button type="button" class="air-sec-btn accent" id="air-to-moodboard">生成全案物料板与报告</button>
+              <button type="button" class="air-sec-btn accent" id="air-to-moodboard">打开空间设计方案册</button>
             </div>
           </div>
         </div>

@@ -48,54 +48,49 @@ export interface ActivityFlowPathSpec {
 }
 
 function makeBadgeSprite(
-  code: string,
+  _code: string,
   title: string,
   sub: string,
   blocked: boolean,
 ): { sprite: THREE.Sprite; tex: THREE.Texture; mat: THREE.SpriteMaterial } {
+  const shortTitle = title.includes("｜") ? title.split("｜").pop()!.trim() : title;
+  const statusWord = blocked ? "待微调" : "顺畅";
   const c = document.createElement("canvas");
-  c.width = 768;
-  c.height = 120;
+  c.width = 480;
+  c.height = 84;
   const ctx = c.getContext("2d")!;
   ctx.clearRect(0, 0, c.width, c.height);
 
-  const bg = blocked ? "rgba(153, 27, 27, 0.93)" : "rgba(13, 74, 68, 0.92)";
-  const border = blocked ? "#fca5a5" : "#5eead4";
-  const pillW = 736;
-  const pillH = 90;
+  const bg = blocked ? "rgba(252, 243, 241, 0.95)" : "rgba(250, 249, 245, 0.95)";
+  const border = blocked ? "rgba(166, 58, 43, 0.65)" : "rgba(140, 90, 60, 0.38)";
+  const pillW = 452;
+  const pillH = 62;
   const x = (c.width - pillW) / 2;
   const y = (c.height - pillH) / 2;
 
   ctx.fillStyle = bg;
   ctx.beginPath();
-  ctx.roundRect(x, y, pillW, pillH, 20);
+  ctx.roundRect(x, y, pillW, pillH, 14);
   ctx.fill();
   ctx.strokeStyle = border;
-  ctx.lineWidth = 3;
+  ctx.lineWidth = 2;
   ctx.stroke();
 
-  // Left XAU code tag
-  ctx.fillStyle = blocked ? "#ef4444" : "#14b8a6";
+  ctx.fillStyle = blocked ? "#a63a2b" : "#3f624d";
   ctx.beginPath();
-  ctx.roundRect(x + 14, y + 15, 134, 30, 9);
+  ctx.arc(x + 22, y + pillH / 2, 5.5, 0, Math.PI * 2);
   ctx.fill();
-  ctx.fillStyle = "#082f2c";
-  if (blocked) ctx.fillStyle = "#ffffff";
-  ctx.font = "700 18px 'Noto Sans SC', sans-serif";
-  ctx.textAlign = "center";
-  ctx.textBaseline = "middle";
-  ctx.fillText(code, x + 81, y + 30);
 
-  // Main title
-  ctx.fillStyle = "#ffffff";
-  ctx.font = "700 24px 'Noto Sans SC', sans-serif";
+  ctx.fillStyle = "#18181b";
+  ctx.font = "600 22px 'ActiScapeSans', 'Noto Sans SC', sans-serif";
   ctx.textAlign = "left";
-  ctx.fillText(title, x + 162, y + 31, pillW - 180);
+  ctx.textBaseline = "middle";
+  ctx.fillText(shortTitle, x + 38, y + pillH / 2 + 1, pillW - 124);
 
-  // Contract status subtitle
-  ctx.fillStyle = blocked ? "#fecaca" : "#ccfbf1";
-  ctx.font = "500 18px 'Noto Sans SC', sans-serif";
-  ctx.fillText(sub, x + 18, y + 66, pillW - 36);
+  ctx.fillStyle = blocked ? "#a63a2b" : "#3f624d";
+  ctx.font = "500 18px 'ActiScapeSans', 'Noto Sans SC', sans-serif";
+  ctx.textAlign = "right";
+  ctx.fillText(statusWord, x + pillW - 18, y + pillH / 2 + 1);
 
   const tex = new THREE.CanvasTexture(c);
   tex.colorSpace = THREE.SRGBColorSpace;
@@ -107,7 +102,7 @@ function makeBadgeSprite(
     depthWrite: false,
   });
   const sprite = new THREE.Sprite(mat);
-  sprite.scale.set(2.88, 0.45, 1);
+  sprite.scale.set(1.46, 0.25, 1);
   sprite.renderOrder = 26;
   return { sprite, tex, mat };
 }
@@ -121,15 +116,15 @@ function makeStepNodeSprite(stepNum: number, blocked: boolean): {
   c.width = 96;
   c.height = 96;
   const ctx = c.getContext("2d")!;
-  ctx.fillStyle = blocked ? "#dc2626" : "#0284c7";
+  ctx.fillStyle = blocked ? "#a63a2b" : "#8c5a3c";
   ctx.beginPath();
-  ctx.arc(48, 48, 38, 0, Math.PI * 2);
+  ctx.arc(48, 48, 36, 0, Math.PI * 2);
   ctx.fill();
-  ctx.strokeStyle = "#ffffff";
-  ctx.lineWidth = 5;
+  ctx.strokeStyle = "#faf9f5";
+  ctx.lineWidth = 4;
   ctx.stroke();
-  ctx.fillStyle = "#ffffff";
-  ctx.font = "700 38px 'Noto Sans SC', sans-serif";
+  ctx.fillStyle = "#faf9f5";
+  ctx.font = "600 36px 'ActiScapeSans', 'Noto Sans SC', sans-serif";
   ctx.textAlign = "center";
   ctx.textBaseline = "middle";
   ctx.fillText(String(stepNum), 48, 50);
@@ -138,7 +133,7 @@ function makeStepNodeSprite(stepNum: number, blocked: boolean): {
   tex.colorSpace = THREE.SRGBColorSpace;
   const mat = new THREE.SpriteMaterial({ map: tex, transparent: true, depthTest: false, depthWrite: false });
   const sprite = new THREE.Sprite(mat);
-  sprite.scale.set(0.38, 0.38, 1);
+  sprite.scale.set(0.34, 0.34, 1);
   sprite.renderOrder = 27;
   return { sprite, tex, mat };
 }
@@ -334,9 +329,9 @@ export class XauActivityOverlayController {
       // Translucent territory mat
       const zoneMat = this.tm(
         new THREE.MeshBasicMaterial({
-          color: isBlocked ? "#ef4444" : "#0d9488",
+          color: isBlocked ? "#a63a2b" : "#5c7a67",
           transparent: true,
-          opacity: isBlocked ? 0.17 : 0.09,
+          opacity: isBlocked ? 0.14 : 0.07,
           depthWrite: false,
           side: THREE.DoubleSide,
         }),
@@ -360,37 +355,35 @@ export class XauActivityOverlayController {
         this.tg(new THREE.BufferGeometry().setFromPoints(borderPts)),
         this.tm(
           new THREE.LineBasicMaterial({
-            color: isBlocked ? "#dc2626" : "#14b8a6",
+            color: isBlocked ? "#a63a2b" : "#6f8a78",
             transparent: true,
-            opacity: 0.88,
+            opacity: 0.78,
           }),
         ),
       );
       floorRoot.add(borderLine);
 
-      // Floating XAU capsule badge (clean non-truncating contract summary + anti-overlap stagger)
-      const cleanSubText = isBlocked
-        ? `⚠ 待自愈：${String(u.blockedReason || reason).replace(/（.*?）/g, "").slice(0, 32)}`
-        : `✓ 开合包络0干涉 | 通行净空达标 | 鸿蒙PLC就绪`;
-      const badge = makeBadgeSprite(u.code, u.title, cleanSubText, isBlocked);
+      // Floating warm-ivory zone card with X/Z/Y anti-stacking separation for compact single rooms
+      const subText = isBlocked ? `待调整：${String(reason).slice(0, 26)}` : String(reason).slice(0, 32);
+      const badge = makeBadgeSprite(u.code, u.title, subText, isBlocked);
       this.tt(badge.tex);
       this.tm(badge.mat);
-      let badgeX = cx;
-      let badgeZ = cz;
-      let badgeY = 1.02;
-      for (const [px, pz] of placedBadgeCenters) {
-        const dist = Math.hypot(badgeX - px, badgeZ - pz);
-        if (dist < 2.45) {
-          badgeY += 0.48;
-          const dx = badgeX - px || 0.35;
-          const dz = badgeZ - pz || -0.35;
-          const len = Math.max(0.01, Math.hypot(dx, dz));
-          badgeX += (dx / len) * 0.42;
-          badgeZ += (dz / len) * 0.42;
-        }
+      // Anchor card above its primary furniture centroid (spreading cards naturally across Bed, Wardrobe, Chair)
+      const anchorFurns = (plan.furniture || []).filter((f) => (u.anchorIds || []).includes(f.id));
+      let bx = anchorFurns.length ? anchorFurns.reduce((s, f) => s + f.x, 0) / anchorFurns.length / 1000 : cx;
+      let bz = anchorFurns.length ? anchorFurns.reduce((s, f) => s + f.y, 0) / anchorFurns.length / 1000 : cz;
+      let by = 1.12;
+      const placedOnFloor: Array<{ x: number; y: number; z: number }> = ((floorRoot as any)._placedCards ||= []);
+      for (let att = 0; att < 8; att++) {
+        const hit = placedOnFloor.find((p) => Math.hypot(p.x - bx, p.z - bz) < 2.65 && Math.abs(p.y - by) < 0.56);
+        if (!hit) break;
+        const angle = (placedOnFloor.length * 2.09) + att * 0.95;
+        bx += Math.cos(angle) * 0.55;
+        bz += Math.sin(angle) * 0.55;
+        by += 0.58;
       }
-      placedBadgeCenters.push([badgeX, badgeZ]);
-      badge.sprite.position.set(badgeX, Math.min(2.45, badgeY), badgeZ);
+      placedOnFloor.push({ x: bx, y: by, z: bz });
+      badge.sprite.position.set(bx, by, bz);
       floorRoot.add(badge.sprite);
     }
 
@@ -398,7 +391,7 @@ export class XauActivityOverlayController {
     for (const fl of flows) {
       if (!fl.points || fl.points.length < 2) continue;
       const flowBlocked = fl.status === "blocked" || hasGlobalFlowBlock;
-      const flowColor = flowBlocked ? "#f97316" : "#0284c7";
+      const flowColor = flowBlocked ? "#a63a2b" : "#8c5a3c";
 
       for (let i = 0; i < fl.points.length - 1; i++) {
         const [x0, y0] = fl.points[i];
@@ -448,15 +441,10 @@ export class XauActivityOverlayController {
       }
 
       fl.points.forEach(([px, py], stepIdx) => {
-        const wx = px / 1000;
-        const wz = py / 1000;
-        if (placedBadgeCenters.some(([bx, bz]) => Math.hypot(wx - bx, wz - bz) < 0.45) && fl.points.length <= 4) {
-          return;
-        }
         const node = makeStepNodeSprite(stepIdx + 1, flowBlocked);
         this.tt(node.tex);
         this.tm(node.mat);
-        node.sprite.position.set(wx, 0.22, wz);
+        node.sprite.position.set(px / 1000, 0.26, py / 1000);
         floorRoot.add(node.sprite);
       });
     }
@@ -480,7 +468,7 @@ export class XauActivityOverlayController {
         this.tg(new THREE.CircleGeometry(doorW, 24, 0, Math.PI / 2)),
         this.tm(
           new THREE.MeshBasicMaterial({
-            color: isDoorBlocked ? "#ef4444" : "#10b981",
+            color: isDoorBlocked ? "#a63a2b" : "#5c7c72",
             transparent: true,
             opacity: isDoorBlocked ? 0.46 : 0.22,
             depthWrite: false,
@@ -518,7 +506,7 @@ export class XauActivityOverlayController {
         this.tg(new THREE.PlaneGeometry(fw * 0.94, envDepth)),
         this.tm(
           new THREE.MeshBasicMaterial({
-            color: isItemBlocked ? "#ef4444" : isCabinetOrOpenable ? "#14b8a6" : "#38bdf8",
+            color: isItemBlocked ? "#a63a2b" : isCabinetOrOpenable ? "#8c5a3c" : "#9c8d7a",
             transparent: true,
             opacity: isItemBlocked ? 0.50 : 0.20,
             depthWrite: false,
@@ -537,7 +525,7 @@ export class XauActivityOverlayController {
           this.tg(new THREE.RingGeometry(r * 0.92, r, 18, 1, 0, Math.PI / 2)),
           this.tm(
             new THREE.MeshBasicMaterial({
-              color: isItemBlocked ? "#dc2626" : "#0f766e",
+              color: isItemBlocked ? "#a63a2b" : "#8c5a3c",
               transparent: true,
               opacity: 0.78,
               side: THREE.DoubleSide,
@@ -644,7 +632,7 @@ export class XauActivityOverlayController {
     const tpl = String(src.templateId || "");
     const dom = String(src.domain || "");
     if (dom === "smart_edu" || tpl.startsWith("edu-")) {
-      return { kind: "robot", label: "具身智能机器人巡航" };
+      return { kind: "robot", label: "通道走位与净宽模拟" };
     }
     if (
       dom === "medical_rehab" ||
@@ -652,9 +640,9 @@ export class XauActivityOverlayController {
       tpl.includes("med-") ||
       Boolean(src.safetyProfile?.elderlyWheelchair && !tpl.includes("villa") && !tpl.includes("flagship"))
     ) {
-      return { kind: "wheelchair", label: "3D 无障碍轮椅长者巡检" };
+      return { kind: "wheelchair", label: "轮椅走动与转身模拟" };
     }
-    return { kind: "human", label: "人体工学数字人走位" };
+    return { kind: "human", label: "日常走动与推门模拟" };
   }
 
   public getPatrolStatus(): XauPatrolLiveStatus {

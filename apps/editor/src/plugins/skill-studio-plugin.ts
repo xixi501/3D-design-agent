@@ -235,7 +235,7 @@ export function initSkillStudioPlugin(opts: SkillStudioOptions) {
     if (!proj) return;
     if (!proj.plan.rooms.length && !proj.plan.walls.length) {
       opts.notifyMessage(`当前画布为空，已填入「${label}」生成指令`);
-      opts.onPrefillPrompt(`帮我生成一套 115㎡ ${label} 风格三室两厅全屋，自由发挥`);
+      opts.onPrefillPrompt(`帮我生成一套 115 m² ${label} 风格三室两厅全屋，自由发挥`);
       return;
     }
     const isMulti = Boolean((proj.plan.source as any)?.multiFloor?.levels?.length >= 2);
@@ -257,8 +257,8 @@ export function initSkillStudioPlugin(opts: SkillStudioOptions) {
     { id: "sk-style-chinese", tab: "style", title: "新中式禅意整栋换装", desc: "深胡桃实木、东方留白暖墙与格栅吊顶，兼容单层与双层合院。", skillRef: "tea-room", badge: "东方美学 · 1秒生效", thumb: "/showcase-thumbs/duplex-chinese-courtyard.jpg?v=v15", accent: "#6f4e37", action: () => applyStyle("chinese", "新中式") },
     { id: "sk-style-cream", tab: "style", title: "法式奶油柔光换装", desc: "奶杏微水泥、浅色人字拼地板与柔雾布艺氛围。", skillRef: "lighting-color", badge: "法式奶油 · 1秒生效", thumb: "/showcase-thumbs/duplex-cream-loft.jpg?v=v15", accent: "#b88a5a", action: () => applyStyle("cream", "法式奶油") },
     { id: "sk-style-japanese", tab: "style", title: "日式原木自然风换装", desc: "浅原木与棉麻肌理，清透采光与低重心通透排布。", skillRef: "tatami-multipurpose", badge: "原木自然 · 1秒生效", thumb: "/showcase-thumbs/japanese-apt.jpg?v=v15", accent: "#5e7c60", action: () => applyStyle("japanese", "日式原木") },
-    { id: "sk-style-aging", tab: "style", title: "适老暖木康养风换装", desc: "低眩光防滑暖木配色并自动激活全屋无障碍与 60GHz 雷达防护。", skillRef: "aging-friendly", badge: "适老康养专享", thumb: "/showcase-thumbs/med-rehab-care-center.jpg?v=v15", accent: "#0f766e", action: () => applyStyle("aging_care", "适老康养") },
-    { id: "sk-safety-repair", tab: "harmony_safety", title: "一键适老无障碍与雷达清零", desc: "自动打通 Ø1500mm 轮椅圆、加装防震墙锚并将 60GHz 雷达覆盖提至 ≥92%。", skillRef: "harmonyos-whole-home-plc", badge: "阻断 4→0", thumb: "/showcase-thumbs/elderly-hazard.jpg?v=v11", accent: "#0f766e", action: () => { close(); opts.onRunSafetyAction("repair"); } },
+    { id: "sk-style-aging", tab: "style", title: "适老暖木康养风换装", desc: "低眩光防滑暖木配色并自动激活全屋无障碍与 顶装人体感应器防护。", skillRef: "aging-friendly", badge: "适老康养专享", thumb: "/showcase-thumbs/med-rehab-care-center.jpg?v=v15", accent: "#0f766e", action: () => applyStyle("aging_care", "适老康养") },
+    { id: "sk-safety-repair", tab: "harmony_safety", title: "一键适老无障碍与隐患调顺", desc: "自动打通 Ø1500mm 轮椅圆、加装防震墙锚并将 顶装人体感应器覆盖提至 ≥92%。", skillRef: "harmonyos-whole-home-plc", badge: "阻断 4→0", thumb: "/showcase-thumbs/elderly-hazard.jpg?v=v11", accent: "#0f766e", action: () => { close(); opts.onRunSafetyAction("repair"); } },
     { id: "sk-safety-quake", tab: "harmony_safety", title: "7度 Rapier3D 地震刚体推演", desc: "浏览器 WASM 实时物理碰撞压测，对比未锚固高柜倾覆与 L 型墙锚加固。", skillRef: "seismic-nonstructural-anchor", badge: "物理防灾推演", thumb: "/showcase-thumbs/seismic-hazard.jpg?v=v11", accent: "#b45309", action: () => { close(); opts.onRunSafetyAction("quake"); } },
     { id: "sk-safety-quote", tab: "harmony_safety", title: "AgentArts A2A 华为商城配单", desc: "跨智能体联动采购顾问，输出含国标溯源的鸿蒙智家 + 抗震五金精确 BOM。", skillRef: "agentarts-a2a-bom-advisor", badge: "A2A 跨智能体", thumb: "/showcase-thumbs/med-rehab-care-center.jpg?v=v15", accent: "#0f766e", action: () => { close(); opts.onRunSafetyAction("quote"); } },
     { id: "sk-deliv-photoreal", tab: "multimodal_deliver", title: "全屋多机位 AI 写实画册", desc: "锁定真 3D 几何布局，自动取景鸟瞰与各独立房间并生成杂志级大片。", skillRef: "style-coherence", badge: "0.01mm 锁定", thumb: "/showcase-thumbs/duplex-cream-loft.jpg?v=v15", accent: "#0f766e", action: () => { close(); opts.onOpenAiRender(); } },
@@ -335,7 +335,7 @@ export function initSkillStudioPlugin(opts: SkillStudioOptions) {
       <div class="ss-insp-block">
         <h5>适用范围与前置输入</h5>
         <div style="color:#334155;line-height:1.55;">
-          适用面积：<strong>${sk.appliesTo?.areaM2 ? `${sk.appliesTo.areaM2[0]}–${sk.appliesTo.areaM2[1]} ㎡` : "全尺寸适配"}</strong><br/>
+          适用面积：<strong>${sk.appliesTo?.areaM2 ? `${sk.appliesTo.areaM2[0]}–${sk.appliesTo.areaM2[1]} m²` : "全尺寸适配"}</strong><br/>
           前置输入：${escHtml((sk.appliesTo?.requiredInputs || ["当前三维空间快照"]).join("；"))}
         </div>
       </div>
@@ -542,30 +542,19 @@ export function initSkillStudioPlugin(opts: SkillStudioOptions) {
     renderBody();
   }
 
-  // Update chat rail badge to show 42
-  setTimeout(() => {
-    void ensureSkillsLoaded().then(() => {
-      const launch = document.getElementById("open-skill-studio");
-      if (launch && liveSkills.length) {
-        launch.innerHTML = `${svgIcon("sparkle", 12)}<span>技能库 ${liveSkills.length}</span>`;
-      }
-    });
-  }, 800);
-
-
-  // Mount #open-skill-studio button cleanly into .agent-rail-head
-  const railHead = document.querySelector(".agent-rail-head");
-  if (railHead && !document.getElementById("open-skill-studio")) {
+  // Mount #open-skill-studio quietly inside topbar .more-menu-list (keeping left rail header minimalist)
+  const moreMenu = document.querySelector(".more-actions .more-menu-list");
+  if (moreMenu && !document.getElementById("open-skill-studio")) {
     const launchBtn = document.createElement("button");
     launchBtn.type = "button";
     launchBtn.id = "open-skill-studio";
-    launchBtn.className = "ss-launch-btn";
-    launchBtn.innerHTML = `${svgIcon("sparkle", 12)}<span>技能库 42</span>`;
-    launchBtn.title = "打开 AgentArts 42 项技能编排与契约透视工作台";
+    launchBtn.textContent = "空间设计技能目录 (42)";
     launchBtn.addEventListener("click", () => {
+      const details = launchBtn.closest("details");
+      if (details) details.open = false;
       void open("all");
     });
-    railHead.appendChild(launchBtn);
+    moreMenu.appendChild(launchBtn);
   }
 
   return { open, close };

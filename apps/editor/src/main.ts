@@ -79,51 +79,56 @@ if (typeof window !== "undefined" && window.EventSource) {
 const root = document.querySelector("#app")!;
 root.innerHTML = `<header class="app-bar">
   <div class="brand-project-island">
-    <button id="toggle-left-rail" class="rail-toggle-btn" type="button" title="收起或展开左侧 AI 设计浮岛">${svgIcon("panelLeft", 15)}</button>
+    <button id="toggle-left-rail" class="rail-toggle-btn" type="button" title="收起或展开左侧设计助手">${svgIcon("panelLeft", 15)}</button>
     <div class="brand-block">
       <span class="brand-mark" aria-hidden="true"><svg viewBox="0 0 40 40"><path d="M6 8h17v5H11v19h18v-9h5v14H6z"/><path d="M23 4h11v11h-5V9h-6z"/><path d="M18 18h10v4H18z"/></svg></span>
-      <div><b>演境</b><small>ACTISCAPE · AI STUDIO</small></div>
+      <div><b>演境</b><small>ActiScape</small></div>
     </div>
     <div class="project-block">
       <span class="eyebrow">当前空间</span>
       <input id="project-name" aria-label="项目名称">
-      <button id="readonly-pill" class="readonly-pill" type="button" hidden title="编辑或发送 AI 指令时将自动创建可编辑副本，点此也可立即创建"></button>
-      <span id="save-state" role="status">连接项目服务…</span>
+      <button id="readonly-pill" class="readonly-pill" type="button" hidden title="编辑或发送需求时将自动创建可编辑副本"></button>
+      <span id="save-state" role="status">正在连接…</span>
     </div>
   </div>
   <div class="bar-actions">
-    <button id="new-project" class="quiet">新建空间</button>
-    <button id="open-project" class="quiet">打开项目</button>
-    <details class="export-actions"><summary>导出${svgIcon("chevronDown", 13)}</summary><div class="export-menu-list"><button id="export-dxf">导出 CAD 平面图 (.dxf)</button><button id="export-image">导出完整平面图 PNG</button><button id="export-image-3d">导出当前 3D 视图 PNG</button><button id="export-glb">导出 3D 场景 GLB（VR）</button><button id="export-moodboard">全案空间工程交付方案书 (6+1章 PDF/CAD/BOM)</button><button id="export-pdf">打印 / 保存为 PDF</button><button id="export-project">导出项目 JSON</button></div></details>
-    <details class="more-actions"><summary aria-label="更多项目操作">更多${svgIcon("chevronDown", 12)}</summary><div class="more-menu-list"><button id="import-project">导入 JSON</button></div></details>
-    <button id="mobile-agent" class="mobile-only" title="打开 AI 设计搭档">AI</button>
-    <button id="context-toggle" class="mobile-only" title="打开项目上下文">属性</button>
+    <button id="landing-nav-remy" class="landing-only-link" type="button">旧房扫描</button>
+    <button id="new-project" class="quiet">新建</button>
+    <button id="open-project" class="quiet">打开</button>
+    <button id="topbar-open-dossier" class="quiet" type="button" title="打开 6+1 章空间设计方案册">设计方案册</button>
+    <details class="export-actions"><summary>导出${svgIcon("chevronDown", 13)}</summary><div class="export-menu-list"><button id="export-moodboard">空间设计方案册 (6+1章 PDF/CAD)</button><button id="export-dxf">导出 CAD 平面图 (.dxf)</button><button id="export-image">导出平面尺寸图 PNG</button><button id="export-image-3d">导出当前三维视图 PNG</button><button id="export-glb">导出三维模型 GLB</button><button id="export-pdf">打印或另存为 PDF</button><button id="export-project">导出项目文件 (.json)</button></div></details>
+    <details class="more-actions"><summary aria-label="更多项目操作">更多${svgIcon("chevronDown", 12)}</summary><div class="more-menu-list"><button id="import-project">导入项目文件 (.json)</button><button id="open-harness-flywheel" type="button">跨案例设计经验 (<span id="harness-exp-count">6</span>)</button></div></details>
+    <button id="mobile-agent" class="mobile-only" title="打开设计助手">助手</button>
+    <button id="context-toggle" class="mobile-only" title="打开空间检视">检视</button>
+    <details class="product-tour-menu" id="product-tour-menu"><summary id="product-tour-btn">案例导览 <svg width="11" height="11" viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="1.8" style="margin-left:3px;vertical-align:-1px" aria-hidden="true"><path d="M3 4.5l3 3 3-3"/></svg></summary><div class="product-tour-pop"><div class="pt-head"><span>代表空间与场景导览</span><span style="font-weight:500;">点击直达</span></div><button type="button" data-tour="duplex"><span class="pt-num">01</span><span class="pt-copy"><strong>双层挑空别墅（265 m²）</strong><span>上下两层立体剖视、全屋家具与动线</span></span><span class="pt-arr" aria-hidden="true">→</span></button><button type="button" data-tour="hazard-reversal"><span class="pt-num">02</span><span class="pt-copy"><strong>老人房安全隐患改造</strong><span>开门磕碰、轮椅转身与高柜防倒前后对比</span></span><span class="pt-arr" aria-hidden="true">→</span></button><button type="button" data-tour="seminar-xau"><span class="pt-num">03</span><span class="pt-copy"><strong>跨学科研讨与实验室（360 m²）</strong><span>多人围坐拉椅空间与设备走动通道检查</span></span><span class="pt-arr" aria-hidden="true">→</span></button><button type="button" data-tour="harmony"><span class="pt-num">04</span><span class="pt-copy"><strong>全屋智能灯光音响体验厅</strong><span>电动窗帘、灯光色温与音响五种场景切换</span></span><span class="pt-arr" aria-hidden="true">→</span></button><button type="button" data-tour="remy-3dgs"><span class="pt-num">05</span><span class="pt-copy"><strong>手机旧房扫描转三维房间</strong><span>实拍点云提取墙线并自动摆顺老房家具</span></span><span class="pt-arr" aria-hidden="true">→</span></button><button type="button" data-tour="plc-dossier"><span class="pt-num">06</span><span class="pt-copy"><strong>全屋智能联动与设计方案册</strong><span>感应器联动柔光演示与 6+1 章交付图册</span></span><span class="pt-arr" aria-hidden="true">→</span></button></div></details>
+    <button id="open-agentarts-hub" type="button" class="hub-bar-btn" title="查看底层多智能体协同、空间校验与知识库技术架构">技术内核</button>
+    <button id="open-guide" class="quiet guide-pill-btn" type="button" title="查看快速上手说明" aria-label="使用指引">指引</button>
     <button id="save-project" class="primary">保存</button>
-    <button id="open-agentarts-hub" type="button" class="hub-bar-btn" title="华为云 AgentArts 多智能体编排、双 MCP 与盘古知识库中枢">AgentArts 中枢</button><details class="product-tour-menu" id="product-tour-menu"><summary id="product-tour-btn">产品特色 <svg width="11" height="11" viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="1.8" style="margin-left:3px;vertical-align:-1px" aria-hidden="true"><path d="M3 4.5l3 3 3-3"/></svg></summary><div class="product-tour-pop"><div class="pt-head"><span>八大核心技术黄金展演</span><span style="font-weight:500;color:#0f766e;">一键直达</span></div><button type="button" data-tour="duplex"><span class="pt-num">01</span><span class="pt-copy"><strong>精装双层别墅与立体爆炸剖析</strong><span>260m² 70+ 写实软装 + 1F/2F 活动流线 + 写实画册</span></span><span class="pt-arr" aria-hidden="true">→</span></button><button type="button" data-tour="hazard-reversal"><span class="pt-num">02</span><span class="pt-copy"><strong>适老防震与开门撞柜逆转秀</strong><span>起夜动线 + 门柜碰撞 + 8秒地震 → AgentArts 一键自愈</span></span><span class="pt-arr" aria-hidden="true">→</span></button><button type="button" data-tour="seminar-xau"><span class="pt-num">03</span><span class="pt-copy"><strong>跨学科研讨可执行活动单元 (XAU)</strong><span>六人围合研讨 → 智慧屏路演视域 → 退椅包络自检</span></span><span class="pt-arr" aria-hidden="true">→</span></button><button type="button" data-tour="harmony"><span class="pt-num">04</span><span class="pt-copy"><strong>280m² 鸿蒙旗舰展厅与五模声光</strong><span>环形导览 XAU + 4K 巨幕背光 + 2700K 柔光循迹</span></span><span class="pt-arr" aria-hidden="true">→</span></button><button type="button" data-tour="agentarts"><span class="pt-num">05</span><span class="pt-copy"><strong>AgentArts 五智能体与双 MCP 中枢</strong><span>SWR 运行时、8 原子工具在线实调、盘古 42 切片 RAG</span></span><span class="pt-arr" aria-hidden="true">→</span></button><button type="button" data-tour="harness"><span class="pt-num">06</span><span class="pt-copy"><strong>XAU 跨案自进化飞轮与全案报告</strong><span>活动先验蒸馏 A/B 对决 (64%→98.5%) 与华为商城 BOM</span></span><span class="pt-arr" aria-hidden="true">→</span></button><button type="button" data-tour="remy-3dgs"><span class="pt-num">07</span><span class="pt-copy"><strong>鸿蒙 Remy 单房间 3DGS 旧房孪生</strong><span>.ply 净高水平切片拟墙 → 高精 GLB 替换 → XAU 自愈</span></span><span class="pt-arr" aria-hidden="true">→</span></button><button type="button" data-tour="plc-dossier"><span class="pt-num">08</span><span class="pt-copy"><strong>华为端云边 PLC 闭环与 6+1 专章方案书</strong><span>60GHz 雷达触发 PLC 总线声光 + 甲方工程交付图册</span></span><span class="pt-arr" aria-hidden="true">→</span></button></div></details><button id="open-guide" class="quiet guide-pill-btn" type="button" title="打开 3 步快速上手与功能说明" aria-label="使用指引">? 指引</button>
-    <button id="toggle-right-rail" class="rail-toggle-btn active" type="button" title="展开或收起右侧检视与孪生栏">${svgIcon("panelRight", 15)}</button>
+    <button id="toggle-right-rail" class="rail-toggle-btn active" type="button" title="展开或收起右侧空间检视栏">${svgIcon("panelRight", 15)}</button>
   </div>
 </header>
 <div id="pathtrace-hud" class="pathtrace-hud" hidden>
-  <span id="pathtrace-samples">影棚光追采样中 · 1 SPP</span>
-  <button type="button" class="pt-save" id="pathtrace-save">保存高清 PNG</button>
-  <button type="button" id="pathtrace-exit">退出光追</button>
+  <span id="pathtrace-samples">光影采样中｜1 SPP</span>
+  <button type="button" class="pt-save" id="pathtrace-save">保存高清图</button>
+  <button type="button" id="pathtrace-exit">退出</button>
 </div>
 <div class="workbench right-collapsed" id="workbench">
   <aside class="agent-rail" id="agent-rail">
     <div class="agent-rail-head">
-      <span class="agent-orb">AI</span>
-      <div class="agent-rail-title"><strong>AI 空间设计搭档</strong><span id="agent-live-status">在线 · 等你的第一个想法</span></div>
+      <span class="agent-orb">境</span>
+      <div class="agent-rail-title"><strong>空间设计助手</strong><span id="agent-live-status">在线｜直接说说房间需求或调整想法</span></div>
       <span class="live-dot" aria-hidden="true"></span>
     </div>
     <div id="harness-rail-strip" class="harness-rail-strip">
       <div class="harness-rail-top">
-        <button type="button" class="harness-pill-btn" id="open-harness-flywheel" title="全平台跨案例共享：系统从所有通过 0.01mm 安全体检的历史案例中自动提炼通用设计规律（不局限于单套房），点击查看进化对照"><svg width="12" height="12" viewBox="0 0 16 16" fill="currentColor" style="vertical-align:-1.5px;margin-right:3px" aria-hidden="true"><path d="M8 1l1.8 4.6L14.5 7.5l-4.7 1.9L8 14l-1.8-4.6L1.5 7.5l4.7-1.9L8 1z"/></svg>跨案经验库 <span id="harness-exp-count">6</span> 条</button>
-        <button type="button" class="harness-pill-btn" id="open-remy-quick" style="color:#0f766e;border-color:#99f6e4;" title="华为鸿蒙 6 Remy 单房间标准 3DGS .ply 净高切片拟墙与高精 GLB 结构化转换">Remy 孪生</button><button type="button" class="harness-pill-btn" id="open-plc-quick" style="color:#0369a1;border-color:#bae6fd;" title="打开华为端-云-边鸿蒙 PLC 软硬闭环仿真与四大行业量化价值面板">软硬联动</button><button type="button" class="harness-pill-btn" id="open-dossier-quick" style="color:#17375e;border-color:#cbd5e1;" title="打开 6+1 专章标准 A4《全案空间与鸿蒙智家工程交付方案书》（含 CAD 施工图、AU/XAU 验真、双 BOM 与 ROI）">全案方案书 →</button>
+        <button type="button" class="harness-pill-btn" id="open-remy-quick" title="导入手机扫描的旧房间点云，自动提取墙线与三维家具">旧房扫描</button>
+        <button type="button" class="harness-pill-btn" id="open-plc-quick" title="预览全屋灯光、窗帘与感应器联动效果">智能灯光</button>
+        <button type="button" class="harness-pill-btn" id="open-dossier-quick" title="打开 6+1 章空间设计方案册（含平面图、效果图与预算表）">设计方案册</button>
       </div>
       <div id="harness-distill-bar" class="harness-distill-bar" hidden>
-        <span id="harness-distill-msg">刚手动调优了空间：要提炼为全平台同类户型通用规律吗？</span>
+        <span id="harness-distill-msg">刚调整了家具位置：要记作同类户型的排布经验吗？</span>
         <div style="display:flex;align-items:center;gap:4px;">
-          <button type="button" class="harness-distill-btn" id="harness-distill-btn">记住规律</button>
+          <button type="button" class="harness-distill-btn" id="harness-distill-btn">记住经验</button>
           <button type="button" id="harness-distill-close" style="border:0;background:transparent;color:#64748b;cursor:pointer;font-size:14px;line-height:1;padding:0 2px;" title="本次不记录">×</button>
         </div>
       </div>
@@ -132,38 +137,38 @@ root.innerHTML = `<header class="app-bar">
   </aside>
   <section class="stage-shell">
     <div class="stage-toolbar">
-      <button id="quick-structure-btn" class="studio-tool-pill" type="button" title="自由绘制矩形/L型/多边形墙体与门窗">${svgIcon("cutaway", 13)}户型建墙</button>
-      <button id="quick-catalog-btn" class="studio-tool-pill" type="button" title="打开 298 款家具精模库与拖入 GLB">＋ 家具库</button>
-      <button id="topbar-xau-btn" class="studio-tool-pill" type="button" title="点亮可执行活动单元(XAU)、人群高频活动流线与门柜动态开合包络自检">活动与开合推演</button>
-      <button id="topbar-ai-render" class="studio-tool-pill studio-photoreal-pill" type="button" title="无需选中物体，一键生成全屋俯视鸟瞰 + 每个房间室内人视照片级写实画册">${svgIcon("camera", 13)}AI 写实出图</button>
+      <button id="quick-structure-btn" class="studio-tool-pill" type="button" title="绘制墙体、房门与窗户">${svgIcon("cutaway", 13)}建墙</button>
+      <button id="quick-catalog-btn" class="studio-tool-pill" type="button" title="挑选家具或导入三维模型">＋ 家具库</button>
+      <button id="topbar-xau-btn" class="studio-tool-pill" type="button" title="检查各区域日常走动、开门拉椅与灯光联动是否顺畅">动线检查</button>
+      <button id="topbar-ai-render" class="studio-tool-pill studio-photoreal-pill" type="button" title="一键生成全屋俯视与各房间实景效果图">${svgIcon("camera", 13)}实景出图</button>
       <span class="toolbar-sep" aria-hidden="true"></span>
       <div class="stage-title" hidden><span class="eyebrow">空间画布</span><strong id="stage-room-label">未命名空间</strong></div>
       <div class="stage-view"><button data-view="2d" class="active">2D</button><button data-view="split">分屏</button><button data-view="3d">3D</button></div>
       <div class="stage-space-nav" id="space-nav" hidden></div>
       <div class="stage-actions">
-        <button id="toggle-cutaway" class="active" title="3D 俯视时自动剖切背向镜头的外墙，便于看清室内全貌">${svgIcon("cutaway", 13)}剖切墙</button>
-        <button id="toggle-mood" title="切换晴朗日光 / 傍晚暖居光影氛围">${svgIcon("sun", 13)}日光</button>
-        <button id="toggle-camera-preset" title="切换 3D 俯视鸟瞰 / 1.52m 室内平视摄影视角">${svgIcon("camera", 13)}鸟瞰</button>
-        <span id="hero-load-pill" class="hero-load-pill" hidden>精模加载中…</span>
+        <button id="toggle-cutaway" class="active" title="俯视时自动降低背向镜头的外墙，方便看清室内">${svgIcon("cutaway", 13)}剖切</button>
+        <button id="toggle-mood" title="切换白昼自然采光或夜晚暖光氛围">${svgIcon("sun", 13)}日光</button>
+        <button id="toggle-camera-preset" title="切换全局俯视或室内平视视角">${svgIcon("camera", 13)}鸟瞰</button>
+        <span id="hero-load-pill" class="hero-load-pill" hidden>家具加载中…</span>
         <button id="source-image" hidden>原图</button>
-        <button id="walk" title="进入房间第一人称漫游">漫游</button>
+        <button id="walk" title="以人眼高度在房间内自由走动查看">漫游</button>
         <span class="toolbar-sep" aria-hidden="true"></span>
         <button id="undo" title="撤销上一步 (Ctrl+Z)">${svgIcon("rotateCcw", 13)}撤销</button>
-        <button id="redo" title="重做下一步 (Ctrl+Y / Ctrl+Shift+Z)">${svgIcon("rotateCw", 13)}重做</button>
+        <button id="redo" title="重做下一步 (Ctrl+Y)">${svgIcon("rotateCw", 13)}重做</button>
         <details class="stage-more" id="stage-more">
-          <summary title="更多视图与检验选项">更多${svgIcon("chevronDown", 12)}</summary>
+          <summary title="更多视图与检查选项">更多${svgIcon("chevronDown", 12)}</summary>
           <div class="stage-more-menu">
             <button id="frame" title="将户型居中对齐画布">居中视图</button>
-            <button id="toggle-labels" class="active" title="显示或隐藏 3D 房间名称标签">房间名标签</button>
-            <button id="toggle-orbit" title="开启缓慢自动旋转展示">${svgIcon("rotateCw", 13)}自动环绕</button>
-            <button id="toggle-quality" title="切换 3D 渲染画质：流畅 / 精绘">画质：流畅</button>
-            <button id="open-all" data-testid="open-all">门窗柜门全开检验</button>
-            <button id="photoreal" title="在当前视口实时累积路径追踪采样">影棚光追采样</button>
+            <button id="toggle-labels" class="active" title="显示或隐藏三维房间名称标签">房间名称</button>
+            <button id="toggle-orbit" title="开启缓慢环绕展示">${svgIcon("rotateCw", 13)}自动环绕</button>
+            <button id="toggle-quality" title="切换渲染画质：流畅 / 精绘">画质：流畅</button>
+            <button id="open-all" data-testid="open-all">打开全部门柜检查</button>
+            <button id="photoreal" title="在当前视角累积真实光影采样">光影精染</button>
           </div>
         </details>
       </div>
     </div>
-    <div id="workflow-guide-strip" class="workflow-guide-strip" role="region" aria-label="三步上手流程"><span class="wg-steps"><b>①</b> 选样板或建户型 <i>→</i> <b>②</b> 摆家具做体检 <i>→</i> <b>③</b> 多机位出写实图</span><button type="button" class="wg-help-link" id="wg-open-guide">详细指引</button><button type="button" class="wg-dismiss-btn" id="wg-dismiss-guide" title="关闭提示" aria-label="关闭上手指引">×</button></div>
+    <div id="workflow-guide-strip" class="workflow-guide-strip" role="region" aria-label="三步上手流程" hidden><span class="wg-steps"><b>1</b> 选样板或画户型 <i>→</i> <b>2</b> 摆家具查动线 <i>→</i> <b>3</b> 出实景图与方案册</span><button type="button" class="wg-help-link" id="wg-open-guide">详细说明</button><button type="button" class="wg-dismiss-btn" id="wg-dismiss-guide" title="关闭提示" aria-label="关闭上手指引">×</button></div>
     <div id="viewport" data-mode="2d">
       <div id="plan-view"></div>
       <div id="three-view"></div>
@@ -208,20 +213,16 @@ root.innerHTML = `<header class="app-bar">
           <div class="landing-left">
             <div class="landing-kicker">
               <span class="landing-kicker-rule" aria-hidden="true"></span>
-              <span>演境全屋智造</span>
-              <span class="landing-kicker-slash" aria-hidden="true">/</span>
-              <span>AI 3D 空间智演工作台</span>
+              <span>室内三维空间设计与方案交付</span>
             </div>
 
-
-
             <h1 class="landing-title">
-              <span style="position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0,0,0,0)">AI </span><span class="landing-title-line">空间，从此</span>
-              <span class="landing-title-accent">可推演、可验证、可落地</span>
+              <span class="landing-title-line">把居住的想法，</span>
+              <span class="landing-title-accent">画成尺寸妥帖的三维空间</span>
             </h1>
 
             <p class="landing-lede">
-              毫米级真 3D 架构、多智能体协同与鸿蒙安全数字孪生，从一句话构想或一张 2D 户型图，直达可验证、可出图、可施工的全屋方案。
+              说清房间需求、上传一张平面户型图，或导入手机拍下的旧房间，即可生成门柜不打架、过道宽敞的三维空间与装修方案册。
             </p>
 
             <div class="landing-prompt-dock">
@@ -229,49 +230,34 @@ root.innerHTML = `<header class="app-bar">
                 <input
                   id="landing-prompt-input"
                   type="text"
-                  placeholder="描述你的理想空间，如“115㎡ 原木三室两厅”或“适老康养房”"
+                  placeholder="描述你想设计的空间，如：115 m² 原木三室两厅"
                   autocomplete="off"
                 />
                 <button id="landing-prompt-go" type="button" class="landing-prompt-submit">
-                  <span>立即生成</span><span aria-hidden="true">→</span>
+                  <span>生成空间</span>
                 </button>
               </div>
               <div class="landing-prompt-chips">
-                <span class="landing-chip-label">快捷灵感</span>
-                <button type="button" class="landing-chip" data-landing-prompt="帮我生成一套 115㎡ 现代原木风三室两厅一厨两卫，全屋自然采光，自由发挥">115㎡ 现代原木三室两厅</button>
-                <button type="button" class="landing-chip" data-landing-prompt="帮我生成一套 65㎡ 适老康养无障碍一室一厅，轮椅通道宽敞、暖木色系，自由发挥">适老康养无障碍一居</button>
-                <button type="button" class="landing-chip" data-landing-prompt="带家庭健身房、衣帽间、电竞房，然后一个卧室，一个客厅，一个餐厅，一厨一卫的房子">7 房全屋定制含电竞健身</button>
+                <span class="landing-chip-label">常用示例</span>
+                <button type="button" class="landing-chip" data-landing-prompt="帮我生成一套 115 m² 现代原木风三室两厅一厨两卫，全屋自然采光，自由发挥">115 m² 原木三室两厅</button>
+                <button type="button" class="landing-chip" data-landing-prompt="帮我生成一套 65 m² 适老康养无障碍一室一厅，轮椅通道宽敞、暖木色系，自由发挥">父母住的无障碍一居</button>
+                <button type="button" class="landing-chip" data-landing-prompt="设计一套带独立书房、新中式茶室和宽敞客餐厅的大平层住宅，自由发挥">带书房和茶室的大平层</button>
               </div>
             </div>
 
             <div class="empty-hero-actions landing-actions">
-              <button id="empty-floorplan" type="button" class="landing-btn-primary">
-                ${svgIcon("blueprint", 15)}<span>上传 2D 户型图重建 3D</span>
+              <button id="empty-floorplan" type="button" class="landing-entry-link">
+                <span>上传户型图</span>
               </button>
-              <button id="empty-remy-3dgs" type="button" class="landing-btn-secondary" style="border-color:#2dd4bf;color:#0f766e;background:#f0fdfa;">
-                <span>鸿蒙 Remy 旧房 3DGS 孪生</span><span aria-hidden="true">→</span>
+              <button id="empty-remy-3dgs" type="button" class="landing-entry-link">
+                <span>导入旧房扫描</span>
               </button>
-              <button id="empty-example" type="button" class="landing-btn-secondary">
-                <span>探索 20 套多层与行业样板</span><span aria-hidden="true">→</span>
+              <button id="empty-example" type="button" class="landing-entry-link">
+                <span>浏览 20 套样板</span>
               </button>
-              <button id="empty-prompt" type="button" class="landing-btn-link">
-                从空白画布开始
+              <button id="empty-prompt" type="button" class="landing-entry-link">
+                <span>空白画布</span>
               </button>
-            </div>
-
-            <div class="landing-metrics">
-              <div class="landing-metric">
-                <strong>0.01<em>mm</em></strong>
-                <span>真 3D 几何严格锁定</span>
-              </div>
-              <div class="landing-metric">
-                <strong>42<em>项</em></strong>
-                <span>AgentArts 技能与国标库</span>
-              </div>
-              <div class="landing-metric">
-                <strong>60<em>GHz</em></strong>
-                <span>鸿蒙 PLC + 60GHz 孪生</span>
-              </div>
             </div>
           </div>
 
@@ -281,60 +267,36 @@ root.innerHTML = `<header class="app-bar">
                 <img
                   id="landing-img-after"
                   class="landing-compare-img"
-                  loading="lazy" src="/landing-showcase/hero-living-after.jpg"
-                  alt="AI 照片级写实效果"
+                  loading="lazy" src="/landing-showcase/hero-living-after.jpg?v=v192"
+                  alt="室内实景光影效果"
                   draggable="false"
                 />
                 <div class="landing-compare-before-clip" id="landing-before-clip">
                   <img
                     id="landing-img-before"
                     class="landing-compare-img"
-                    loading="lazy" src="/landing-showcase/hero-living-before.jpg"
-                    alt="真 3D 工程视图"
+                    loading="lazy" src="/landing-showcase/hero-living-before.jpg?v=v192"
+                    alt="三维空间结构视图"
                     draggable="false"
                   />
                 </div>
                 <div class="landing-compare-divider" id="landing-compare-divider" aria-hidden="true">
                   <span class="landing-compare-knob">↔</span>
                 </div>
-                <span class="landing-tag-pill left">真 3D 工程视图</span>
-                <span class="landing-tag-pill right">AI 照片级写实渲染</span>
+                <span class="landing-tag-pill left">三维空间结构</span>
+                <span class="landing-tag-pill right">实景光影效果</span>
               </div>
 
               <div class="landing-showcase-bar">
                 <div class="landing-scene-tabs" role="tablist" aria-label="切换展示空间">
-                  <button type="button" class="landing-scene-tab active" data-hero-scene="living">01 宽幕客餐厅</button>
-                  <button type="button" class="landing-scene-tab" data-hero-scene="dollhouse">02 六房鸟瞰剖切</button>
-                  <button type="button" class="landing-scene-tab" data-hero-scene="bedroom">03 暖木静谧主卧</button>
+                  <button type="button" role="tab" aria-selected="true" class="landing-scene-tab active" data-hero-scene="living">01 宽幕客餐厅</button>
+                  <button type="button" role="tab" aria-selected="false" class="landing-scene-tab" data-hero-scene="dollhouse">02 挑空木阶过厅</button>
+                  <button type="button" role="tab" aria-selected="false" class="landing-scene-tab" data-hero-scene="bedroom">03 暖木静谧主卧</button>
                 </div>
                 <button type="button" class="landing-enter-3d" data-landing-template="modern-3bhk-fullhome" data-landing-name="现代全屋精装 6 房">
-                  <span>进入 3D 实景</span><span aria-hidden="true">→</span>
+                  <span>进入三维空间</span><span aria-hidden="true">→</span>
                 </button>
               </div>
-            </div>
-
-            <div class="landing-bento-row">
-              <button type="button" class="landing-bento-card" data-landing-template="duplex-harmony-villa" data-landing-name="260㎡ 鸿蒙双层空中别墅" data-open-twin="1">
-                <img src="/showcase-thumbs/duplex-harmony-villa.jpg?v=v15" alt="260㎡ 鸿蒙全屋智能双层空中别墅" loading="lazy" />
-                <div class="landing-bento-overlay">
-                  <span class="landing-bento-eyebrow">立体双层剖析 · 鸿蒙五模软硬件矩阵</span>
-                  <div class="landing-bento-foot">
-                    <strong>260㎡ 鸿蒙全屋智能双层空中别墅</strong>
-                    <span class="landing-bento-arrow" aria-hidden="true">→</span>
-                  </div>
-                </div>
-              </button>
-
-              <button type="button" class="landing-bento-card" data-landing-template="med-rehab-care-center" data-landing-name="320㎡ 双层智慧医养康复中心" data-open-twin="1">
-                <img src="/showcase-thumbs/med-rehab-care-center.jpg?v=v15" alt="320㎡ 双层智慧医养康复中心" loading="lazy" />
-                <div class="landing-bento-overlay">
-                  <span class="landing-bento-eyebrow">GB 50763 无障碍 · 华为云 A2A 配单</span>
-                  <div class="landing-bento-foot">
-                    <strong>320㎡ 双层智慧医养与 60GHz 守护</strong>
-                    <span class="landing-bento-arrow" aria-hidden="true">→</span>
-                  </div>
-                </div>
-              </button>
             </div>
           </div>
         </div>
@@ -349,21 +311,21 @@ root.innerHTML = `<header class="app-bar">
     </div>
   </section>
   <aside class="context-panel" id="context-panel">
-    <div class="context-head"><span class="eyebrow">INSPECTOR</span><span>空间与孪生检视</span><button id="context-close" class="icon-button" aria-label="关闭上下文">×</button></div>
-    <nav class="context-tabs"><button data-panel="overview" class="active">概览</button><button data-panel="properties">属性材质</button><button data-panel="checks">合规检查</button><button data-panel="twin" id="context-tab-twin">物理与鸿蒙</button><button data-panel="history">历史</button><button data-panel="chat">AI</button></nav>
+    <div class="context-head"><span>空间检视</span><button id="context-close" class="icon-button" aria-label="关闭检视栏">×</button></div>
+    <nav class="context-tabs"><button data-panel="overview" class="active">概览</button><button data-panel="properties">材质尺寸</button><button data-panel="checks">空间检查</button><button data-panel="twin" id="context-tab-twin">安全与灯光</button><button data-panel="history">历史</button><button data-panel="chat">助手</button></nav>
     <div id="inspector-body"></div>
     <div id="twin-panel-host" class="twin-panel-host" hidden></div>
   </aside>
 </div>
-<footer><span id="message" role="status">正在载入…</span><span class="footer-shortcuts">⌘K AI 指令 · ⌘Z 撤销 · ⌘Y 重做 · E 开关</span><span id="revision"></span></footer>
+<footer><span id="message" role="status">就绪</span><span class="footer-shortcuts">Ctrl+K 输入需求 ｜ Ctrl+Z 撤销 ｜ E 开关门柜</span><span id="revision"></span></footer>
 <div id="catalog-drawer" class="drawer" hidden>
   <button class="drawer-scrim" id="close-catalog-scrim" aria-label="关闭家具目录"></button>
   <aside class="drawer-panel" aria-label="家具目录">
-    <div class="drawer-head"><div><span class="eyebrow">ASSET LIBRARY</span><h2>添加家具</h2></div><button id="close-catalog" class="icon-button" aria-label="关闭">×</button></div>
-    <aside class="library"><div class="side-heading">家具与模型 <span id="catalog-count"></span></div><input id="catalog-search" placeholder="搜索 298 件家具（如 电竞桌 / 哑铃架 / 猫爬架）" aria-label="搜索家具"><div id="catalog-filters" class="catalog-filters"></div><button id="upload-model" class="wide subtle">＋ 导入 GLB 模型</button><button id="upload-photo" class="wide subtle" data-testid="upload-photo">＋ 上传物品照片转 3D</button><div id="catalog"></div></aside>
+    <div class="drawer-head"><div><span class="eyebrow">精选家具与软装目录</span><h2>添加家具</h2></div><button id="close-catalog" class="icon-button" aria-label="关闭">×</button></div>
+    <aside class="library"><div class="side-heading">全部家具 <span id="catalog-count"></span></div><input id="catalog-search" placeholder="搜索家具（如 沙发 / 餐桌 / 书柜 / 茶台）" aria-label="搜索家具"><div id="catalog-filters" class="catalog-filters"></div><button id="upload-model" class="wide subtle">＋ 导入三维模型 (.glb)</button><button id="upload-photo" class="wide subtle" data-testid="upload-photo">＋ 上传实物照片生成三维家具</button><div id="catalog"></div></aside>
   </aside>
 </div>
-<input id="json-file" type="file" accept=".json,application/json" hidden><input id="glb-file" type="file" accept=".glb" hidden><input id="photo-file" type="file" accept="image/png,image/jpeg,image/webp" hidden><dialog id="dialog"><div id="dialog-body"></div><button id="close-dialog">关闭</button></dialog><dialog id="repair-confirm" class="repair-confirm"><div id="repair-confirm-body"></div></dialog><dialog id="guide-dialog" class="guide-dialog" aria-label="演境核心功能与演示指引"><div class="guide-shell"><div class="guide-head"><div><span class="eyebrow">ACTISCAPE · QUICKSTART GUIDE</span><h2>演境（ActiScape）4 步核心功能体验指引</h2></div><button id="close-guide" class="icon-button" type="button" aria-label="关闭指引">×</button></div><div class="guide-grid"><div class="guide-card"><span class="guide-step">01</span><h3>动态 N 房全屋生成 &amp; 3D 自由创作</h3><p>在左侧 AI 栏描述任意房间组合（空白或已有项目均可），或点击顶部「户型建墙 / 家具库」自由建墙；点选 3D 家具呼出三维操纵轴（平移 / 旋转环 / 高度），点选单面墙一键刷涂胡桃木格栅/微水泥/岩板，支持 AutoCAD <code>.dxf</code> 与 VR <code>.glb</code> 导出。</p></div><div class="guide-card"><span class="guide-step">02</span><h3>42 项模块化 Skill &amp; 家庭画像记忆</h3><p>在左侧顶部点选「家庭画像记忆胶囊」（如适老轮椅、7度防震、偏爱胡桃木），约束自动跨房间生效；局部修改由 <code>EditScope</code> 锁死其余家具零漂移；目录外长尾摆件自动触发 V100 Hunyuan3D-2 现烤入场。</p></div><div class="guide-card"><span class="guide-step">03</span><h3>Rapier3D WASM 真刚体物理推演</h3><p>点击顶部「物理与鸿蒙」→ 载入「第二幕·地震推演房」→ 启动「8秒 7/8度刚体地震推演」，直观见证未锚固高柜砸床堵门；随后点击「一键加装 L 型防震墙锚」复测，验证 <code>FixedJoint</code> 墙锚稳固不倒，并支持日常「重力落位」消除悬空穿模。</p></div><div class="guide-card"><span class="guide-step">04</span><h3>鸿蒙 60GHz 雷达 &amp; 华为云 A2A 实时采买</h3><p>载入「第一幕·适老隐患房」或「第三幕·鸿蒙康养套间」，直接在 3D 顶棚拖动白色雷达实时重算盲区热力图、开启「夜间起夜 2700K 柔光联动」，最后一键呼叫华为云 AgentArts A2A 采购子智能体生成带国标条文溯源的真实 SKU 报价单与 <code>.csv</code> BOM。</p></div></div><div class="guide-prompts"><div class="guide-prompts-head"><strong>一键填入高光演示指令</strong><button id="guide-open-twin" type="button" class="guide-action-btn">直达「物理与鸿蒙」数字孪生 →</button></div><div class="guide-prompt-list"><button type="button" class="guide-prompt-chip" data-guide-prompt="带家庭健身房、衣帽间、电竞房，然后一个卧室，一个客厅，一个餐厅，一厨一卫的房子"><span>动态 7 房定制</span>带家庭健身房、衣帽间、电竞房 + 一室两厅一厨一卫</button><button type="button" class="guide-prompt-chip" data-guide-prompt="帮我生成一套 115㎡ 现代极简三室两厅一厨两卫，全屋，自由发挥"><span>三室双卫全屋</span>115㎡ 现代极简三室两厅一厨两卫，自由发挥</button><button type="button" class="guide-prompt-chip" data-guide-prompt="生成一个 9.0×6.6 米的基础理化教学实验室，自由发挥"><span>教学实验空间</span>9.0×6.6m 基础理化教学实验室，自由发挥</button><button type="button" class="guide-prompt-chip" data-guide-prompt="把客厅茶几向右移 200mm，其余家具保持不动"><span>零漂移局部编辑</span>把客厅茶几向右移 200mm，其余家具保持不动</button></div></div></div></dialog>`;
+<input id="json-file" type="file" accept=".json,application/json" hidden><input id="glb-file" type="file" accept=".glb" hidden><input id="photo-file" type="file" accept="image/png,image/jpeg,image/webp" hidden><dialog id="dialog"><div id="dialog-body"></div><button id="close-dialog">关闭</button></dialog><dialog id="repair-confirm" class="repair-confirm"><div id="repair-confirm-body"></div></dialog><dialog id="guide-dialog" class="guide-dialog" aria-label="演境快速上手说明"><div class="guide-shell"><div class="guide-head"><div><span class="eyebrow">使用指南</span><h2>演境四步上手说明</h2></div><button id="close-guide" class="icon-button" type="button" aria-label="关闭指引">×</button></div><div class="guide-grid"><div class="guide-card"><span class="guide-step">01</span><h3>一句话或户型图生成三维房间</h3><p>在左侧输入房间面积与需求，或上传平面户型图、导入手机扫描的旧房间点云；也可点击「建墙 / 家具库」手动摆布，点选单面墙即可更换木格栅、岩板或微水泥材质。</p></div><div class="guide-card"><span class="guide-step">02</span><h3>按家庭习惯局部微调不乱动</h3><p>点选「居住偏好与要求」标签（如留足老人轮椅通道、高柜防倒固定、胡桃木色），修改单件家具时其余布置保持原位不跑偏。</p></div><div class="guide-card"><span class="guide-step">03</span><h3>走动开门与防倒安全检查</h3><p>点击工具栏「动线检查」，直观测试全屋房门、柜门打开会不会撞到家具，模拟地震时高柜是否稳固，发现拥挤或隐患可一键自动摆顺。</p></div><div class="guide-card"><span class="guide-step">04</span><h3>实景效果图与设计方案册</h3><p>点击「实景出图」生成各房间写实效果图，再打开「设计方案册」查看包含平面尺寸图、主材色卡、家具与全屋智能预算单的 6+1 章完整交付图册。</p></div></div><div class="guide-prompts"><div class="guide-prompts-head"><strong>常用空间需求示例</strong><button id="guide-open-twin" type="button" class="guide-action-btn">打开安全与灯光面板 →</button></div><div class="guide-prompt-list"><button type="button" class="guide-prompt-chip" data-guide-prompt="带家庭健身房、衣帽间、书房，再加主卧、客厅、餐厅和一厨一卫的房子"><span>多房间定制</span>带健身房、衣帽间、书房与客餐厨卫全屋</button><button type="button" class="guide-prompt-chip" data-guide-prompt="帮我生成一套 115 m² 现代原木三室两厅一厨两卫，全屋自然采光，自由发挥"><span>三室两厅住宅</span>115 m² 现代原木三室两厅一厨两卫</button><button type="button" class="guide-prompt-chip" data-guide-prompt="生成一个 9.0×6.6 米的高校研讨与教学实验室，自由发挥"><span>教研实验空间</span>9.0×6.6 米高校研讨与教学实验室</button><button type="button" class="guide-prompt-chip" data-guide-prompt="把客厅茶几向右移 200mm，其余家具保持不动"><span>单件家具微调</span>把客厅茶几向右移 200 毫米，其余保持不动</button></div></div></div></dialog>`;
 const $ = <T extends HTMLElement = HTMLElement>(selector: string) =>
   document.querySelector<T>(selector)!;
 document.body.dataset.mode = "ai";
@@ -884,7 +846,7 @@ function setSelection(s?: Selection) {
   if (!s && panel === "properties") panel = "overview";
   syncPanel();
   updateSelectionActions();
-  if (project) chat.mount($("#agent-host"), project.id, project.plan?.name || "");
+  if (project) chat.mount($("#agent-host"), project.id);
   if (s?.collection === "furniture") {
     const f = project?.plan.furniture.find((x) => x.id === s.id);
     if (f && isOpenableFurniture(f))
@@ -933,13 +895,28 @@ async function inspector() {
       return;
     const undoCount = project.history.undo;
     const redoCount = project.history.redo;
+    const fmtHistTime = (iso: string) => {
+      const d = new Date(iso);
+      if (Number.isNaN(d.getTime())) return String(iso || "");
+      return `${String(d.getHours()).padStart(2, "0")}:${String(d.getMinutes()).padStart(2, "0")}`;
+    };
+    const fmtHistSummary = (raw: string) =>
+      String(raw || "调整空间布局")
+        .replace(/（耗时\s*\d+\s*ms）/g, "")
+        .replace(/重定位至\s*\([^)]+\)\s*mm/g, "调整至合适位置")
+        .replace(/华为鸿蒙\s*60GHz\s*毫米波雷达|华为鸿蒙\s*60GHz\s*雷达|鸿蒙\s*60GHz\s*雷达|60GHz\s*毫米波雷达|60GHz\s*雷达/gi, "顶装人体感应器")
+        .replace(/加装\s*L\s*型防震墙锚|L\s*型防震墙锚|防震墙锚|防倾倒墙锚/g, "加装靠墙防倒固定件")
+        .replace(/(加装)+/g, "加装")
+        .replace(/已自动修复全部\s*(\d+)\s*项冲突/g, "已自动摆顺 $1 处家具与通道问题")
+        .replace(/XAU|A2A|Rapier3D/g, "")
+        .trim();
     host.innerHTML =
-      '<h2>项目历史</h2><p class="muted">最近 200 个编辑事务，支持多步撤销与重做（Ctrl+Z / Ctrl+Y）。</p>' +
-      `<div class="history-toolbar"><button type="button" id="history-undo-btn" ${undoCount === 0 ? "disabled" : ""}>${svgIcon("rotateCcw", 13)}撤销上一步 (${undoCount})</button><button type="button" id="history-redo-btn" class="${redoCount > 0 ? "has-redo" : ""}" ${redoCount === 0 ? "disabled" : ""}>${svgIcon("rotateCw", 13)}重做下一步 (${redoCount})</button></div>` +
+      '<h2>修改记录</h2><p class="muted">保留最近修改步骤，随时可撤销或恢复（Ctrl+Z / Ctrl+Y）。</p>' +
+      `<div class="history-toolbar"><button type="button" id="history-undo-btn" ${undoCount === 0 ? "disabled" : ""}>${svgIcon("rotateCcw", 13)}撤销上一步 (${undoCount})</button><button type="button" id="history-redo-btn" class="${redoCount > 0 ? "has-redo" : ""}" ${redoCount === 0 ? "disabled" : ""}>${svgIcon("rotateCw", 13)}恢复下一步 (${redoCount})</button></div>` +
       data.entries
         .map(
           (e: any, i: number) =>
-            `<div class="history-item ${e.applied ? "" : "future"}"><b>${i + 1}. ${esc(e.summary)}</b><small>${esc(e.at)} · ${e.applied ? "已应用" : "可重做"}</small></div>`,
+            `<div class="history-item ${e.applied ? "" : "future"}"><b>${i + 1}. ${esc(fmtHistSummary(e.summary))}</b><small>${esc(fmtHistTime(e.at))} ｜ ${e.applied ? "当前生效" : "可恢复"}</small></div>`,
         )
         .join("");
     host.querySelector<HTMLButtonElement>("#history-undo-btn")?.addEventListener("click", () => {
@@ -985,16 +962,16 @@ async function inspector() {
             : "";
       const id = furnitureId || openingId || wallId || "";
       const cleanMsg = String(issue.message || "")
-        .replace(/OPENABLE_FRONT_BLOCKED/g, "门柜开启前向净空受阻")
-        .replace(/DOOR_CABINET_CONFLICT/g, "房门与高柜开启扇区冲突")
-        .replace(/WHEELCHAIR_TURNING_BLOCKED/g, "无障碍轮椅 Ø1500mm 回转受阻")
-        .replace(/SEISMIC_TOPPLE_[A-Z_]+/g, "强震高柜倾覆风险")
-        .replace(/SENSOR_BLIND_SPOT/g, "60GHz 毫米波看护盲区")
-        .replace(/z\s*=\s*host\.z\s*\+\s*host\.h/g, "台面标高自动贴合")
-        .replace(/SAT\s*相交/g, "实体轮廓干涉重叠");
+        .replace(/OPENABLE_FRONT_BLOCKED/g, "柜门或房门开启受挡")
+        .replace(/DOOR_CABINET_CONFLICT/g, "房门与柜门开合位置冲突")
+        .replace(/WHEELCHAIR_TURNING_BLOCKED/g, "轮椅 1.5 米原地转身空间不足")
+        .replace(/SEISMIC_TOPPLE_[A-Z_]+/g, "高柜未做靠墙防倒固定")
+        .replace(/SENSOR_BLIND_SPOT|60GHz\s*毫米波/g, "顶装感应器视线受挡")
+        .replace(/z\s*=\s*host\.z\s*\+\s*host\.h/g, "台面高度自动贴合")
+        .replace(/POSSIBLE_OVERLAP/g, "家具摆放间距偏近").replace(/SAT\s*相交/g, "家具摆放位置重叠");
       return `<button class="issue ${issue.fixableByFurniture === false ? "structural" : ""}" data-id="${esc(id)}" data-collection="${collection}" data-room="${esc(issue.roomId || "")}"><span class="issue-tag">${tagFor(issue)}</span>${esc(cleanMsg)}</button>`;
     };
-    host.innerHTML = `<h2>场景检查</h2><p class="muted">版本 ${data.revision} | ${issues.length} 项几何与通行提示${structural.length ? ` | ${structural.length} 项结构问题` : ""}</p>${issues.map(buttonFor).join("") || "<p>当前空间几何净空、台面标高与动线包络均合规通过。</p>"}${fixable.length ? '<button id="repair-scene" class="repair-button wide">AI 一键自愈可移动家具与隐患</button>' : ""}${structural.length ? '<button id="go-structure" class="repair-button wide muted-repair">去 2D 结构编辑</button>' : ""}<h3>联合体检引擎</h3><p class="muted">已开启 2D/3D 几何碰撞、门柜动作包络 (XAU)、Rapier3D 强震刚体动力学与鸿蒙 60GHz 雷达全息场协同校验（可在底部数字孪生台或「物理与鸿蒙」页签启动实况推演）。</p>`;
+    host.innerHTML = `<h2>空间检查</h2><p class="muted">版本 ${data.revision} ｜ ${issues.length === 0 ? "全屋开门与过道顺畅" : `发现 ${issues.length} 处摆放或尺寸提示`}${structural.length ? `（含 ${structural.length} 处墙体门窗提示）` : ""}</p>${issues.map(buttonFor).join("") || "<p>当前全屋房门与衣柜门开合无遮挡，日常走动通道宽敞。</p>"}${fixable.length ? '<button id="repair-scene" class="repair-button wide">自动摆顺挡路家具并加固高柜</button>' : ""}${structural.length ? '<button id="go-structure" class="repair-button wide muted-repair">前往平面视图调整墙体门窗</button>' : ""}<h3>检查范围说明</h3><p class="muted">自动核对每扇房门与柜门的开合余量、日常走道与轮椅转身宽度、高柜靠墙防倒稳固度及顶装感应覆盖范围（可在画面底部体验台或「安全与灯光」页签查看动态演示）。</p>`;
     host.querySelectorAll<HTMLButtonElement>("[data-id]").forEach(
       (b) =>
         (b.onclick = () => {
@@ -1130,11 +1107,11 @@ async function renderOverview(host: HTMLElement) {
   const snapshot = project;
   const plan = snapshot.plan;
   const rooms = plan.rooms || [];
-  const lv2Entry = ((plan.source as any)?.multiFloor?.levels || []).find((l: any) => Number(l.level) === 2);
-  const rooms2F: any[] = lv2Entry?.plan?.rooms || [];
-  const furn2F: any[] = lv2Entry?.plan?.furniture || [];
-  const totalRoomCount = rooms.length + rooms2F.length;
-  const totalFurnCount = (plan.furniture?.length || 0) + furn2F.length;
+  const lv2Entry = (((plan.source as any)?.multiFloor?.levels || []) as any[]).find((l) => l.level === 2);
+  const lv2Plan: Plan | undefined = lv2Entry?.plan;
+  const lv2Rooms: any[] = lv2Plan?.rooms || [];
+  const totalRoomCount = rooms.length + lv2Rooms.length;
+  const totalFurnCount = plan.furniture.length + (lv2Plan?.furniture?.length || 0);
   const selectedCount = selection ? 1 : 0;
   let health: any;
   try {
@@ -1153,21 +1130,20 @@ async function renderOverview(host: HTMLElement) {
     auComp && auComp.units.length
       ? `<section class="overview-section">
           <div class="overview-section-head">
-            <h3>通用 AU / XAU 空间单元 (${auComp.summary.auCount})</h3>
-            <span style="color:#0f766e;font-weight:700;">${auComp.summary.passedSubContracts}/${auComp.summary.totalSubContracts} 契约达标</span>
+            <h3>各区域使用检查 (${auComp.summary.auCount})</h3>
+            <span style="color:${auComp.summary.blockedUnitCount > 0 ? "#a63a2b" : "#3f624d"};font-weight:600;">${auComp.summary.blockedUnitCount > 0 ? `${auComp.summary.blockedUnitCount} 处待调整` : "全部顺畅"}</span>
           </div>
-          <div style="display:flex;flex-direction:column;gap:6px;">
+          <div style="display:flex;flex-direction:column;gap:7px;">
             ${auComp.units
               .map(
                 (u) => `
-              <button type="button" data-focus-xau="${esc(u.id)}" style="text-align:left;padding:8px 10px;border-radius:10px;border:1px solid ${u.status === "blocked" ? "#fecaca" : "#cbd5e1"};background:${u.status === "blocked" ? "#fef2f2" : "#f8fafc"};cursor:pointer;display:flex;flex-direction:column;gap:3px;transition:all 0.14s ease;">
-                <div style="display:flex;align-items:center;justify-content:space-between;gap:6px;width:100%;">
-                  <span style="font-family:ui-monospace,monospace;font-size:10.5px;font-weight:800;color:#0f766e;">${esc(u.au.auCode)} → ${esc(u.xauCode)} (${u.floor}F)</span>
-                  <span style="font-size:10.5px;font-weight:700;padding:1px 7px;border-radius:999px;background:${u.status === "blocked" ? "#fee2e2" : "#dcfce7"};color:${u.status === "blocked" ? "#991b1b" : "#166534"};">${u.status === "blocked" ? "待自愈" : "4/4 PASS"}</span>
+              <button type="button" data-focus-xau="${esc(u.id)}" style="text-align:left;padding:9px 11px;border-radius:9px;border:1px solid ${u.status === "blocked" ? "#e2c2bc" : "#e3dfd6"};background:${u.status === "blocked" ? "#faf3f1" : "#faf9f5"};cursor:pointer;display:flex;flex-direction:column;gap:4px;transition:border-color 0.15s ease;">
+                <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;width:100%;">
+                  <strong style="font-size:13px;font-weight:600;color:#18181b;">${esc(u.au.title)}</strong>
+                  <span style="font-size:11px;font-weight:500;color:${u.status === "blocked" ? "#a63a2b" : "#3f624d"};white-space:nowrap;">${u.floor}F ｜ ${u.status === "blocked" ? "待调整" : "顺畅"}</span>
                 </div>
-                <strong style="font-size:12.5px;color:#0f172a;">${esc(u.au.title)}</strong>
-                <small style="font-size:11px;color:#475569;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:100%;">簇成员：${esc(u.au.memberLabels.slice(0, 3).join(" / "))}</small>
-                <small style="font-size:10.5px;color:#0369a1;">可执行：${esc(u.subContracts[0].status === "pass" ? "✓开合" : "✕开合")} | ${esc(u.subContracts[1].status === "pass" ? "✓通行" : "✕通行")} | ${esc(u.subContracts[2].status === "pass" ? "✓抗震" : "✕抗震")} | ${esc(u.subContracts[3].status === "pass" ? "✓鸿蒙PLC" : "✕雷达盲区")}</small>
+                <small style="font-size:11px;color:#6e6d68;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:100%;">家具配置：${esc(u.au.memberLabels.slice(0, 3).join("、"))}</small>
+                <small style="font-size:10.5px;color:#57554f;">${esc(u.subContracts[0].status === "pass" ? "开门顺畅" : "开门受阻")} ｜ ${esc(u.subContracts[1].status === "pass" ? "过道宽裕" : "过道偏窄")} ｜ ${esc(u.subContracts[2].status === "pass" ? "高柜稳固" : "高柜待固定")} ｜ 灯光联动</small>
               </button>
             `,
               )
@@ -1176,16 +1152,16 @@ async function renderOverview(host: HTMLElement) {
         </section>`
       : "";
   host.innerHTML = `<div class="overview">
-    <div class="overview-hero"><span class="eyebrow">PROJECT OVERVIEW</span><h2>${esc(displayProjectName(plan.name))}</h2><p>${totalRoomCount ? `${totalRoomCount} 个空间 | ${totalFurnCount} 件家具 | 版本 ${project.revision}` : "从一个想法开始，AI 会帮你完成第一版空间。"}</p></div>
+    <div class="overview-hero"><h2>${esc(displayProjectName(plan.name))}</h2><p>${totalRoomCount ? `${totalRoomCount} 个房间 ｜ ${totalFurnCount} 件家具` : "从一个居住想法开始，生成你的第一套三维空间。"}</p></div>
     <div class="metric-grid">
-      <div><b>${totalRoomCount}</b><span>空间</span></div>
+      <div><b>${totalRoomCount}</b><span>房间</span></div>
       <div><b>${totalFurnCount}</b><span>家具</span></div>
-      <div><b>${issueCount}</b><span>待处理</span></div>
+      <div><b>${issueCount}</b><span>待调整</span></div>
     </div>
-    ${health && rooms.length ? `<div class="health-row"><button class="health-card ${issueCount ? "has-issues" : "is-clear"}" data-overview-action="check"><span>${issueCount ? `${issueCount} 项需要处理` : "设计检查通过"}</span><small>${issueCount ? esc(firstIssue) : "没有发现结构、净空或台面问题"}</small><b>查看</b></button>${fixableErrors.length ? `<button class="repair-button" data-overview-action="repair">一键修复</button>` : structuralErrors.length ? `<button class="repair-button muted-repair" data-overview-action="check">结构问题</button>` : ""}</div>` : ""}
+    ${health && totalRoomCount ? `<div class="health-row"><button class="health-card ${issueCount ? "has-issues" : "is-clear"}" data-overview-action="check"><span>${issueCount ? `${issueCount} 处尺寸或动线待调整` : "全屋尺寸与动线妥帖"}</span><small>${issueCount ? esc(firstIssue) : "房门、柜门与日常走动通道均无遮挡"}</small><b>查看</b></button>${fixableErrors.length ? `<button class="repair-button" data-overview-action="repair">自动摆顺</button>` : structuralErrors.length ? `<button class="repair-button muted-repair" data-overview-action="check">墙体提示</button>` : ""}</div>` : ""}
     ${
-      rooms.length
-        ? `<section class="overview-section"><div class="overview-section-head"><h3>空间导航</h3><span>点击定位</span></div><div class="overview-rooms">${rooms
+      totalRoomCount
+        ? `<section class="overview-section"><div class="overview-section-head"><h3>房间列表 (${totalRoomCount})</h3><span>点击定位</span></div><div class="overview-rooms">${rooms
             .map((r) => {
               const area = roomArea(plan, r.id);
               const roomIssues = issuesInRoom(plan, r, issues);
@@ -1195,29 +1171,23 @@ async function renderOverview(host: HTMLElement) {
                   issue.level === "error" && issue.fixableByFurniture === false,
               ).length;
               const actionHtml = fixable
-                ? `<button class="room-repair" data-repair-room="${esc(r.id)}">修复 (${fixable})</button>`
+                ? `<button class="room-repair" data-repair-room="${esc(r.id)}">摆顺 (${fixable})</button>`
                 : structural
                   ? `<button class="room-repair" disabled>结构 (${structural})</button>`
-                  : `<span style="font-size:11px;color:#0f766e;background:#f0fdfa;border:1px solid #99f6e4;padding:2px 8px;border-radius:999px;font-weight:600;white-space:nowrap;flex-shrink:0;">合规</span>`;
-              return `<div class="overview-room-row"><button data-room="${esc(r.id)}"><b>${esc(displayRoomName(r))}</b><small>${area ? `${area} ㎡` : "定位"}</small></button>${actionHtml}</div>`;
+                  : `<span style="font-size:11px;color:#3f624d;background:#ecf2ee;border:1px solid #cfe0d4;padding:2px 8px;border-radius:999px;font-weight:500;white-space:nowrap;flex-shrink:0;">妥帖</span>`;
+              return `<div class="overview-room-row"><button data-room="${esc(r.id)}"><b>${esc(displayRoomName(r))}</b><small>${area ? `${area} m²` : "定位"}</small></button>${actionHtml}</div>`;
             })
-            .join("")}${
-            rooms2F.length && lv2Entry?.plan
-              ? rooms2F
-                  .map((r2: any) => {
-                    const area2 = roomArea(lv2Entry.plan, r2.id);
-                    const lbl2 = displayRoomName(r2);
-                    const prefix2 = /^2F/i.test(lbl2) ? lbl2 : `2F ${lbl2}`;
-                    return `<div class="overview-room-row"><button data-room-2f="${esc(r2.id)}"><b>${esc(prefix2)}</b><small>${area2 ? `${area2} ㎡` : "2F 定位"}</small></button><span style="font-size:11px;color:#0f766e;background:#f0fdfa;border:1px solid #99f6e4;padding:2px 8px;border-radius:999px;font-weight:600;white-space:nowrap;flex-shrink:0;">合规</span></div>`;
-                  })
-                  .join("")
-              : ""
-          }</div></section>`
+            .join("")}${lv2Rooms
+            .map((r) => {
+              const area2 = lv2Plan ? roomArea(lv2Plan, r.id) : 0;
+              return `<div class="overview-room-row"><button data-room-2f="${esc(r.id)}"><b>${esc(displayRoomName(r))}</b><small>${area2 ? `${area2} m²` : "二层定位"}</small></button><span style="font-size:11px;color:#3f624d;background:#ecf2ee;border:1px solid #cfe0d4;padding:2px 8px;border-radius:999px;font-weight:500;white-space:nowrap;flex-shrink:0;">妥帖</span></div>`;
+            })
+            .join("")}</div></section>`
         : ""
     }
     ${auSectionHtml}
-    <section class="overview-section"><div class="overview-section-head"><h3>下一步</h3><span>AI 快捷入口</span></div><div class="overview-actions">${rooms.length ? `<button data-overview-action="check">全屋检查</button><button data-overview-action="catalog">添加家具</button><button data-overview-action="walk">进入漫游</button>` : `<button data-overview-action="start">从一句话开始</button><button data-overview-action="plan">上传户型图</button>`}</div></section>
-    ${selectedCount ? `<p class="overview-note">当前选中的对象已在属性面板中展开。</p>` : rooms.length ? `<p class="overview-note">在画布中选择家具，或让 AI 继续帮你调整。</p>` : `<p class="overview-note">先描述一个房间，或上传一张户型图。</p>`}
+    <section class="overview-section"><div class="overview-section-head"><h3>常用操作</h3><span>快捷入口</span></div><div class="overview-actions">${rooms.length ? `<button data-overview-action="check">空间检查</button><button data-overview-action="catalog">添加家具</button><button data-overview-action="walk">室内漫游</button>` : `<button data-overview-action="start">输入房间需求</button><button data-overview-action="plan">上传户型图</button>`}</div></section>
+    ${selectedCount ? `<p class="overview-note">已选中家具，可在「材质尺寸」页调整位置或颜色。</p>` : rooms.length ? `<p class="overview-note">点击任意家具可直接拖动或换色，也可在左侧输入修改想法。</p>` : `<p class="overview-note">先说说房间需求，或上传一张平面户型图。</p>`}
   </div>`;
   host.querySelectorAll<HTMLButtonElement>("[data-focus-xau]").forEach((button) => {
     button.onclick = () => {
@@ -1227,31 +1197,30 @@ async function renderOverview(host: HTMLElement) {
       setXauOverlayActive(true);
       const hit = xauOverlay.focusUnit(uid, project.plan);
       (window as any).__actiscapeHarmonyDevices?.triggerPlcSignalPulse?.(
-        hit?.status === "blocked" ? "#ef4444" : "#2dd4bf",
+        hit?.status === "blocked" ? "#a63a2b" : "#8c5a3c",
         hit?.status === "blocked",
       );
       if (hit) {
-        message(`已聚焦 ${hit.au.auCode} -> ${hit.xauCode}「${hit.title}」及其鸿蒙 PLC 感知链路`);
+        message(`已定位至「${hit.title}」`);
       }
     };
   });
   host.querySelectorAll<HTMLButtonElement>("[data-room]").forEach((button) => {
     button.onclick = () => {
       const room = rooms.find((r) => r.id === button.dataset.room);
-      if (room) focusRoom(room);
+      if (room) {
+        if (lv2Rooms.length) multiFloor3d.setViewMode(1);
+        focusRoom(room);
+      }
     };
   });
   host.querySelectorAll<HTMLButtonElement>("[data-room-2f]").forEach((button) => {
     button.onclick = () => {
-      const r2 = rooms2F.find((r: any) => r.id === button.dataset.room2f);
-      if (!r2) return;
-      setView("3d", false);
-      multiFloor3d.setViewMode("exploded");
-      const tx = (r2.x || 3000) / 1000;
-      const tz = (r2.y || 3000) / 1000;
-      const target = new THREE.Vector3(tx, 5.8, tz);
-      three.flyCameraTo(new THREE.Vector3(tx + 4.8, 9.6, tz + 5.2), target, 420);
-      message(`已聚焦二层空间「${displayRoomName(r2)}」`);
+      const room = lv2Rooms.find((r) => r.id === button.dataset.room2f);
+      if (room) {
+        setView("3d", false);
+        multiFloor3d.setViewMode(2);
+      }
     };
   });
   host
@@ -1547,7 +1516,8 @@ async function repairScene(roomId?: string) {
         if (res.project) {
           await display(res.project);
           safetyTwinPlugin?.onProjectChanged();
-  (window as any).__actiscapeTwinStageDock?.onProjectChanged?.();
+          (window as any).__actiscapeTwinStageDock?.onProjectChanged?.();
+          window.dispatchEvent(new CustomEvent("actiscape:scene-repaired", { detail: { project: res.project } }));
   if (project) multiFloor3d.syncFromPlan(project.plan);
         }
         message(
@@ -1631,13 +1601,10 @@ async function display(next: Project, frame = false) {
   const projectLabel = displayProjectName(next.plan.name);
   $("#project-name").setAttribute("value", projectLabel);
   $<HTMLInputElement>("#project-name").value = projectLabel;
-  const _lv2Plan = (((next.plan.source as any)?.multiFloor?.levels || []).find((l: any) => Number(l.level) === 2))?.plan;
-  const _allFurnLen = (next.plan.furniture?.length || 0) + (_lv2Plan?.furniture?.length || 0);
-  const _allRoomLen = (next.plan.rooms?.length || 0) + (_lv2Plan?.rooms?.length || 0);
+  const lv2FurnCount = (((next.plan.source as any)?.multiFloor?.levels || []).find((l: any) => l.level === 2)?.plan?.furniture?.length || 0);
+  const totalFurnCount = next.plan.furniture.length + lv2FurnCount;
   $("#revision").textContent =
-    _allRoomLen > 0
-      ? `版本 ${next.revision} | ${_allRoomLen} 空间 | ${_allFurnLen} 件家具`
-      : `版本 ${next.revision} | ${_allFurnLen} 件家具`;
+    `版本 ${next.revision} ｜ ${totalFurnCount} 件家具`;
   $("#stage-room-label").textContent = projectLabel;
   $("#open-all").textContent =
     allDoorCabinetCommands(next.plan, "toggle").mode === "close"
@@ -1768,6 +1735,8 @@ function closeEventsCleanly() {
 window.addEventListener("beforeunload", closeEventsCleanly);
 let safetyTwinPlugin: ReturnType<typeof initSafetyTwinPlugin> | undefined;
 async function open(next: Project) {
+  const remyBarOnOpen = document.getElementById("remy-stage-bar");
+  if (remyBarOnOpen && (next?.plan?.source as any)?.kind !== "remy-3dgs") remyBarOnOpen.hidden = true;
   closeEventsCleanly();
   pendingRevision = -1;
   lastFailure = false;
@@ -1799,7 +1768,7 @@ async function open(next: Project) {
   });
   es.onerror = () => {
     if (events !== es || es.readyState === EventSource.CLOSED) return;
-    // EventSource reconnects automatically on routine proxy lease rotation without alarming the status pill
+    /* calm SSE auto-reconnect without alarming save badge flicker */
   };
   es.onopen = () => {
     if (events !== es) return;
@@ -2980,7 +2949,7 @@ $("#preset-l-room").onclick = async () => {
     };
     await importDoc(lPlan);
     setView("split", true);
-    message("已生成 34.5㎡ 可自由拖拽顶点的 L 型转角横厅（北墙已预置胡桃木格栅背景墙）");
+    message("已生成 34.5 m² 可自由拖拽顶点的 L 型转角横厅（北墙已预置胡桃木格栅背景墙）");
   } catch (err) {
     fail(err);
   }
@@ -3142,16 +3111,16 @@ $("#empty-example").onclick = () => document.getElementById("scene-gallery-btn")
 {
   const HERO_SCENES: Record<string, { before: string; after: string }> = {
     living: {
-      before: "/landing-showcase/hero-living-before.jpg",
-      after: "/landing-showcase/hero-living-after.jpg",
+      before: "/landing-showcase/hero-living-before.jpg?v=v192",
+      after: "/landing-showcase/hero-living-after.jpg?v=v192",
     },
     dollhouse: {
-      before: "/landing-showcase/hero-dollhouse-before.jpg",
-      after: "/landing-showcase/hero-dollhouse-after.jpg",
+      before: "/landing-showcase/hero-dollhouse-before.jpg?v=v192",
+      after: "/landing-showcase/hero-dollhouse-after.jpg?v=v192",
     },
     bedroom: {
-      before: "/landing-showcase/hero-bedroom-before.jpg",
-      after: "/landing-showcase/hero-bedroom-after.jpg",
+      before: "/landing-showcase/hero-bedroom-before.jpg?v=v192",
+      after: "/landing-showcase/hero-bedroom-after.jpg?v=v192",
     },
   };
   const stage = document.getElementById("landing-compare-stage");
@@ -3183,7 +3152,10 @@ $("#empty-example").onclick = () => document.getElementById("scene-gallery-btn")
       const key = btn.dataset.heroScene || "living";
       const pair = HERO_SCENES[key];
       if (!pair) return;
-      document.querySelectorAll("[data-hero-scene]").forEach((b) => b.classList.toggle("active", b === btn));
+      document.querySelectorAll("[data-hero-scene]").forEach((b) => {
+        b.classList.toggle("active", b === btn);
+        b.setAttribute("aria-selected", b === btn ? "true" : "false");
+      });
       if (imgBefore) imgBefore.src = pair.before;
       if (imgAfter) imgAfter.src = pair.after;
     });
@@ -3244,10 +3216,7 @@ $("#empty-example").onclick = () => document.getElementById("scene-gallery-btn")
         if (openTwin) {
           setTimeout(() => document.getElementById("safety-twin-btn")?.click(), 180);
         }
-        const _lv2 = (((res.project.plan.source as any)?.multiFloor?.levels || []).find((l: any) => Number(l.level) === 2))?.plan;
-        const _rCnt = (res.project.plan.rooms?.length || 0) + (_lv2?.rooms?.length || 0);
-        const _fCnt = (res.project.plan.furniture?.length || 0) + (_lv2?.furniture?.length || 0);
-        message(`已载入「${tplName}」（${_rCnt} 空间 | ${_fCnt} 件资产）`);
+        message(`已载入「${tplName}」（${res.project.plan.rooms.length} 空间 · ${res.project.plan.furniture.length} 件资产）`);
       } catch (err) {
         fail(err);
       } finally {
@@ -3902,7 +3871,7 @@ document.querySelectorAll<HTMLButtonElement>("#product-tour-menu [data-tour]").f
         triggerOpenDoors: true,
       });
     } else if (key === "seminar-xau") {
-      void launchShowcaseTemplate("edu-ai-embodied-center", "360m² 跨学科智慧研讨与具身实训中心", {
+      void launchShowcaseTemplate("edu-ai-embodied-center", "360 m² 跨学科智慧研讨与具身实训中心", {
         exploded: true,
         enableXau: true,
       }).then(() => {
@@ -3999,6 +3968,9 @@ const moodboardPlugin = initMoodboardPlugin({
 $("#export-moodboard").onclick = () => {
   moodboardPlugin.open();
 };
+document.getElementById("topbar-open-dossier")?.addEventListener("click", () => {
+  moodboardPlugin.open();
+});
 
 const harmonyPlcDrawer = initHarmonyPlcTwinDrawer({
   getProject: () => project,
@@ -4029,11 +4001,17 @@ const remy3dgsPlugin = initRemy3dgsPlugin({
       includeSafety: true,
     });
     if (res?.project) {
+      latestIssues = [];
+      syncLiveCheckBanner();
       await display(res.project);
+      await refreshLiveChecks(res.project, false);
+      await inspector();
       safetyTwinPlugin?.onProjectChanged();
-      (window as any).__actiscapeTwinStageDock?.onProjectChanged?.();
       setXauOverlayActive(true);
-      message("✓ 已完成鸿蒙 Remy 存量老人房 4 大隐患自愈，可点击查看 A-07 改造前后对比方案书！");
+      xauOverlay.rebuild(res.project.plan);
+      (window as any).__actiscapeTwinStageDock?.onProjectChanged?.();
+      window.dispatchEvent(new CustomEvent("actiscape:scene-repaired", { detail: { project: res.project } }));
+      message("已将房间家具自动摆顺并完成高柜靠墙固定，可点击查看改造前后对比页。");
     }
   },
   openProposalBook: (ch) => moodboardPlugin.open(undefined, undefined, undefined, ch),
@@ -4042,6 +4020,9 @@ const remy3dgsPlugin = initRemy3dgsPlugin({
 (window as any).__actiscapeRemyPlugin = remy3dgsPlugin;
 
 document.getElementById("open-remy-quick")?.addEventListener("click", () => {
+  remy3dgsPlugin.openModal();
+});
+document.getElementById("landing-nav-remy")?.addEventListener("click", () => {
   remy3dgsPlugin.openModal();
 });
 document.getElementById("empty-remy-3dgs")?.addEventListener("click", () => {
@@ -4054,25 +4035,6 @@ document.getElementById("open-plc-quick")?.addEventListener("click", () => {
 
 // === V16 Minimalist Outer-Loop Harness & Contextual Starter Wiring ===
 (function initV16HarnessRailWiring() {
-  if (!document.getElementById("v18-rail-safe-css")) {
-    const st = document.createElement("style");
-    st.id = "v18-rail-safe-css";
-    st.textContent = `
-      .harness-rail-top { flex-wrap: wrap !important; row-gap: 6px !important; column-gap: 6px !important; }
-      .harness-rail-top > * { max-width: 100%; }
-      .stage-toolbar {
-        max-width: calc(100% - 20px) !important;
-        overflow-x: auto !important;
-        scrollbar-width: none !important;
-      }
-      .stage-toolbar::-webkit-scrollbar { display: none; }
-      @media (max-width: 1620px) {
-        .stage-toolbar { gap: 4px !important; padding-left: 8px !important; padding-right: 8px !important; }
-        .stage-toolbar button, .stage-toolbar summary { padding-left: 7px !important; padding-right: 7px !important; font-size: 11.5px !important; }
-      }
-    `;
-    document.head.appendChild(st);
-  }
   const expCountEl = document.getElementById("harness-exp-count");
   const distillBar = document.getElementById("harness-distill-bar") as HTMLDivElement | null;
   const distillMsg = document.getElementById("harness-distill-msg");
@@ -4103,7 +4065,7 @@ document.getElementById("open-plc-quick")?.addEventListener("click", () => {
     ];
     if (/医养|康复/.test(pName)) {
       prompts = [
-        "核查 1F 康复大厅 Ø1500mm 轮椅净空与雷达覆盖",
+        "核查首层空间 1.5 米轮椅转身净空与顶装感应覆盖",
         "把分诊台右侧椅子向南微调 200mm 留宽陪护通道",
       ];
     } else if (/实训|高校|具身/.test(pName)) {
@@ -4119,7 +4081,7 @@ document.getElementById("open-plc-quick")?.addEventListener("click", () => {
     } else if (isMulti) {
       prompts = [
         "保持楼梯口 1350mm 净空，将全栋切换为现代轻奢材质",
-        "检查首层会客厅高柜防震墙锚与鸿蒙雷达盲区",
+        "检查首层客厅高柜靠墙防倒固定与顶装感应覆盖",
       ];
     }
     starterBox.innerHTML = prompts

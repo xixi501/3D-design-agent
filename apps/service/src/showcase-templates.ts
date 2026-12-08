@@ -575,13 +575,13 @@ export const SHOWCASE_TEMPLATES: ShowcaseTemplateMeta[] = [
   ...(V15_FLAGSHIP_TEMPLATES as ShowcaseTemplateMeta[]),
   {
     id: "edu-science-hub",
-    name: "演境 · 三区连通理化生综合实验中心",
+    name: "三区连通理化生综合实验中心",
     tier: "edu_lab",
     tierLabel: "教学实验样板",
     styleId: "modern",
-    styleLabel: "🧪 三区综合实验中心",
+    styleLabel: "三区综合实验空间",
     roomCount: 3,
-    areaSummary: "13.6m × 9.2m（125.1㎡ · 3 连通教学区 · 50+ 混合设施与标定实验仪器）",
+    areaSummary: "13.6m × 9.2m（125.1 m² · 3 连通教学区 · 50+ 混合设施与标定实验仪器）",
     highlights: [
       "主实验实训厅 + 仪器准备与试剂室 + 暖木风实验研讨复盘角三区互通",
       "4 组分组实验岛台 + 教师演示台挂载单图重建标定光学显微镜与硫酸铜锥形瓶",
@@ -589,7 +589,7 @@ export const SHOWCASE_TEMPLATES: ShowcaseTemplateMeta[] = [
     ],
     anchorTallCabinets: true,
     spec: {
-      name: "演境 · 三区连通理化生综合实验中心",
+      name: "三区连通理化生综合实验中心",
       height: 3100,
       phase: "renovate",
       autoElec: false,
@@ -706,13 +706,13 @@ export const SHOWCASE_TEMPLATES: ShowcaseTemplateMeta[] = [
   },
   {
     id: "edu-wisdom-atelier",
-    name: "演境 · 暖木风跨学科智慧研讨书院",
+    name: "暖木风跨学科智慧研讨书院",
     tier: "edu_lab",
     tierLabel: "教学实验样板",
     styleId: "modern",
     styleLabel: "📚 暖木智慧研讨书院",
     roomCount: 2,
-    areaSummary: "11.0m × 7.6m（83.6㎡ · 研讨大厅 + 静音研习角 · 35+ 件）",
+    areaSummary: "11.0m × 7.6m（83.6 m² · 研讨大厅 + 静音研习角 · 35+ 件）",
     highlights: [
       "人字拼暖木地板 + 胡桃木格栅背景墙 + 柔和纱帘，对标精品室内质感",
       "双组多座协作研讨区 + 讲台/白板/幕布/交互屏，支持小组探究式教学",
@@ -720,7 +720,7 @@ export const SHOWCASE_TEMPLATES: ShowcaseTemplateMeta[] = [
     ],
     anchorTallCabinets: true,
     spec: {
-      name: "演境 · 暖木风跨学科智慧研讨书院",
+      name: "暖木风跨学科智慧研讨书院",
       height: 3000,
       phase: "renovate",
       autoElec: false,
@@ -833,13 +833,13 @@ export const SHOWCASE_TEMPLATES: ShowcaseTemplateMeta[] = [
   },
   {
     id: "bio-chem-teaching-lab",
-    name: "演境 · 基础理化与生物教学实验室",
+    name: "基础理化与生物教学实验室",
     tier: "edu_lab",
     tierLabel: "教学实验样板",
     styleId: "modern",
     styleLabel: "🧪 理化生物实验室",
     roomCount: 1,
-    areaSummary: "9.2m × 6.8m（62.6㎡ · 22 件参数化教学设施）",
+    areaSummary: "9.2m × 6.8m（62.6 m² · 22 件参数化教学设施）",
     highlights: [
       "上下升降黑板 + 投影幕布 + 可升降讲台 + 教师演示实验台",
       "4 组学生分组实验岛台与 8 把圆凳，通道 ≥ 1100 mm",
@@ -847,7 +847,7 @@ export const SHOWCASE_TEMPLATES: ShowcaseTemplateMeta[] = [
     ],
     anchorTallCabinets: true,
     spec: {
-      name: "演境 · 基础理化与生物教学实验室",
+      name: "基础理化与生物教学实验室",
       height: 3000,
       phase: "original",
       autoElec: false,
@@ -909,13 +909,13 @@ export const SHOWCASE_TEMPLATES: ShowcaseTemplateMeta[] = [
   },
   {
     id: "multimedia-seminar-room",
-    name: "演境 · 跨学科多媒体研讨教室",
+    name: "跨学科多媒体研讨教室",
     tier: "edu_lab",
     tierLabel: "教学实验样板",
     styleId: "modern",
     styleLabel: "多媒体研讨室",
     roomCount: 1,
-    areaSummary: "7.6m × 5.8m（44.1㎡ · 14 件教学研讨设施）",
+    areaSummary: "7.6m × 5.8m（44.1 m² · 14 件教学研讨设施）",
     highlights: [
       "移动白板 + 悬挂投影幕布 + 移动会议平板 + 讲台",
       "6 座协作研讨长桌活动组，支持小组讨论与虚拟教学展示",
@@ -923,7 +923,7 @@ export const SHOWCASE_TEMPLATES: ShowcaseTemplateMeta[] = [
     ],
     anchorTallCabinets: true,
     spec: {
-      name: "演境 · 跨学科多媒体研讨教室",
+      name: "跨学科多媒体研讨教室",
       height: 3000,
       phase: "original",
       autoElec: false,
@@ -974,17 +974,17 @@ export const SHOWCASE_TEMPLATES: ShowcaseTemplateMeta[] = [
   },
   {
     id: "euro-banquet-dining",
-    name: "演境 · 欧式古典三桌宴会餐厅",
+    name: "欧式古典三桌宴会餐厅",
     tier: "single",
     tierLabel: "精品单间",
     styleId: "european",
     styleLabel: "欧式古典",
     roomCount: 1,
-    areaSummary: "8.4m × 6.0m（50.4㎡）",
+    areaSummary: "8.4m × 6.0m（50.4 m²）",
     highlights: ["3 张主副餐桌 + 12 把餐椅", "大理石地面 + 鎏金边吊灯槽", "定制壁炉 + 餐边柜 + 酒柜 + 三联画"],
     anchorTallCabinets: true,
     spec: {
-      name: "演境 · 欧式古典三桌宴会餐厅",
+      name: "欧式古典三桌宴会餐厅",
       height: 3100,
       phase: "renovate",
       autoElec: false,
@@ -1047,17 +1047,17 @@ export const SHOWCASE_TEMPLATES: ShowcaseTemplateMeta[] = [
   },
   {
     id: "chinese-zen-tearoom",
-    name: "演境 · 新中式雅致茶室与书斋",
+    name: "新中式雅致茶室与书斋",
     tier: "single",
     tierLabel: "精品单间",
     styleId: "chinese",
     styleLabel: "新中式",
     roomCount: 1,
-    areaSummary: "6.6m × 4.8m（31.7㎡）",
+    areaSummary: "6.6m × 4.8m（31.7 m²）",
     highlights: ["茶台主宾席 + 罗汉床卧榻", "博古展示柜 + 对称书架", "胡桃木格栅与东方留白意境"],
     anchorTallCabinets: true,
     spec: {
-      name: "演境 · 新中式雅致茶室与书斋",
+      name: "新中式雅致茶室与书斋",
       height: 2900,
       phase: "renovate",
       autoElec: false,
@@ -1107,16 +1107,16 @@ export const SHOWCASE_TEMPLATES: ShowcaseTemplateMeta[] = [
   },
   {
     id: "cream-media-lounge",
-    name: "演境 · 法式奶油沉浸影音阅读厅",
+    name: "法式奶油沉浸影音阅读厅",
     tier: "single",
     tierLabel: "精品单间",
     styleId: "cream",
     styleLabel: "法式奶油",
     roomCount: 1,
-    areaSummary: "6.8m × 5.0m（34.0㎡）",
+    areaSummary: "6.8m × 5.0m（34.0 m²）",
     highlights: ["羊羔绒奶油圆润家具", "客厅影音 + 立式钢琴音乐角", "圆润茶几 + 织物地毯 + 落地灯柔和氛围"],
     spec: {
-      name: "演境 · 法式奶油沉浸影音阅读厅",
+      name: "法式奶油沉浸影音阅读厅",
       height: 2850,
       phase: "renovate",
       autoElec: false,
@@ -1165,13 +1165,13 @@ export const SHOWCASE_TEMPLATES: ShowcaseTemplateMeta[] = [
   },
   {
     id: "elderly-master-suite",
-    name: "演境 · 鸿蒙康养主卧+衣帽+无障碍独卫套间",
+    name: "鸿蒙康养主卧+衣帽+无障碍独卫套间",
     tier: "suite",
     tierLabel: "连通套间",
     styleId: "aging_care",
     styleLabel: "适老康养",
     roomCount: 3,
-    areaSummary: "9.8m × 6.4m（62.7㎡ · 3连通空间）",
+    areaSummary: "9.8m × 6.4m（62.7 m² · 3连通空间）",
     highlights: ["主卧 + 步入式衣帽间 + 无障碍独卫", "全屋 3 空间 Ø1500mm 轮椅回转圆达标", "多点鸿蒙毫米波吸顶协同看护 + 全高柜墙锚"],
     anchorTallCabinets: true,
     safetyProfile: {
@@ -1190,7 +1190,7 @@ export const SHOWCASE_TEMPLATES: ShowcaseTemplateMeta[] = [
       ],
     },
     spec: {
-      name: "演境 · 鸿蒙康养主卧+衣帽+无障碍独卫套间",
+      name: "鸿蒙康养主卧+衣帽+无障碍独卫套间",
       height: 2850,
       phase: "renovate",
       autoElec: false,
@@ -1263,17 +1263,17 @@ export const SHOWCASE_TEMPLATES: ShowcaseTemplateMeta[] = [
   },
   {
     id: "youth-studio-suite",
-    name: "演境 · 日式原木一室一厅一卫青年微公寓",
+    name: "日式原木一室一厅一卫青年微公寓",
     tier: "suite",
     tierLabel: "连通套间",
     styleId: "japanese",
     styleLabel: "日式原木",
     roomCount: 3,
-    areaSummary: "9.4m × 6.0m（56.4㎡ · 3连通空间）",
+    areaSummary: "9.4m × 6.0m（56.4 m² · 3连通空间）",
     highlights: ["开放式起居餐厨一体厅", "独立原木静谧卧室兼书房", "干湿分离卫浴 + 15件精致原木软装"],
     anchorTallCabinets: true,
     spec: {
-      name: "演境 · 日式原木一室一厅一卫青年微公寓",
+      name: "日式原木一室一厅一卫青年微公寓",
       height: 2800,
       phase: "renovate",
       autoElec: false,
@@ -1345,17 +1345,17 @@ export const SHOWCASE_TEMPLATES: ShowcaseTemplateMeta[] = [
   },
   {
     id: "modern-3bhk-fullhome",
-    name: "演境 · 现代轻奢三室两厅一厨一卫全屋大平层",
+    name: "现代轻奢三室两厅一厨一卫全屋大平层",
     tier: "full_home",
     tierLabel: "单层复杂全屋",
     styleId: "modern",
     styleLabel: "现代极简",
     roomCount: 6,
-    areaSummary: "13.6m × 9.6m（130.6㎡ · 6房间全屋）",
+    areaSummary: "13.6m × 9.6m（130.6 m² · 6房间全屋）",
     highlights: ["三室两厅一厨一卫完整大户型", "客餐厅靠墙电视区 + 4座现代餐厅 + 实心隐私内门", "66 件现代轻奢写实家具与地毯窗帘吊灯全配齐"],
     anchorTallCabinets: true,
     spec: {
-      name: "演境 · 现代轻奢三室两厅一厨一卫全屋大平层",
+      name: "现代轻奢三室两厅一厨一卫全屋大平层",
       height: 2900,
       phase: "renovate",
       autoElec: false,
@@ -1500,16 +1500,16 @@ export const SHOWCASE_TEMPLATES: ShowcaseTemplateMeta[] = [
   },
   {
     id: "modern-esports-studio",
-    name: "演境 · 现代暗调电竞房",
+    name: "现代暗调电竞房",
     tier: "single",
     tierLabel: "精品单间",
     styleId: "modern",
     styleLabel: "暗调电竞",
     roomCount: 1,
-    areaSummary: "4.0m × 3.5m（14.0㎡）",
+    areaSummary: "4.0m × 3.5m（14.0 m²）",
     highlights: ["深胡桃木地板 + 炭灰地毯 + 拉开窗帘", "双屏电竞工作站 + 侧透主机 + 监听音箱 + RGB 氛围灯", "手办玻璃展示柜 + 洞洞板收纳墙（全套高精度 PBR 资产）"],
     spec: {
-      name: "演境 · 现代暗调电竞房",
+      name: "现代暗调电竞房",
       height: 2800,
       phase: "renovate",
       autoElec: false,
@@ -1539,16 +1539,16 @@ export const SHOWCASE_TEMPLATES: ShowcaseTemplateMeta[] = [
   },
   {
     id: "modern-home-gym",
-    name: "演境 · 现代家庭健身房",
+    name: "现代家庭健身房",
     tier: "single",
     tierLabel: "精品单间",
     styleId: "modern",
     styleLabel: "运动极简",
     roomCount: 1,
-    areaSummary: "4.0m × 3.2m（12.8㎡）",
+    areaSummary: "4.0m × 3.2m（12.8 m²）",
     highlights: ["专业防滑橡胶地垫（无家装白地毯）", "双层哑铃架 + 多功能卧推凳 + 动感单车 + 瑜伽垫", "全身训练镜 + 空气净化器 + 正面木框挂钟"],
     spec: {
-      name: "演境 · 现代家庭健身房",
+      name: "现代家庭健身房",
       height: 2800,
       phase: "renovate",
       autoElec: false,
@@ -1576,27 +1576,27 @@ export const SHOWCASE_TEMPLATES: ShowcaseTemplateMeta[] = [
   },
   {
     id: "elderly-care-hazard",
-    name: "演境 · 68㎡ 适老康养一室两厅一厨一卫一阳台（四重隐患待自愈）",
+    name: "68 m² 适老康养一室两厅一厨一卫一阳台（四重隐患待自愈）",
     tier: "safety_lab",
-    tierLabel: "安全自愈靶场",
+    tierLabel: "起居安全改造样板",
     styleId: "aging_care",
     styleLabel: "适老康养套房",
     roomCount: 5,
-    areaSummary: "10.4m × 6.8m 退台老年公寓（67.5㎡ | 5分区：主卧+无障碍独卫+玄关+餐厨+南向阳台）",
+    areaSummary: "10.4m × 6.8m 适老五区公寓（68 m² ｜ 5 个空间：主卧 + 无障碍独卫 + 玄关 + 餐厨 + 阳台）",
     highlights: [
       "完整五分区老年公寓：告别单间空盒，真实还原卧床起夜经轮椅受阻区进入独立无障碍卫生间的生活动线",
-      "预埋四重高危物理隐患：衣柜开门撞矮柜、大茶几卡死卫生间门前 Ø1500mm 轮椅回转圆、高柜未防震锚固砸床堵门、60GHz 雷达盲区",
-      "支持 3D 轮椅数字人实地巡检拉出毫米激光碰撞卡尺，点击「一键自愈」秒级重排全套房转绿达标",
+      "还原四处常见起居不便：衣柜门撞矮柜、大茶几挡住卫生间门前 1.5 米轮椅转身位、高柜未做靠墙固定、顶装感应器被高柜遮挡",
+      "支持 1.5 米轮椅转身与走动通道模拟，点击「一键摆顺家具」即可自动调顺全屋布局并完成高柜固定",
     ],
     fixtureFile: "elderly-care-hazard.plan.json",
   },
   {
     id: "seismic-bedroom-hazard",
-    name: "演境 · 7度地震非结构震害推演房（防震演练）",
+    name: "7度地震非结构震害推演房（防震演练）",
     tier: "safety_lab",
     tierLabel: "安全推演样板",
     styleId: "modern",
-    styleLabel: "⚡ 地震演练样板",
+    styleLabel: "高柜防倒测试样板",
     roomCount: 1,
     areaSummary: "5.0m × 4.0m（含砸床与封堵逃生门隐患）",
     highlights: ["未锚固高衣柜处于床头倾覆半径内", "门旁高窄书柜震后翻倒顶死逃生门", "支持 8 秒刚体地震波翻倒对比演练"],
@@ -1623,7 +1623,7 @@ export function buildTemplatePlan(
     } as any;
     if (templateId === "elderly-care-hazard") {
       const elderSuiteSpec = {
-        name: "演境 · 68㎡ 适老康养一室两厅一厨一卫一阳台（待自愈）",
+        name: "68 m² 父母适老一室两厅全屋改造样板",
         height: 2850,
         phase: "renovate",
         autoElec: false,
@@ -1689,7 +1689,7 @@ export function buildTemplatePlan(
           minRadarCoverageRatio: 0.85,
           radarSensors: [
             // Bedroom corner sensor deliberately tucked behind unanchored tall wardrobe (fov 120, range 4200 -> bedroom mostly blind before repair!)
-            { id: "radar_ceiling_01", name: "主卧顶角 60GHz 跌倒看护雷达（受高柜遮挡）", x: 4550, y: 220, z: 2150, fovDeg: 95, maxRangeMm: 3200 },
+            { id: "radar_ceiling_01", name: "主卧顶装人体感应器", x: 4550, y: 220, z: 2150, fovDeg: 95, maxRangeMm: 3200 },
             { id: "radar_bed_sw", name: "主卧南侧过道短距雷达", x: 850, y: 3950, z: 2780, fovDeg: 140, maxRangeMm: 2600 },
             { id: "radar_living_04c", name: "餐厨东南补盲雷达", x: 9650, y: 5850, z: 2780, fovDeg: 360, maxRangeMm: 7500 },
             // Full coverage in the other 4 zones so bedroom radar auto-repair lifts whole-apartment coverage from ~73% -> >92%!
@@ -1789,7 +1789,7 @@ export function buildTemplatePlan(
           id: "wheelchair_blocker_table",
           key: "coffeeTable",
           type: "coffeeTable",
-          name: "挡道重型大茶几（侵占起夜进卫生间轮椅回转圆）",
+          name: "老旧实木大茶几",
           w: 1550,
           d: 1050,
           h: 420,
@@ -1853,15 +1853,15 @@ export function buildTemplatePlan(
           {
             id: "xau-care-01",
             code: "XAU-CARE-01",
-            title: "主卧睡眠与 60GHz 起夜感知单元",
+            title: "主卧安睡与起夜照明区",
             category: "eldercare",
             floor: 1,
             bounds: { x: 220, y: 260, w: 2150, d: 2450 },
             anchorIds: ["elderly_bed_01", "elderly_nightstand_01"],
             harmonyMode: "night_care",
-            contracts: ["60GHz 雷达床侧盲区告警", "起夜离床高度 460mm"],
+            contracts: ["顶装感应器床侧视线受挡", "起夜离床高度 460mm"],
             status: "blocked",
-            blockedReason: "高大衣柜遮挡顶角 60GHz 雷达形成睡眠看护盲区",
+            blockedReason: "高大衣柜挡住顶装人体感应器视线",
           },
           {
             id: "xau-care-02",
@@ -2211,11 +2211,11 @@ export function buildTemplatePlan(
       const ry = Number(rm.y || 0);
       if (!rx && !ry) return;
       const rName = rm.name || `空间${rIdx + 1}`;
-      pushIfClear(`auto-rad-${rIdx + 1}-c`, `${rName} 60GHz 顶吸雷达`, rx, ry, 1200);
-      pushIfClear(`auto-rad-${rIdx + 1}-nw`, `${rName} 60GHz 辅传感器 A`, rx - 1450, ry - 1150, 1250);
-      pushIfClear(`auto-rad-${rIdx + 1}-se`, `${rName} 60GHz 辅传感器 B`, rx + 1450, ry + 1150, 1250);
-      pushIfClear(`auto-rad-${rIdx + 1}-ne`, `${rName} 60GHz 辅传感器 C`, rx + 1450, ry - 1150, 1250);
-      pushIfClear(`auto-rad-${rIdx + 1}-sw`, `${rName} 60GHz 辅传感器 D`, rx - 1450, ry + 1150, 1250);
+      pushIfClear(`auto-rad-${rIdx + 1}-c`, `${rName} 顶装人体感应器`, rx, ry, 1200);
+      pushIfClear(`auto-rad-${rIdx + 1}-nw`, `${rName} 顶装人体感应器`, rx - 1450, ry - 1150, 1250);
+      pushIfClear(`auto-rad-${rIdx + 1}-se`, `${rName} 顶装人体感应器`, rx + 1450, ry + 1150, 1250);
+      pushIfClear(`auto-rad-${rIdx + 1}-ne`, `${rName} 顶装人体感应器`, rx + 1450, ry - 1150, 1250);
+      pushIfClear(`auto-rad-${rIdx + 1}-sw`, `${rName} 顶装人体感应器`, rx - 1450, ry + 1150, 1250);
     });
   }
   const isNonGeriatricPublic = meta.domain === "commercial_showroom" || meta.domain === "edu_lab";

@@ -109,31 +109,53 @@ function pointInRegionRects(x: number, y: number, r: any, tol = 80): boolean {
 }
 
 function cleanFurnitureLabel(f: Furniture): string {
-  const raw = String(f.name || f.key || f.type || "构件").trim();
+  const raw = String(f.name || f.key || f.type || "家具").trim();
   return raw.replace(/\.[a-z0-9]+$/i, "");
 }
 
 function normalizeRoomPrefix(rawRoomName: string): string {
   const s = rawRoomName.replace(/^[12]F\s*/i, "").trim();
-  if (!s) return "核心功能区";
+  if (!s) return "主功能区";
   const singleMap: Record<string, string> = {
     卧: "主卧室",
-    卫: "无障碍卫浴",
-    客: "会客厅",
+    卫: "卫浴间",
+    客: "客厅",
     餐: "餐厅",
     厨: "厨房",
-    书: "书斋",
-    茶: "品茗茶室",
+    书: "书房",
+    茶: "茶室",
   };
   return singleMap[s] || s;
 }
 
 function composeCleanTitle(prefix: string, suffix: string): string {
   const p = prefix.trim();
+  if (!p || suffix.includes(p)) return suffix;
   if (p.length >= 3 && suffix.startsWith(p.slice(-2))) {
     return p + suffix.slice(2);
   }
-  return `${p}${suffix}`;
+  return `${p}｜${suffix}`;
+}
+
+function humanizeExplicitTitle(rawTitle: string | undefined, fallback: string): string {
+  if (!rawTitle) return fallback;
+  const cleaned = rawTitle
+    .replace(/可执行活动单元|可执行单元|演示单元|功能单元/g, "区")
+    .replace(/动作包络/g, "活动空间")
+    .replace(/XAU|AU/gi, "")
+    .replace(/区区$/, "区")
+    .trim();
+  return cleaned.length >= 3 ? cleaned : fallback;
+}
+
+function humanizeIssueReason(msg: string | undefined): string {
+  if (!msg) return "局部家具摆放过近，建议微调留出活动余量";
+  return msg
+    .replace(/OPENABLE_FRONT_BLOCKED/g, "门前被挡")
+    .replace(/WHEELCHAIR_TURNING_BLOCKED/g, "轮椅转身受限")
+    .replace(/SEISMIC_TOPPLE_[A-Z_]+/g, "高柜未做靠墙固定")
+    .replace(/SENSOR_BLIND_SPOT/g, "高柜挡住顶装感应器")
+    .replace(/包络|干涉|SAT/g, "位置冲突");
 }
 
 function inferDomainProfile(
@@ -161,275 +183,347 @@ function inferDomainProfile(
   const isEduScene = /具身|机器人|演练|实训|遥操作|算力|工坊|实验室|研讨|多媒体|高校|edu|lab/i.test(`${roomName} ${planName} ${domainHint}`);
   const isTearoomScene = /茶室|品茗|茶寮|博古|禅意|书斋|tearoom/i.test(`${roomName} ${planName}`);
 
-  // Outdoor terrace / balcony / courtyard MUST NEVER use conference "围合协作簇"
+  if (/楼梯|梯厅|过厅|回廊|连廊|挑空廊/.test(cleanRoom)) {
+    const t = composeCleanTitle(cleanRoom, "上下楼与过厅通道区");
+    return {
+      category: "circulation",
+      auTitle: t,
+      xauTitle: t,
+      activityProfile: "日常上下楼梯、通往各房间与夜间过道柔和照明",
+      harmonyMode: "welcome",
+      kinematicRule: "相邻房门全开不挤占楼梯踏步与护栏扶手空间",
+      circulationRule: "楼梯口与过厅留足 1.05 米以上缓冲通行宽度",
+      harmonyDeviceLabel: "上下楼感应器联动踏步灯带与过厅柔和壁灯",
+      harmonyTriggerEvent: "上下楼自动渐亮柔和踏步灯与过厅壁灯，夜间走动清晰不晃眼",
+    };
+  }
   if (/露台|阳台|庭院|花园|天井|terrace|balcony|courtyard/i.test(cleanRoom)) {
+    const t = composeCleanTitle(cleanRoom, "观景休闲区");
     return {
       category: "living",
-      auTitle: composeCleanTitle(cleanRoom, "观景休闲茶歇簇"),
-      xauTitle: composeCleanTitle(cleanRoom, "护栏防坠与光影可执行单元"),
-      activityProfile: "户外凭栏观景、阳光品茗休憩与室内外推拉门无高差顺接",
+      auTitle: t,
+      xauTitle: t,
+      activityProfile: "日常推门步入阳台观景、晒太阳与喝茶小坐",
       harmonyMode: "welcome",
-      kinematicRule: "露台推拉门/平开门开启与休闲桌椅零碰撞",
-      circulationRule: "临边护栏退让与观景活动净宽 ≥ 900mm",
-      harmonyDeviceLabel: "鸿蒙环境光感与风雨传感器 -> PLC 主机 -> 庭院暖光壁灯联动",
-      harmonyTriggerEvent: "傍晚日落自动渐亮 3000K 星空露台氛围壁灯",
+      kinematicRule: "推拉门与户外桌椅互不挡道",
+      circulationRule: "临边活动宽度充裕（0.9 米以上）",
+      harmonyDeviceLabel: "光线感应器联动阳台暖光壁灯",
+      harmonyTriggerEvent: "傍晚天暗后自动缓缓亮起 3000K 柔和壁灯",
     };
   }
 
-  // Distinct cluster roles inside Tearoom / Study so 4 clusters NEVER get duplicate titles!
   if (isTearoomScene && clusterRole) {
     if (clusterRole === "work") {
+      const t = `${cleanRoom}主茶席品茗区`;
       return {
         category: "living",
-        auTitle: `${cleanRoom}主茶台烹茶品茗簇`,
-        xauTitle: `${cleanRoom}主客奉茶退座可执行单元`,
-        activityProfile: "主客围坐烹茶奉茶、圈椅退座与茶台环绕通行",
+        auTitle: t,
+        xauTitle: t,
+        activityProfile: "主客围坐泡茶奉茶、拉开茶椅起身与绕桌走动",
         harmonyMode: "welcome",
-        kinematicRule: "主客圈椅退座 650mm 包络零干涉",
-        circulationRule: "茶席四周奉茶回游净宽 ≥ 850mm",
-        harmonyDeviceLabel: "鸿蒙智能中控屏 S2 -> PLC 主机 -> 3000K 宣纸柔光吊灯",
-        harmonyTriggerEvent: "入席烹茶自动调柔至 3000K 东方暖光并联动新风静默模式",
+        kinematicRule: "茶椅向后拉开 0.65 米不碰墙面与边柜",
+        circulationRule: "茶台四周走动通道宽 0.85 米以上",
+        harmonyDeviceLabel: "墙面温控调光面板联动茶席暖光吊灯",
+        harmonyTriggerEvent: "入座泡茶时自动调为 3000K 温润暖光，新风切入静音挡",
       };
     }
     if (clusterRole === "dining") {
+      const t = `${cleanRoom}副茶席对坐区`;
       return {
         category: "living",
-        auTitle: `${cleanRoom}雅集对坐副茶席簇`,
-        xauTitle: `${cleanRoom}宾客品茗回游可执行单元`,
-        activityProfile: "主客围坐烹茶奉茶、圈椅退座与茶台环绕通行",
+        auTitle: t,
+        xauTitle: t,
+        activityProfile: "宾客对坐清谈品茗与起身通行",
         harmonyMode: "welcome",
-        kinematicRule: "主客圈椅退座 650mm 包络零干涉",
-        circulationRule: "茶席四周奉茶回游净宽 ≥ 850mm",
-        harmonyDeviceLabel: "鸿蒙智能中控屏 S2 -> PLC 主机 -> 3000K 宣纸柔光吊灯",
-        harmonyTriggerEvent: "入席烹茶自动调柔至 3000K 东方暖光并联动新风静默模式",
+        kinematicRule: "座椅抽拉顺畅，与主茶台互不干扰",
+        circulationRule: "茶席之间留出宽敞过人通道",
+        harmonyDeviceLabel: "墙面中控面板联动柔和氛围灯与轻音乐",
+        harmonyTriggerEvent: "宾客落座轻柔亮起局部暖光，营造安静谈话氛围",
       };
     }
     if (clusterRole === "storage") {
+      const t = `${cleanRoom}博古器物陈列区`;
       return {
         category: "living",
-        auTitle: `${cleanRoom}博古珍藏陈列高柜簇`,
-        xauTitle: `${cleanRoom}器物取用与防震可执行单元`,
-        activityProfile: "名瓷茶器展示取用、柜门平开与博古高架防倾倒保护",
+        auTitle: t,
+        xauTitle: t,
+        activityProfile: "日常走近赏器、打开柜门取放茶具与高柜防倒保护",
         harmonyMode: "welcome",
-        kinematicRule: "博古柜平开门 600mm 扇区零干涉",
-        circulationRule: "驻足赏器与取物通道 ≥ 850mm",
-        harmonyDeviceLabel: "60GHz 存在感知雷达 -> PLC 主机 -> 博古格暗藏洗墙灯带",
-        harmonyTriggerEvent: "靠近博古架自动点亮高显色器物重点洗墙柔光",
+        kinematicRule: "陈列柜门全开 0.6 米无遮挡",
+        circulationRule: "柜前站立取物空间宽裕",
+        harmonyDeviceLabel: "顶装人体感应器联动博古架暗藏灯带",
+        harmonyTriggerEvent: "走近陈列柜自动点亮柜内柔和洗墙灯，器物细节清晰不刺眼",
       };
     }
     if (clusterRole === "display") {
+      const t = `${cleanRoom}入室屏风迎宾区`;
       return {
         category: "living",
-        auTitle: `${cleanRoom}东方屏风框景陈设簇`,
-        xauTitle: `${cleanRoom}入室障景与导引可执行单元`,
-        activityProfile: "推门入室视线缓冲、礼序分流与东方留白意境营造",
+        auTitle: t,
+        xauTitle: t,
+        activityProfile: "推门入室视线过渡与两侧从容通行",
         harmonyMode: "welcome",
-        kinematicRule: "入室房门 90° 开启与屏风案几零干涉",
-        circulationRule: "屏风两侧礼序分流通道 ≥ 900mm",
-        harmonyDeviceLabel: "鸿蒙 PLC 主机 -> 框景地脚灯带 + Sound X 古琴雅乐声场",
-        harmonyTriggerEvent: "推门入室自动唤醒迎宾雅乐与宣纸素白洗墙光影",
+        kinematicRule: "入室房门全开不碰屏风与案几",
+        circulationRule: "屏风两侧通行净宽 0.9 米以上",
+        harmonyDeviceLabel: "入门感应联动地脚迎宾灯带与背景雅乐",
+        harmonyTriggerEvent: "推门入室自动亮起柔和迎宾洗墙光",
       };
     }
+    const t = `${cleanRoom}罗汉榻静读区`;
     return {
       category: "living",
-      auTitle: `${cleanRoom}罗汉榻静思阅读簇`,
-      xauTitle: `${cleanRoom}茶歇对坐与采光可执行单元`,
-      activityProfile: "窗前静思阅读、罗汉榻茶歇对谈与电动竹帘调光",
+      auTitle: t,
+      xauTitle: t,
+      activityProfile: "靠窗静坐看书、小憩喝茶与窗帘调光",
       harmonyMode: "focus",
-      kinematicRule: "榻前炕几与纱帘开合轨道零干涉",
-      circulationRule: "窗前阅读与起身通道 ≥ 850mm",
-      harmonyDeviceLabel: "鸿蒙 PLC 主机 -> 电动纱帘调光 + 3500K 护眼阅读落地灯",
-      harmonyTriggerEvent: "阅读落座自动调节窗帘透光度并补齐护眼暖白漫射光",
+      kinematicRule: "榻前小几与窗帘开合互不碰擦",
+      circulationRule: "窗前走动与起身空间宽敞",
+      harmonyDeviceLabel: "电动纱帘与 3500K 护眼落地灯联动",
+      harmonyTriggerEvent: "午后看书自动柔化窗边强光，补齐柔和护眼阅读灯",
     };
   }
 
   if (clusterRole === "storage") {
+    const t = `${cleanRoom}高柜收纳区`;
     return {
       category: isEldercareScene ? "eldercare" : "living",
-      auTitle: `${cleanRoom}高柜储纳活动簇`,
-      xauTitle: `${cleanRoom}柜门开合与抗震可执行单元`,
-      activityProfile: "日常平开门取物、抽屉拉出与高柜防倾倒安全守护",
+      auTitle: t,
+      xauTitle: t,
+      activityProfile: "日常打开柜门拿取衣物杂物与高柜靠墙防倒保护",
       harmonyMode: isEldercareScene ? "night_care" : "welcome",
-      kinematicRule: "高柜平开门 90° 扇区 600mm 零干涉",
-      circulationRule: "柜前驻留取物与避让通道 ≥ 800mm",
-      harmonyDeviceLabel: "60GHz 顶吸雷达无遮挡布点 -> 鸿蒙 PLC 主机 -> 柜前感应补光",
-      harmonyTriggerEvent: "靠近储物区自动唤醒柔和补光，规避柜体形成雷达盲区",
+      kinematicRule: "衣柜与储物柜平开门全开 0.6 米无遮挡",
+      circulationRule: "柜前留足站立与转身取物空间",
+      harmonyDeviceLabel: "顶装人体感应器联动柜前柔和补光灯",
+      harmonyTriggerEvent: "走近衣柜取物时自动亮起柔和补光，不留视线死角",
     };
   }
   if (clusterRole === "display") {
+    const t = `${cleanRoom}大屏视听区`;
     return {
       category: isCommScene ? "commercial" : isEduScene ? "seminar" : "living",
-      auTitle: `${cleanRoom}巨幕视听路演簇`,
-      xauTitle: `${cleanRoom}视距与声光联动可执行单元`,
-      activityProfile: isEduScene ? "智慧屏教学投屏、讲台演示与前排无遮挡观看" : "智慧屏超清观影、空间音频环绕与电动遮光联动",
+      auTitle: t,
+      xauTitle: t,
+      activityProfile: isEduScene ? "屏幕演示讲解与前排无遮挡观看" : "沙发观影听歌、电动遮光帘与灯光配合",
       harmonyMode: isEduScene ? "focus" : "cinema",
-      kinematicRule: "屏幕前向视锥区与设备柜门开合零遮挡",
-      circulationRule: "屏前演示/通行净宽 ≥ 1000mm",
-      harmonyDeviceLabel: "华为智慧屏 V5 Pro + Sound X -> PLC 主机 -> 电动帘与氛围光",
-      harmonyTriggerEvent: isEduScene ? "一键投屏自动开启 5000K 防眩护眼教学光" : "观影启动自动合拢遮光帘并切换 2800K 影院声光",
+      kinematicRule: "电视柜抽屉开启顺畅，屏幕前方无遮挡",
+      circulationRule: "屏幕前走动过道净宽 1.0 米以上",
+      harmonyDeviceLabel: "智慧大屏、音箱与电动遮光窗帘联动",
+      harmonyTriggerEvent: isEduScene ? "开启投屏自动切换清爽不反光的照明" : "打开观影模式自动合上遮光帘并调暗至柔和暖光",
     };
   }
   if (clusterRole === "sleep") {
+    const t = isEldercareScene ? `${cleanRoom}安睡与起夜区` : `${cleanRoom}睡眠休息区`;
     return {
       category: isEldercareScene ? "eldercare" : "living",
-      auTitle: isEldercareScene ? `${cleanRoom}适老安睡与起身簇` : `${cleanRoom}安睡休憩家具簇`,
-      xauTitle: isEldercareScene ? `${cleanRoom}卧床起夜无障碍可执行单元` : `${cleanRoom}安睡与柔光起夜可执行单元`,
-      activityProfile: isEldercareScene ? "长者卧床休养、床侧轮椅接驳与夜间防眩起夜" : "高品质睡眠休憩、床头交互与夜间柔光导引",
+      auTitle: t,
+      xauTitle: t,
+      activityProfile: isEldercareScene ? "长辈安心睡眠、床边轮椅停靠与夜里起夜防摔" : "日常睡眠休息、床头随手取物与起夜微光照明",
       harmonyMode: "night_care",
-      kinematicRule: "床侧与床头柜抽屉开启扇区零碰撞",
-      circulationRule: isEldercareScene ? "床侧轮椅接驳与回转 ≥ Ø1500mm" : "床侧下床通行净宽 ≥ 750mm",
-      harmonyDeviceLabel: "华为 60GHz 睡眠/防跌倒雷达 -> PLC 主机 -> 2700K 床底柔光带",
-      harmonyTriggerEvent: "夜间离床毫秒级触发 15% 低位柔光循迹，守护起夜零摸黑",
+      kinematicRule: "床头柜抽屉拉开顺畅，不碰床边与门扇",
+      circulationRule: isEldercareScene ? "床边留足 1.5 米轮椅转身空间" : "床边上下床过道宽 0.75 米以上",
+      harmonyDeviceLabel: "顶装睡眠看护感应器联动床底 2700K 柔光夜灯",
+      harmonyTriggerEvent: "夜里下床自动亮起微弱柔和的地脚夜灯，不刺眼、不摸黑",
     };
   }
 
   if (/健身|运动|力量|有氧|瑜伽|哑铃|跑步|gym|fitness/i.test(`${roomName} ${planName} ${domainHint}`)) {
+    const t = composeCleanTitle(cleanRoom, clusterRole === "lounge" ? "拉伸放松区" : "运动器械训练区");
     return {
       category: "living",
-      auTitle: composeCleanTitle(cleanRoom, clusterRole === "lounge" ? "拉伸恢复休憩簇" : "运动器械训练簇"),
-      xauTitle: composeCleanTitle(cleanRoom, clusterRole === "lounge" ? "柔韧拉伸净空可执行单元" : "挥臂与缓冲净空可执行单元"),
-      activityProfile: "有氧跑步、力量推举拉伸与器械四周安全缓冲避让",
+      auTitle: t,
+      xauTitle: t,
+      activityProfile: "有氧跑步、力量训练拉伸与器械四周安全留白",
       harmonyMode: "focus",
-      kinematicRule: "力量训练凳与器械运动行程包络 800mm 零干涉",
-      circulationRule: "器械间安全缓冲与紧急下撤通道 ≥ 900mm",
-      harmonyDeviceLabel: "60GHz 运动体征雷达 -> 鸿蒙 PLC 主机 -> Sound X 动感声场 + 新风联动",
-      harmonyTriggerEvent: "检测到运动状态自动激活 4500K 活力照明、Sound X 音乐与新风增氧",
+      kinematicRule: "器械伸展范围 0.8 米内无家具磕碰",
+      circulationRule: "器械之间留足 0.9 米以上安全通道",
+      harmonyDeviceLabel: "人体感应器联动清爽照明、音箱与新风换气",
+      harmonyTriggerEvent: "开始运动自动调亮清爽白光，同步开启背景音乐与新风送氧",
     };
   }
   if (isTearoomScene) {
+    const t = composeCleanTitle(cleanRoom, "品茗阅读区");
     return {
       category: "living",
-      auTitle: composeCleanTitle(cleanRoom, "品茗雅集座榻簇"),
-      xauTitle: composeCleanTitle(cleanRoom, "茶席回游与禅意光影可执行单元"),
-      activityProfile: "主客围坐烹茶品茗、博古架取器与茶席退座礼仪通行",
+      auTitle: t,
+      xauTitle: t,
+      activityProfile: "围坐泡茶品茗、陈列架取器与日常走动",
       harmonyMode: "welcome",
-      kinematicRule: "茶椅/座榻退座 650mm 与博古柜门开启零干涉",
-      circulationRule: "茶席环绕奉茶与进出净宽 ≥ 850mm",
-      harmonyDeviceLabel: "鸿蒙智能中控屏 S2 -> PLC 主机 -> 3000K 东方暖光灯带 + Sound X 古琴雅乐",
-      harmonyTriggerEvent: "入席奉茶自动调柔至 3000K 宣纸暖光并开启低分贝雅乐声场",
+      kinematicRule: "茶椅拉开与柜门开启互不碰撞",
+      circulationRule: "茶席四周走动净宽 0.85 米以上",
+      harmonyDeviceLabel: "墙面面板联动 3000K 柔和暖光与背景轻音乐",
+      harmonyTriggerEvent: "入室泡茶自动调至温润暖光，营造安静松弛氛围",
     };
   }
   if (/影院|影音|观影|cinema|theater/i.test(sig) && isCommScene) {
+    const t = composeCleanTitle(cleanRoom, "沉浸观影体验区");
     return {
       category: "commercial",
-      auTitle: composeCleanTitle(cleanRoom, "观影家具簇"),
-      xauTitle: composeCleanTitle(cleanRoom, "声光体验可执行单元"),
-      activityProfile: "门店客户落座观影体验、电动遮光与空间音频联动",
+      auTitle: t,
+      xauTitle: t,
+      activityProfile: "访客落座体验巨幕观影、电动遮光与环绕音响配合",
       harmonyMode: "cinema",
-      kinematicRule: "观影沙发前向与幕墙窗帘轨道零干涉",
-      circulationRule: "双人导览进出通道 ≥ 1100mm",
-      harmonyDeviceLabel: "60GHz 存在雷达 -> 鸿蒙 PLC 主机 -> 98寸智慧屏 + Sound X + 电动帘",
-      harmonyTriggerEvent: "客户落座自动闭合遮光帘并调暗至 2800K 影院光效",
+      kinematicRule: "沙发前向与窗帘开合轨道互不干扰",
+      circulationRule: "双人并排参观通道宽 1.1 米以上",
+      harmonyDeviceLabel: "人体感应器联动 98 寸大屏、环绕音箱与电动遮光帘",
+      harmonyTriggerEvent: "访客落座自动合拢窗帘，灯光渐暗进入影院氛围",
     };
   }
   if (/具身|机器人|演练|实训|遥操作|算力|工坊|实验室|lab|arena/i.test(sig)) {
+    const t = composeCleanTitle(cleanRoom, "实验与设备操作区");
     return {
       category: "seminar",
-      auTitle: composeCleanTitle(cleanRoom, "教研实操簇"),
-      xauTitle: composeCleanTitle(cleanRoom, "巡航与实操可执行单元"),
-      activityProfile: "师生设备实操、实验椅抽拉与具身机器人无碰撞巡航",
+      auTitle: t,
+      xauTitle: t,
+      activityProfile: "师生日常实验操作、拉椅起身与移动设备顺畅通行",
       harmonyMode: "focus",
-      kinematicRule: "实训工位退椅 800mm 与器材柜门开启零冲突",
-      circulationRule: "具身机器人与双人巡航主通道 ≥ 1100mm",
-      harmonyDeviceLabel: "60GHz 顶吸雷达 -> 鸿蒙 PLC 主机 -> 5000K 防眩护眼照明 + IdeaHub",
-      harmonyTriggerEvent: "实验人员/机器人入场触发 520lx 高显色照明与算力屏唤醒",
+      kinematicRule: "实验椅后退 0.8 米与器材柜开门互不冲突",
+      circulationRule: "主通道净宽 1.1 米以上，设备推行顺畅",
+      harmonyDeviceLabel: "顶装感应器联动 5000K 护眼照明与教学大屏",
+      harmonyTriggerEvent: "人员进入自动开启明亮不眩光的实验照明并唤醒屏幕",
     };
   }
   if (/研讨|会议|路演|洽谈|签约|阶梯|教室|书房|办公|研发|工位|电竞/i.test(sig) || clusterRole === "work") {
+    const t = composeCleanTitle(cleanRoom, isCommScene ? "洽谈签约区" : "书桌办公与研讨区");
     return {
       category: isCommScene ? "commercial" : "seminar",
-      auTitle: composeCleanTitle(cleanRoom, "围合协作簇"),
-      xauTitle: composeCleanTitle(cleanRoom, "退椅与视域可执行单元"),
-      activityProfile: isCommScene ? "客户方案会审、签约退椅与投屏演示互动" : "多人围合协作、高频抽椅起身与主屏无遮挡视野",
+      auTitle: t,
+      xauTitle: t,
+      activityProfile: isCommScene ? "客户围坐沟通方案、起身拉椅与大屏展示" : "日常伏案办公阅读、多人围坐讨论与看屏视线",
       harmonyMode: "focus",
-      kinematicRule: "协作座椅后退 750mm 包络与房门扫掠零干涉",
-      circulationRule: "环桌回游与进出净宽 ≥ 900mm",
-      harmonyDeviceLabel: "鸿蒙智能中控屏 S2 -> PLC 主机 -> 华为智慧屏白板 + 4500K 照明",
-      harmonyTriggerEvent: "入座自动切换高显色专注光效与屏幕协同模式",
+      kinematicRule: "座椅向后拉开 0.75 米不碰房门与书柜",
+      circulationRule: "桌边绕行与进出过道宽 0.9 米以上",
+      harmonyDeviceLabel: "墙面中控面板联动大屏与 4500K 专注阅读光",
+      harmonyTriggerEvent: "入座办公或讨论时自动切换明亮柔和的护眼灯光",
     };
   }
   if (isEldercareScene) {
     const isBath = /卫|浴|厕/.test(cleanRoom);
+    const t = isBath
+      ? composeCleanTitle(cleanRoom, "无障碍洗漱助浴区")
+      : clusterRole === "lounge"
+        ? `${cleanRoom}起居与轮椅通行区`
+        : composeCleanTitle(cleanRoom, "长辈起居看护区");
     return {
       category: "eldercare",
-      auTitle: isBath
-        ? composeCleanTitle(cleanRoom, "助浴洗护簇")
-        : clusterRole === "lounge"
-          ? `${cleanRoom}起居茶几与轮椅通行簇`
-          : composeCleanTitle(cleanRoom, "康养活动簇"),
-      xauTitle: isBath
-        ? composeCleanTitle(cleanRoom, "防跌倒看护可执行单元")
-        : composeCleanTitle(cleanRoom, "无障碍回转可执行单元"),
-      activityProfile: isBath ? "轮椅进出洗漱、助浴转身与毫米波跌倒全时守护" : "长者起居活动、轮椅 Ø1500mm 回转通行与夜间低位柔光看护",
+      auTitle: t,
+      xauTitle: t,
+      activityProfile: isBath ? "轮椅进出洗漱助浴与防滑防跌倒全天守护" : "长辈日常走动休息、轮椅原地转身与夜里起夜照明",
       harmonyMode: "night_care",
-      kinematicRule: "房门及衣柜门 90° 全开扇区 600mm 零阻挡",
-      circulationRule: "GB 50763 轮椅回转净圆 ≥ Ø1500mm、通道 ≥ 900mm",
-      harmonyDeviceLabel: "华为 60GHz 超感防跌倒雷达 -> PLC 主机 -> 2700K 低位夜灯带",
-      harmonyTriggerEvent: "夜间活动点亮 15% 防眩踢脚夜灯，异常跌倒姿态毫秒级告警",
+      kinematicRule: "房门与衣柜门全开不挡过道",
+      circulationRule: "留足 1.5 米直径轮椅原地转身空地，过道宽 0.9 米以上",
+      harmonyDeviceLabel: "顶装防跌倒感应器联动 2700K 低位柔和夜灯",
+      harmonyTriggerEvent: "夜里下床自动点亮柔和地脚灯；如遇意外跌倒及时提醒家人",
     };
   }
   if (/卫|浴|洗漱|公卫|主卫|次卫/.test(cleanRoom)) {
+    const t = composeCleanTitle(cleanRoom, "洗漱淋浴区");
     return {
       category: "eldercare",
-      auTitle: composeCleanTitle(cleanRoom, "洁具洗护簇"),
-      xauTitle: composeCleanTitle(cleanRoom, "干湿开合可执行单元"),
-      activityProfile: "日常洗漱淋浴、卫浴门与浴室柜抽拉防碰撞",
+      auTitle: t,
+      xauTitle: t,
+      activityProfile: "日常洗漱淋浴、卫浴门与浴室柜开合互不碰撞",
       harmonyMode: "night_care",
-      kinematicRule: "卫浴门扇与淋浴门/浴室柜开启零碰撞",
-      circulationRule: "洁具前向活动净空 ≥ 750mm",
-      harmonyDeviceLabel: "60GHz 顶装存在雷达 -> PLC 主机 -> 镜前柔光与排风联动",
-      harmonyTriggerEvent: "夜间如厕微光柔启，长时间静止异常姿态主动预警",
+      kinematicRule: "卫生间门扇与淋浴门、浴室柜抽屉互不碰擦",
+      circulationRule: "洗手台与马桶前方留足 0.75 米以上活动空间",
+      harmonyDeviceLabel: "顶装人体感应器联动镜前柔光灯与换气扇",
+      harmonyTriggerEvent: "夜间进入卫生间自动亮起微光镜前灯，柔和不晃眼",
     };
   }
-  if (/厨|餐|岛台|宴会|茶水/.test(cleanRoom) || clusterRole === "dining") {
+  if (/厨/.test(cleanRoom) && !/餐|宴会|岛台/.test(cleanRoom)) {
+    const t = composeCleanTitle(cleanRoom, "洗切备餐烹饪区");
     return {
       category: "living",
-      auTitle: composeCleanTitle(cleanRoom, "餐厨互动簇"),
-      xauTitle: composeCleanTitle(cleanRoom, "抽椅与回游可执行单元"),
-      activityProfile: "围坐餐叙、岛台备餐递菜与冰箱橱柜门开合",
+      auTitle: t,
+      xauTitle: t,
+      activityProfile: "日常洗切炒备餐、转身拿取冰箱食材与上下橱柜开合",
       harmonyMode: "welcome",
-      kinematicRule: "餐椅抽拉 650mm 与橱柜/冰箱开门扇区无冲突",
-      circulationRule: "餐边递菜与回游通道净宽 ≥ 850mm",
-      harmonyDeviceLabel: "鸿蒙 PLC 主机 -> 餐吊灯 3500K 暖光 + 烟灶环境联动",
-      harmonyTriggerEvent: "就餐时段自动切换高显色暖白餐叙光效",
+      kinematicRule: "地柜抽屉、吊柜与嵌入式冰箱门全开 0.6 米互不磕碰",
+      circulationRule: "操作台前转身与端菜走动净宽 0.95 米以上",
+      harmonyDeviceLabel: "顶装人体感应器联动操作台 4000K 无影灯带与排风换气",
+      harmonyTriggerEvent: "走近操作台自动点亮 4000K 清爽无影台面灯，油烟开启同步联动换气",
     };
   }
-  if (/卧|睡|客房|儿童房|衣帽/.test(cleanRoom)) {
+  if (/餐|岛台|宴会|茶水/.test(cleanRoom) || clusterRole === "dining") {
+    const t = composeCleanTitle(cleanRoom, "岛台备餐与聚餐区");
     return {
       category: "living",
-      auTitle: composeCleanTitle(cleanRoom, "睡眠收纳簇"),
-      xauTitle: composeCleanTitle(cleanRoom, "柜门开合可执行单元"),
-      activityProfile: "日常安睡休憩、衣柜平开门取衣与床尾通行",
-      harmonyMode: "night_care",
-      kinematicRule: "衣柜平开门 600mm 扫掠区不撞床头柜与床体",
-      circulationRule: "床侧及床尾通行净宽 ≥ 750mm",
-      harmonyDeviceLabel: "60GHz 睡眠感知雷达 -> PLC 主机 -> 2700K 助眠灯带 + 电动遮光帘",
-      harmonyTriggerEvent: "入睡自动合拢窗帘熄灭主灯，夜间下床触发柔光导引",
+      auTitle: t,
+      xauTitle: t,
+      activityProfile: "一家人围坐用餐、岛台备餐端菜与餐边柜开合",
+      harmonyMode: "welcome",
+      kinematicRule: "餐椅向后拉开 0.65 米后，餐边柜与过道仍顺畅无阻",
+      circulationRule: "餐桌四周端菜走动过道宽 0.85 米以上",
+      harmonyDeviceLabel: "用餐模式联动餐吊灯 3500K 暖白光与岛台氛围灯",
+      harmonyTriggerEvent: "用餐时一键点亮高显色暖白餐吊灯，饭菜色泽更温暖自然",
     };
   }
-  if (/展|接待|迎宾|前厅|门厅|玄关|大堂|走廊|楼梯/.test(cleanRoom)) {
+  if (/衣帽|步入柜|更衣/.test(cleanRoom)) {
+    const t = composeCleanTitle(cleanRoom, "步入式收纳与试衣区");
+    return {
+      category: "living",
+      auTitle: t,
+      xauTitle: t,
+      activityProfile: "推门步入衣帽间挑选衣物、打开高柜抽屉与全身镜前转身试衣",
+      harmonyMode: "welcome",
+      kinematicRule: "两侧衣柜门与抽屉全开 0.6 米互不磕碰",
+      circulationRule: "衣帽间中间留足 0.9 米以上转身试衣过道",
+      harmonyDeviceLabel: "顶装人体感应器联动衣柜内侧 3500K 柔和显色灯带",
+      harmonyTriggerEvent: "步入衣帽间自动亮起柜内高显色柔光灯带，衣服颜色真实不刺眼",
+    };
+  }
+  if (/卧|睡|客房|儿童房/.test(cleanRoom)) {
+    const t = composeCleanTitle(cleanRoom, "睡眠与衣柜收纳区");
+    return {
+      category: "living",
+      auTitle: t,
+      xauTitle: t,
+      activityProfile: "日常睡眠休息、打开衣柜拿衣服与床尾走动",
+      harmonyMode: "night_care",
+      kinematicRule: "衣柜门全开 0.6 米不撞床头柜与床边",
+      circulationRule: "床侧与床尾过道宽 0.75 米以上，走动不局促",
+      harmonyDeviceLabel: "顶装睡眠感应器联动助眠灯带与电动遮光窗帘",
+      harmonyTriggerEvent: "睡前自动合上遮光帘熄灭主灯，夜里下床自动亮起柔和地脚灯",
+    };
+  }
+  if (/楼梯|梯厅|过厅|回廊|连廊|挑空廊|走道/.test(cleanRoom)) {
+    const t = composeCleanTitle(cleanRoom, "上下楼与过厅通道区");
+    return {
+      category: "circulation",
+      auTitle: t,
+      xauTitle: t,
+      activityProfile: "日常上下楼梯、通往各房间与夜间过道柔和照明",
+      harmonyMode: "welcome",
+      kinematicRule: "相邻房门全开不挤占楼梯踏步与扶手空间",
+      circulationRule: "楼梯口与过厅留足 1.05 米以上缓冲通行宽度",
+      harmonyDeviceLabel: "上下楼感应器联动踏步灯带与柔和壁灯",
+      harmonyTriggerEvent: "上下楼自动渐亮柔和踏步灯与过厅壁灯，夜间走动清晰不晃眼",
+    };
+  }
+  if (/展|接待|迎宾|前厅|门厅|玄关|大堂|走廊/.test(cleanRoom)) {
+    const t = composeCleanTitle(cleanRoom, isCommScene ? "迎宾接待前厅" : "入户换鞋与过道区");
     return {
       category: isCommScene ? "commercial" : "circulation",
-      auTitle: composeCleanTitle(cleanRoom, "导览枢纽簇"),
-      xauTitle: composeCleanTitle(cleanRoom, "通行与布防可执行单元"),
-      activityProfile: isCommScene ? "访客迎宾接待、环形导览分流与品牌数字交互" : "归家换鞋收纳、跨区枢纽分流与离家安防布防",
+      auTitle: t,
+      xauTitle: t,
+      activityProfile: isCommScene ? "访客进门接待与各展区顺畅分流" : "进门换鞋放包、通往各房间与离家一键关灯",
       harmonyMode: "welcome",
-      kinematicRule: "入户门/过道门 90° 开启与玄关柜门零碰撞",
-      circulationRule: isCommScene ? "主迎宾导览干道净宽 ≥ 1200mm" : "入户主通道净宽 ≥ 950mm",
-      harmonyDeviceLabel: "华为智能中控屏 S2 + 60GHz 雷达 -> PLC 主机 -> 全屋迎宾声光",
-      harmonyTriggerEvent: "入户推门自动唤醒归家迎宾 4000K 暖光与电动梦幻帘",
+      kinematicRule: "入户门与玄关鞋柜门同时开关互不磕碰",
+      circulationRule: isCommScene ? "主迎宾通道净宽 1.2 米以上" : "入户主过道净宽 0.95 米以上，搬运大件顺畅",
+      harmonyDeviceLabel: "入户门边墙面面板与感应器联动全屋回家灯光",
+      harmonyTriggerEvent: "推门回家自动点亮玄关与客厅 4000K 柔和暖白光，缓缓拉开纱帘",
     };
   }
+  const t = composeCleanTitle(cleanRoom, "会客与日常休闲区");
   return {
     category: "living",
-    auTitle: composeCleanTitle(cleanRoom, "会客休闲簇"),
-    xauTitle: composeCleanTitle(cleanRoom, "视线与动线可执行单元"),
-    activityProfile: "会客休闲交互、视听娱乐与主过道无碍穿行",
+    auTitle: t,
+    xauTitle: t,
+    activityProfile: "家人沙发休息聊天、看电视与主过道自由穿行",
     harmonyMode: "cinema",
-    kinematicRule: "边柜开合与沙发茶几活动区零干涉",
-    circulationRule: "主回游动线净宽 ≥ 900mm",
-    harmonyDeviceLabel: "华为智慧屏 V5 Pro + Sound X -> PLC 主机 -> 梦幻帘与氛围灯槽",
-    harmonyTriggerEvent: "一键切换归家迎宾 4000K 与影院沉浸 2800K 声光场",
+    kinematicRule: "电视柜与边柜抽屉开启顺畅，不碰茶几沙发",
+    circulationRule: "客厅主走动通道宽 0.9 米以上，宽敞不拥挤",
+    harmonyDeviceLabel: "客厅智慧屏、音响与电动窗帘、氛围灯带联动",
+    harmonyTriggerEvent: "日常会客保持通透暖白光，看电影时一键合帘调暗灯光",
   };
 }
 
@@ -487,7 +581,6 @@ function subdivideSingleRoomCandidate(c: RawCandidateUnit): RawCandidateUnit[] {
     if (stayLounge.length) buckets.set("lounge", stayLounge);
     else buckets.delete("lounge");
   }
-  // Attach chairs near work/tea table to work bucket if lounge only has chairs + sofa/daybed
   if (buckets.size < 2) return [c];
 
   const priority: Array<"sleep" | "work" | "dining" | "lounge" | "display" | "storage"> = [
@@ -567,46 +660,60 @@ function compileSingleFloor(
   const circulationBadIds = new Set<string>();
   const seismicBadIds = new Set<string>();
   const radarBadIds = new Set<string>();
-  const reasonById = new Map<string, string>();
+  const kinematicReasonById = new Map<string, string>();
+  const circulationReasonById = new Map<string, string>();
+  const seismicReasonById = new Map<string, string>();
+  const radarReasonById = new Map<string, string>();
   let hasFloorCirculationError = false;
 
   for (const iss of blockingIssues) {
     const code = String(iss.code || "");
     const oids: string[] = Array.isArray(iss.objectIds) ? iss.objectIds : [];
-    for (const oid of oids) {
-      if (!reasonById.has(oid) && iss.message) reasonById.set(oid, iss.message);
-    }
+    const cleanReason = iss.message ? humanizeIssueReason(iss.message) : "";
     if (
       code === "OPENABLE_FRONT_BLOCKED" ||
       code === "DOOR_BLOCKED" ||
       code === "DOOR_CABINET_CONFLICT" ||
       code === "FURNITURE_OVERLAP"
     ) {
-      oids.forEach((id) => kinematicBadIds.add(id));
+      oids.forEach((id) => {
+        kinematicBadIds.add(id);
+        if (cleanReason && !kinematicReasonById.has(id)) kinematicReasonById.set(id, cleanReason);
+      });
     }
     if (code === "PASSAGE_TOO_NARROW" || code === "WHEELCHAIR_TURNING_BLOCKED" || code === "WHEELCHAIR_CORRIDOR_BLOCKED") {
       hasFloorCirculationError = true;
-      oids.forEach((id) => circulationBadIds.add(id));
+      oids.forEach((id) => {
+        circulationBadIds.add(id);
+        if (cleanReason && !circulationReasonById.has(id)) circulationReasonById.set(id, cleanReason);
+      });
     }
     if (code.startsWith("SEISMIC_")) {
-      oids.forEach((id) => seismicBadIds.add(id));
+      oids.forEach((id) => {
+        seismicBadIds.add(id);
+        if (cleanReason && !seismicReasonById.has(id)) {
+          seismicReasonById.set(id, "高柜未做靠墙防倒固定，震动时易向床边或走道倾倒");
+        }
+      });
     }
     if (code === "SENSOR_BLIND_SPOT") {
-      oids.forEach((id) => radarBadIds.add(id));
+      oids.forEach((id) => {
+        radarBadIds.add(id);
+        if (cleanReason && !radarReasonById.has(id)) radarReasonById.set(id, cleanReason);
+      });
     }
   }
 
-  // Attribute wheelchair turning circle blockerIds directly so blocking coffee tables flag circulationBadIds!
   if (safety?.profile?.elderlyWheelchair) {
     for (const wc of safety.wheelchairCircles || []) {
       if (!wc.passed) {
         hasFloorCirculationError = true;
         for (const bid of wc.blockerIds || []) {
           circulationBadIds.add(bid);
-          if (!reasonById.has(bid)) {
-            reasonById.set(
+          if (!circulationReasonById.has(bid)) {
+            circulationReasonById.set(
               bid,
-              `阻断无障碍轮椅回转空间（实测净圆 Ø${Math.round(wc.maxDiameterMm)}mm < 国标 Ø${wc.requiredDiameterMm}mm）`,
+              `周边家具挤占转身空间（当前仅 ${(wc.maxDiameterMm / 1000).toFixed(2)} 米，需留足 ${(wc.requiredDiameterMm / 1000).toFixed(2)} 米）`,
             );
           }
         }
@@ -615,7 +722,6 @@ function compileSingleFloor(
   }
 
   const regions = detectRoomRegions(floorPlan);
-  // Pre-assign every furniture piece on this floor to its exact containing room region (using r.rects, NOT loose r.bb!)
   const furnitureByRegionIdx = new Map<number, Furniture[]>();
   for (const f of floorPlan.furniture || []) {
     let hitIdx = regions.findIndex((r) => pointInRegionRects(f.x, f.y, r, 45));
@@ -684,7 +790,6 @@ function compileSingleFloor(
       }
     }
 
-    // Strictly restrict members to furniture belonging to the same room region (zero cross-room furniture leakage!)
     const roomPool = matchedRegIdx >= 0 ? furnitureByRegionIdx.get(matchedRegIdx) || [] : floorPlan.furniture || [];
     const anchorSet = new Set<string>(Array.isArray(eu.anchorIds) ? eu.anchorIds : []);
     const inBox = roomPool.filter(
@@ -706,7 +811,7 @@ function compileSingleFloor(
       explicitStatus: eu.status,
       explicitBlockedReason: eu.blockedReason,
       roomId: matchedRoomId,
-      roomName: matchedRoomName || eu.title || `${floorNum}F 功能分区 ${idx + 1}`,
+      roomName: matchedRoomName || humanizeExplicitTitle(eu.title, `${floorNum}F 功能区`),
       bounds: b,
       members: chosen,
     });
@@ -715,7 +820,7 @@ function compileSingleFloor(
   regions.forEach((r, rIdx) => {
     if (coveredRegionIndices.has(rIdx)) return;
     const lbl = r.labels?.[0];
-    const rname = lbl?.name || floorPlan.rooms?.[rIdx]?.name || `${floorNum}F 功能区 ${rIdx + 1}`;
+    const rname = lbl?.name || floorPlan.rooms?.[rIdx]?.name || `${floorNum}F 起居区`;
     const pad = Math.min(240, Math.floor(Math.min(r.bb.w, r.bb.h) * 0.12));
     const bounds = {
       x: Math.round(r.bb.x + pad),
@@ -744,7 +849,7 @@ function compileSingleFloor(
     candidates.push({
       id: `univ-xau-${floorNum}-main`,
       roomId: floorPlan.rooms[0]?.id,
-      roomName: floorPlan.rooms[0]?.name || `${floorNum}F 主活动空间`,
+      roomName: floorPlan.rooms[0]?.name || `${floorNum}F 主要区域`,
       bounds: {
         x: Math.round(minX),
         y: Math.round(minY),
@@ -764,7 +869,7 @@ function compileSingleFloor(
   const dedupTitle = (t: string, seen: Map<string, number>) => {
     const cnt = seen.get(t) || 0;
     seen.set(t, cnt + 1);
-    return cnt === 0 ? t : `${t} (${cnt + 1}区)`;
+    return cnt === 0 ? t : `${t}（副区）`;
   };
 
   const units: UniversalExecutableUnitSpec[] = candidates.map((c, idx) => {
@@ -782,15 +887,15 @@ function compileSingleFloor(
     const memberLabels = [...new Set(sortedMembers.map(cleanFurnitureLabel))].slice(0, 5);
 
     const uniqueAuTitle = dedupTitle(prof.auTitle, usedAuTitles);
-    const uniqueXauTitle = dedupTitle(c.explicitTitle || prof.xauTitle, usedXauTitles);
+    const uniqueXauTitle = dedupTitle(humanizeExplicitTitle(c.explicitTitle, prof.xauTitle), usedXauTitles);
 
     const emptyClusterFallback = /露台|阳台|庭院/.test(c.roomName)
-      ? "户外玻璃护栏与景观照明节点"
+      ? "阳台护栏与柔和壁灯"
       : /楼梯|走廊|门厅|前厅|玄关/.test(c.roomName)
-        ? "通行门扇与顶吸 60GHz 感知节点"
+        ? "通行门扇与顶装感应器"
         : /卫|浴/.test(c.roomName)
-          ? "干湿分离门扇与防跌倒传感节点"
-          : `${normalizeRoomPrefix(c.roomName)}建筑门窗与鸿蒙感知节点`;
+          ? "淋浴隔断门与防滑看护点位"
+          : `${normalizeRoomPrefix(c.roomName)}门窗与灯光点位`;
 
     const au: ActivityUnitSpec = {
       id: `au-${c.id}`,
@@ -811,13 +916,13 @@ function compileSingleFloor(
     const kinHit = memberIds.find((id) => kinematicBadIds.has(id));
     const kinematicContract: XauSubContract = {
       dimension: "kinematic",
-      label: "门柜与退椅动作包络",
-      ruleText: c.explicitContracts?.[1] || prof.kinematicRule,
+      label: "开门与拉椅",
+      ruleText: prof.kinematicRule,
       measuredText: kinHit
-        ? reasonById.get(kinHit) || "检出门柜开启扇区或实体干涉受阻"
+        ? kinematicReasonById.get(kinHit) || "柜门或房门前有家具遮挡，影响正常开合"
         : openableCnt > 0
-          ? `${openableCnt} 处可开启门柜 90° 扫掠 0 干涉`
-          : "退椅与门扇活动包络 0 干涉",
+          ? `${openableCnt} 组柜门与房门全开顺畅，互不磕碰`
+          : "座椅拉开与门扇开合互不打架",
       status: kinHit ? "blocked" : "pass",
     };
 
@@ -839,14 +944,16 @@ function compileSingleFloor(
       Boolean(circHit) || hasFloorClutterInBlockedWheelchairRoom || (c.explicitStatus === "blocked" && !kinHit);
     const circulationContract: XauSubContract = {
       dimension: "circulation",
-      label: "通行与无障碍净空",
-      ruleText: c.explicitContracts?.[0] || prof.circulationRule,
+      label: "走动与转身",
+      ruleText: prof.circulationRule,
       measuredText: circBlocked
-        ? (circHit && reasonById.get(circHit)) ||
-          (roomCircle ? `实测回转净圆 Ø${Math.round(roomCircle.maxDiameterMm)}mm (< Ø${roomCircle.requiredDiameterMm}mm)` : "主通行净宽受阻")
+        ? (circHit && circulationReasonById.get(circHit)) ||
+          (roomCircle
+            ? `轮椅转身空地仅 ${(roomCircle.maxDiameterMm / 1000).toFixed(2)} 米（需 ${(roomCircle.requiredDiameterMm / 1000).toFixed(2)} 米）`
+            : "走动通道偏窄，建议挪开挡路家具")
         : roomCircle && safety?.profile?.elderlyWheelchair
-          ? `实测净圆 Ø${Math.round(Math.max(roomCircle.maxDiameterMm, roomCircle.requiredDiameterMm))}mm 畅通`
-          : "主活动流线净宽 ≥ 950mm 畅通",
+          ? `留足 ${(Math.max(roomCircle.maxDiameterMm, roomCircle.requiredDiameterMm) / 1000).toFixed(2)} 米轮椅原地转身空地`
+          : "日常走动通道宽敞（净宽 0.95 米以上）",
       status: circBlocked ? "blocked" : "pass",
     };
 
@@ -865,13 +972,13 @@ function compileSingleFloor(
     const anchoredCnt = tallCabinets.filter((m) => Boolean((m.opt as any)?.wallAnchored)).length;
     const seismicContract: XauSubContract = {
       dimension: "seismic",
-      label: "抗震防倾倒刚体稳固",
-      ruleText: "GB 50011 7/8度罕遇地震高柜防倾倒契约",
+      label: "高柜防倾倒",
+      ruleText: "高于 1.55 米的柜体建议做靠墙防倒固定",
       measuredText: seisHit
-        ? reasonById.get(seisHit) || "高大柜体未加装 L 型入墙锚固，存在倾覆风险"
+        ? seismicReasonById.get(seisHit) || "高柜未做靠墙防倒固定，地震时存在倾倒隐患"
         : tallCabinets.length > 0
-          ? `${tallCabinets.length} 组高柜重心合规${anchoredCnt ? `（已加装墙锚 ${anchoredCnt} 组）` : "稳固"}`
-          : "低重心家具簇，8秒强震零倾覆风险",
+          ? `${tallCabinets.length} 组高柜摆放稳妥${anchoredCnt ? `（已配防倒固定 ${anchoredCnt} 组）` : ""}`
+          : "均为低矮稳固家具，无倾倒隐患",
       status: seisHit ? "blocked" : "pass",
     };
 
@@ -879,11 +986,11 @@ function compileSingleFloor(
     const covPct = safety?.radar ? Math.round((safety.radar.coverageRatio || 0.92) * 1000) / 10 : 94.2;
     const harmonyContract: XauSubContract = {
       dimension: "harmony",
-      label: "鸿蒙 PLC 感知与声光执行",
+      label: "灯光与智能配合",
       ruleText: prof.harmonyDeviceLabel,
       measuredText: radHit
-        ? reasonById.get(radHit) || `高柜遮挡形成 60GHz 雷达盲区（覆盖率 ${covPct}%）`
-        : `60GHz 覆盖率 ${Math.max(86.5, covPct)}% | PLC 总线就绪`,
+        ? `高柜挡住顶装感应器视线（当前覆盖 ${covPct}%），建议微调`
+        : `顶装感应覆盖 ${Math.max(86.5, covPct)}%，灯光窗帘自动配合`,
       status: radHit ? "blocked" : "pass",
     };
 
@@ -897,10 +1004,11 @@ function compileSingleFloor(
     const firstBlocked = subContracts.find((sc) => sc.status === "blocked");
     const isUnitBlocked = c.explicitStatus === "blocked" || Boolean(firstBlocked);
 
-    const contracts =
-      c.explicitContracts && c.explicitContracts.length >= 2
-        ? c.explicitContracts
-        : [circulationContract.ruleText, kinematicContract.ruleText, harmonyContract.measuredText];
+    const contracts = [
+      circulationContract.measuredText,
+      kinematicContract.measuredText,
+      harmonyContract.measuredText,
+    ];
 
     return {
       id: c.id,
@@ -916,7 +1024,7 @@ function compileSingleFloor(
       contracts,
       status: isUnitBlocked ? "blocked" : "pass",
       blockedReason: isUnitBlocked
-        ? c.explicitBlockedReason || firstBlocked?.measuredText || "存在动线或开合干涉，建议一键自愈"
+        ? humanizeIssueReason(c.explicitBlockedReason) || firstBlocked?.measuredText || "局部家具挤占过道或挡门，可自动摆顺"
         : undefined,
       au,
       subContracts,
@@ -928,7 +1036,7 @@ function compileSingleFloor(
   const flows: UniversalActivityFlowSpec[] = explicitFlows.length
     ? explicitFlows.map((ef, idx) => ({
         id: ef.id || `flow-${floorNum}-${idx + 1}`,
-        label: ef.label || `${floorNum}F 核心活动流线`,
+        label: ef.label || `${floorNum}F 日常走动路线`,
         floor: floorNum,
         points: ef.points || [],
         clearanceMm: ef.clearanceMm || 950,
@@ -939,12 +1047,12 @@ function compileSingleFloor(
   if (!flows.length && units.length >= 2) {
     const ordered = [...units].sort((a, b) => {
       const rank = (n: string) =>
-        /玄关|迎宾|门厅|前厅|客|大堂|屏风/.test(n) ? 0 : /餐|厨|研|训|会|协作|茶台/.test(n) ? 1 : /卧|安睡|书|罗汉/.test(n) ? 2 : 3;
+        /玄关|迎宾|门厅|前厅|客|大堂|屏风/.test(n) ? 0 : /餐|厨|研|训|会|办公|茶席/.test(n) ? 1 : /卧|安睡|书|罗汉/.test(n) ? 2 : 3;
       return rank(a.title) - rank(b.title);
     });
     flows.push({
       id: `univ-flow-${floorNum}`,
-      label: floorNum === 2 ? "二层跨单元协同活动流线" : "首层高频人群/具身智能主流线",
+      label: floorNum === 2 ? "二层日常走动主路线" : "首层日常走动主路线",
       floor: floorNum,
       points: ordered.slice(0, 6).map((u) => [
         Math.round(u.bounds.x + u.bounds.w / 2),
@@ -957,7 +1065,7 @@ function compileSingleFloor(
     const u = units[0];
     flows.push({
       id: `univ-flow-${floorNum}-intra`,
-      label: `${u.roomName}内部活动动线`,
+      label: `${u.roomName}日常走动路线`,
       floor: floorNum,
       points: [
         [Math.round(u.bounds.x + u.bounds.w * 0.2), Math.round(u.bounds.y + u.bounds.d * 0.8)],
@@ -976,7 +1084,7 @@ export function compileUniversalAuXau(
   plan: Plan,
   precomputed1FSafety?: SafetyAuditReport,
 ): UniversalAuXauCompilation {
-  const rootName = plan.name || "演境三维空间";
+  const rootName = plan.name || "三维空间方案";
   const domainHint = String((plan.source as any)?.domain || (plan.source as any)?.templateId || "");
 
   const f1 = compileSingleFloor(plan, 1, rootName, domainHint, precomputed1FSafety);

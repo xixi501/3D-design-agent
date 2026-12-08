@@ -25,12 +25,12 @@ export interface SafetyTwinHostBridge {
 }
 
 const ISSUE_META: Record<string, { title: string; std: string }> = {
-  WHEELCHAIR_TURNING_BLOCKED: { title: "无障碍轮椅回转受阻", std: "GB 50763-2012" },
-  WHEELCHAIR_CORRIDOR_BLOCKED: { title: "850mm 无障碍廊道受阻", std: "GB 50763 §3.5.3" },
+  WHEELCHAIR_TURNING_BLOCKED: { title: "轮椅原地转身空间不足", std: "GB 50763-2012" },
+  WHEELCHAIR_CORRIDOR_BLOCKED: { title: "过道净宽偏窄（不足 0.85 米）", std: "GB 50763 §3.5.3" },
   SEISMIC_TOPPLE_BED_HAZARD: { title: "高柜震时倾覆砸床高危", std: "GB 50011 §13.2" },
   SEISMIC_TOPPLE_EXIT_BLOCKED: { title: "高柜倒伏封堵逃生通道", std: "GB 50011 §13.2" },
-  SEISMIC_UNANCHORED_CABINET: { title: "高宽比超限柜体未锚固", std: "GB 50011 §13.2" },
-  SENSOR_BLIND_SPOT: { title: "鸿蒙毫米波雷达看护盲区", std: "鸿蒙 60GHz 规范" },
+  SEISMIC_UNANCHORED_CABINET: { title: "高柜未做靠墙防倒固定", std: "GB 50011 §13.2" },
+  SENSOR_BLIND_SPOT: { title: "顶装看护感应器视线受挡", std: "居家看护建议" },
   "CIR-02": { title: "室内主通行净宽不足", std: "GB 50096" },
   DOORWAY_BLOCKED: { title: "逃生门洞开启净空被占用", std: "建筑安全规范" },
   DOOR_CABINET_CONFLICT: { title: "门扇与高柜开启扇区冲突", std: "建筑安全规范" },
@@ -47,22 +47,22 @@ const PLUGIN_CSS = `
   height: 35px;
   font-size: 12.5px;
   font-weight: 600;
-  border: 1px solid rgba(15, 118, 110, 0.28);
-  background: #f2fbf9;
-  color: #0e5a53;
+  border: 1px solid rgba(140, 90, 60, 0.28);
+  background: #faf9f5;
+  color: #18181b;
   cursor: pointer;
   white-space: nowrap;
   transition: all 0.16s ease;
 }
 #safety-twin-btn:hover {
-  background: #e4f5f1;
-  border-color: rgba(14, 90, 83, 0.45);
+  background: #f3ece5;
+  border-color: rgba(24, 24, 27, 0.45);
 }
 #safety-twin-btn.active {
-  background: #0e5a53;
+  background: #18181b;
   color: #ffffff;
-  border-color: #0e5a53;
-  box-shadow: 0 6px 16px -6px rgba(14, 90, 83, 0.45);
+  border-color: #18181b;
+  box-shadow: 0 6px 16px -6px rgba(24, 24, 27, 0.45);
 }
 
 .st-studio-root {
@@ -79,6 +79,28 @@ const PLUGIN_CSS = `
 }
 .st-studio-root * {
   box-sizing: border-box;
+}
+.st-studio-root input[type="checkbox"],
+.st-studio-root input[type="radio"] {
+  accent-color: #18181b !important;
+}
+.st-hm-btn.active {
+  background: #18181b !important;
+  border-color: #18181b !important;
+  color: #faf9f5 !important;
+}
+.st-hm-chip {
+  background: #f4f2ec !important;
+  border: 1px solid #dfdace !important;
+  color: #3f3f46 !important;
+}
+.st-preset-tag {
+  color: #8c5a3c !important;
+}
+.st-tech-pill {
+  background: #f3ece5 !important;
+  color: #6e4730 !important;
+  border: 1px solid #e2d5c6 !important;
 }
 
 .st-intro-card {
@@ -107,8 +129,8 @@ const PLUGIN_CSS = `
 .st-tech-pill {
   font-size: 11px;
   font-weight: 600;
-  color: #0e5a53;
-  background: #eaf6f3;
+  color: #18181b;
+  background: #f3ece5;
   padding: 2px 8px;
   border-radius: 999px;
   white-space: nowrap;
@@ -192,18 +214,18 @@ const PLUGIN_CSS = `
   transition: all 0.15s ease !important;
 }
 .st-preset-btn:hover {
-  background: #f0f7f5 !important;
-  border-color: rgba(14, 90, 83, 0.36) !important;
+  background: #f5f0e8 !important;
+  border-color: rgba(24, 24, 27, 0.36) !important;
 }
 .st-preset-btn.active {
-  background: #ecf7f4 !important;
-  border-color: #0e5a53 !important;
-  box-shadow: inset 0 0 0 1px #0e5a53;
+  background: #f3ece5 !important;
+  border-color: #18181b !important;
+  box-shadow: inset 0 0 0 1px #18181b;
 }
 .st-preset-tag {
   font-size: 10px;
   font-weight: 600;
-  color: #0e5a53;
+  color: #18181b;
 }
 .st-preset-btn b {
   font-size: 12.5px;
@@ -244,11 +266,11 @@ const PLUGIN_CSS = `
   color: #141b23;
 }
 .st-kpi.ok {
-  background: #eef8f5;
-  border-color: rgba(14, 90, 83, 0.25);
+  background: #f3f1eb;
+  border-color: rgba(24, 24, 27, 0.25);
 }
 .st-kpi.ok b,
-.st-kpi.ok strong { color: #0e5a53; }
+.st-kpi.ok strong { color: #18181b; }
 .st-kpi.bad {
   background: #fef3f2;
   border-color: rgba(220, 38, 38, 0.26);
@@ -298,9 +320,9 @@ const PLUGIN_CSS = `
   width: 100%;
   min-height: 40px !important;
   height: 40px !important;
-  background: #0e5a53 !important;
+  background: #18181b !important;
   color: #ffffff !important;
-  border-color: #0e5a53 !important;
+  border-color: #18181b !important;
 }
 .st-btn-agent:hover:not(:disabled) {
   background: #0a4640 !important;
@@ -327,8 +349,8 @@ const PLUGIN_CSS = `
 }
 .st-btn-quote {
   background: #f0f9f7 !important;
-  color: #0e5a53 !important;
-  border-color: rgba(14, 90, 83, 0.34) !important;
+  color: #18181b !important;
+  border-color: rgba(24, 24, 27, 0.34) !important;
 }
 .st-btn-quote:hover:not(:disabled) {
   background: #e1f3ef !important;
@@ -402,7 +424,7 @@ const PLUGIN_CSS = `
 }
 .st-layers input[type="checkbox"] {
   margin: 0;
-  accent-color: #0e5a53;
+  accent-color: #18181b;
 }
 
 /* Seismic Intensity Segmented Row */
@@ -458,7 +480,7 @@ const PLUGIN_CSS = `
 .st-quake-verdict { margin-top: 6px; padding: 6px 8px; border-radius: 7px; font-size: 12px; font-weight: 600; }
 .st-quake-verdict[hidden] { display: none !important; }
 .st-quake-verdict.danger { background: rgba(220, 38, 38, 0.24); border: 1px solid rgba(248, 113, 113, 0.65); color: #fecaca; }
-.st-quake-verdict.safe { background: rgba(16, 185, 129, 0.2); border: 1px solid rgba(52, 211, 153, 0.62); color: #a7f3d0; }
+.st-quake-verdict.safe { background: rgba(16, 185, 129, 0.2); border: 1px solid rgba(52, 211, 153, 0.62); color: #dcd7cb; }
 .st-progress { height: 5px; background: rgba(255, 255, 255, 0.16); border-radius: 999px; overflow: hidden; margin-top: 4px; }
 .st-progress > i { display: block; height: 100%; width: 0%; background: linear-gradient(90deg, #f59e0b, #ef4444); transition: width 0.08s linear; }
 
@@ -473,15 +495,15 @@ const PLUGIN_CSS = `
   color: #7f1d1d;
 }
 .st-issue.warn { background: #fffbeb; border-left-color: #d97706; color: #78350f; }
-.st-issue.ok { background: #f0fdf4; border-left-color: #10b981; color: #14532d; }
+.st-issue.ok { background: #f0fdf4; border-left-color: #3f624d; color: #14532d; }
 .st-issue-head { display: flex; justify-content: space-between; align-items: center; gap: 6px; margin-bottom: 3px; }
 .st-issue-head b { font-size: 12.5px; color: inherit; }
 .st-issue-std { font-size: 10.5px; padding: 1px 6px; border-radius: 999px; background: rgba(17, 22, 29, 0.06); color: #374151; white-space: nowrap; }
 .st-issue-body { font-size: 12px; line-height: 1.48; opacity: 0.92; }
 
 .st-delta-card {
-  background: #eef8f5;
-  border: 1px solid rgba(14, 90, 83, 0.28);
+  background: #f3f1eb;
+  border: 1px solid rgba(24, 24, 27, 0.28);
   border-radius: 11px;
   padding: 10px 12px;
   display: flex;
@@ -489,10 +511,10 @@ const PLUGIN_CSS = `
   gap: 7px;
 }
 .st-delta-card[hidden] { display: none !important; }
-.st-delta-title { display: inline-flex; align-items: center; gap: 5px; font-size: 13px; font-weight: 700; color: #0e5a53; }
+.st-delta-title { display: inline-flex; align-items: center; gap: 5px; font-size: 13px; font-weight: 700; color: #18181b; }
 .st-delta-grid { display: flex; flex-direction: column; gap: 4px; }
 .st-delta-row { display: flex; justify-content: space-between; font-size: 12px; color: #1f2937; }
-.st-delta-row strong { color: #0e5a53; }
+.st-delta-row strong { color: #18181b; }
 
 .st-quote-row {
   display: grid;
@@ -511,7 +533,7 @@ const PLUGIN_CSS = `
 }
 .st-quote-panel {
   background: #ffffff;
-  border: 1px solid rgba(14, 90, 83, 0.28);
+  border: 1px solid rgba(24, 24, 27, 0.28);
   border-radius: 11px;
   padding: 11px 12px;
 }
@@ -519,13 +541,13 @@ const PLUGIN_CSS = `
 .st-quote-head { display: flex; justify-content: space-between; align-items: center; gap: 6px; margin-bottom: 6px; }
 .st-quote-badge { display: inline-flex; align-items: center; gap: 4px; font-size: 11px; font-weight: 600; padding: 2px 8px; border-radius: 999px; background: #dcfce7; color: #166534; }
 .st-quote-badge.local { background: #fef3c7; color: #92400e; }
-.st-quote-total { font-size: 14px; font-weight: 700; color: #0e5a53; }
+.st-quote-total { font-size: 14px; font-weight: 700; color: #18181b; }
 .st-quote-summary { font-size: 12px; color: #525c68; margin-bottom: 8px; line-height: 1.5; }
 .st-quote-items { display: flex; flex-direction: column; gap: 6px; max-height: 210px; overflow-y: auto; }
 .st-quote-item { background: #f8f8f6; border: 1px solid rgba(17, 22, 29, 0.08); border-radius: 8px; padding: 8px 9px; font-size: 12px; }
 .st-quote-item-top { display: flex; justify-content: space-between; gap: 6px; font-weight: 650; color: #141b23; }
 .st-quote-item-meta { font-size: 11px; color: #64707d; margin-top: 3px; }
-.st-quote-item-purpose { font-size: 11.5px; color: #0e5a53; margin-top: 3px; }
+.st-quote-item-purpose { font-size: 11.5px; color: #18181b; margin-top: 3px; }
 .st-quote-stds { margin-top: 8px; padding-top: 7px; border-top: 1px dashed rgba(17, 22, 29, 0.12); font-size: 11px; color: #525c68; line-height: 1.45; }
 .st-quote-actions { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-top: 9px; }
 
@@ -563,12 +585,14 @@ const PLUGIN_CSS = `
 
 .st-harmony-modes { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; margin-top: 8px; }
 .st-hm-btn { min-height: 34px; border-radius: 9px; border: 1px solid #d5e2df; background: #f8fbfa; color: #1f2937; font-size: 12px; font-weight: 600; cursor: pointer; padding: 5px 6px; white-space: nowrap; transition: all 0.14s ease; }
-.st-hm-btn:hover { border-color: #0f766e; color: #0f766e; background: #f0fdfa; }
-.st-hm-btn.active { background: #0f766e; color: #ffffff; border-color: #0f766e; box-shadow: 0 3px 10px rgba(15, 118, 110, 0.22); }
+.st-hm-btn:hover { border-color: #8c5a3c; color: #8c5a3c; background: #faf9f5; }
+.st-hm-btn.active { background: #18181b; color: #faf9f5; border-color: #18181b; box-shadow: none; }
+#st-plc-toggle.st-hm-btn { background: #faf9f5 !important; color: #6e6d68 !important; border: 1px dashed #cfc8ba !important; box-shadow: none !important; font-weight: 500 !important; }
+#st-plc-toggle.st-hm-btn.active { background: #f3ece5 !important; color: #6e4730 !important; border: 1px solid #8c5a3c !important; box-shadow: none !important; font-weight: 600 !important; }
 .st-hm-desc { margin: 8px 0 0; font-size: 11.5px; line-height: 1.5; color: #475569; background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 9px; padding: 7px 9px; }
 .st-hm-hw-row { display: flex; flex-wrap: wrap; gap: 5px; margin-top: 7px; align-items: center; justify-content: space-between; }
 .st-hm-hw-chips { display: flex; flex-wrap: wrap; gap: 4px; }
-.st-hm-chip { font-size: 10.5px; padding: 2px 7px; border-radius: 999px; background: #eef7f5; color: #0f766e; border: 1px solid #c7e6e0; font-weight: 600; }
+.st-hm-chip { font-size: 10.5px; padding: 2px 7px; border-radius: 999px; background: #eef7f5; color: #8c5a3c; border: 1px solid #c7e6e0; font-weight: 600; }
 `;
 
 interface BaselineMetrics {
@@ -599,15 +623,15 @@ export function initSafetyTwinPlugin(host: SafetyTwinHostBridge) {
   let liveSensorsOverride: any[] | null = null;
 
   // Place sleek studio button inside top-center stage toolbar
-  const quickCatalogBtn = document.querySelector("#quick-catalog-btn");
+  const moreMenu = document.querySelector("#stage-more .stage-more-menu");
   const stageActions = document.querySelector(".stage-actions");
   const toggleBtn = document.createElement("button");
   toggleBtn.id = "safety-twin-btn";
   toggleBtn.type = "button";
-  toggleBtn.innerHTML = `${svgIcon("shield", 13)}<span>物理与鸿蒙</span>`;
-  toggleBtn.title = "打开右侧 Rapier3D 刚体物理仿真、适老合规与鸿蒙 60GHz 雷达数字孪生工作台";
-  if (quickCatalogBtn?.parentElement) {
-    quickCatalogBtn.insertAdjacentElement("afterend", toggleBtn);
+  toggleBtn.innerHTML = `${svgIcon("shield", 13)}<span>安全与灯光检视</span>`;
+  toggleBtn.title = "打开右侧安全防倒与全屋灯光检视栏";
+  if (moreMenu) {
+    moreMenu.prepend(toggleBtn);
   } else if (stageActions) {
     stageActions.prepend(toggleBtn);
   }
@@ -620,35 +644,34 @@ export function initSafetyTwinPlugin(host: SafetyTwinHostBridge) {
   rootEl.innerHTML = `
     <div class="st-intro-card">
       <div class="st-intro-head">
-        <strong>${svgIcon("shield", 15)}空间安全与鸿蒙感知体检</strong>
-        <span class="st-tech-pill" id="st-kb-chip">国标 + 鸿蒙 60GHz</span>
+        <strong>${svgIcon("shield", 15)}起居安全与全屋灯光检视</strong>
+        <span class="st-tech-pill" id="st-kb-chip">安全防倒与感应</span>
       </div>
-      <p class="st-desc">自动检查老人轮椅通行宽度、高柜地震倾倒风险与华为鸿蒙防跌倒雷达盲区，支持一键优化布局并生成改造清单。</p>
+      <p class="st-desc">自动检查轮椅与走道宽度、高柜靠墙防倒稳固度及顶装人体感应范围，可一键摆顺家具并汇总参考预算。</p>
     </div>
 
     <div class="st-step-card">
       
     <div class="st-card" id="st-harmony-card">
       <div class="st-step-head">
-        <span class="st-step-num" style="background:#0f766e;">H</span>
-        <strong>华为鸿蒙智家 · 五大场景联动</strong>
+        <strong>全屋灯光与窗帘场景预览</strong>
       </div>
       <div class="st-harmony-modes" id="st-harmony-modes">
-        <button type="button" class="st-hm-btn active" data-hm="welcome">归家迎宾</button>
-        <button type="button" class="st-hm-btn" data-hm="focus">专注研学</button>
-        <button type="button" class="st-hm-btn" data-hm="cinema">影院沉浸</button>
-        <button type="button" class="st-hm-btn" data-hm="night_care">适老起夜</button>
-        <button type="button" class="st-hm-btn" data-hm="away_guard">离家布防</button>
-        <button type="button" class="st-hm-btn active" id="st-plc-toggle" aria-pressed="true">PLC 组网</button>
+        <button type="button" class="st-hm-btn active" data-hm="welcome">回家亮灯</button>
+        <button type="button" class="st-hm-btn" data-hm="focus">阅读办公</button>
+        <button type="button" class="st-hm-btn" data-hm="cinema">观影暗场</button>
+        <button type="button" class="st-hm-btn" data-hm="night_care">起夜柔光</button>
+        <button type="button" class="st-hm-btn" data-hm="away_guard">离家节能</button>
+        <button type="button" class="st-hm-btn active" id="st-plc-toggle" aria-pressed="true">设备连线</button>
       </div>
-      <p class="st-hm-desc" id="st-hm-desc">4000K 暖白渐亮 · 电动梦幻帘开启 85% · 智慧屏迎宾 · Sound X 轻柔声场</p>
+      <p class="st-hm-desc" id="st-hm-desc">4000K 暖白渐亮 ｜ 电动窗帘开启 85% ｜ 客厅大屏与音响轻柔联动</p>
       <div class="st-hm-hw-row">
         <div class="st-hm-hw-chips" id="st-hm-hw-chips">
-          <span class="st-hm-chip">中控屏 S2</span>
-          <span class="st-hm-chip">PLC 主机</span>
-          <span class="st-hm-chip">智慧屏 V5</span>
-          <span class="st-hm-chip">Sound X</span>
-          <span class="st-hm-chip">60GHz 雷达</span>
+          <span class="st-hm-chip">墙面触控面板</span>
+          <span class="st-hm-chip">全屋智能主机</span>
+          <span class="st-hm-chip">客厅智慧大屏</span>
+          <span class="st-hm-chip">环绕音响</span>
+          <span class="st-hm-chip">顶装人体感应器</span>
         </div>
       </div>
     </div>
@@ -666,7 +689,7 @@ export function initSafetyTwinPlugin(host: SafetyTwinHostBridge) {
         <button type="button" class="st-preset-btn" data-preset="seismic-bedroom-hazard">
           <span class="st-preset-tag">样板二</span>
           <b>地震测试房</b>
-          <small>高柜倾倒对比墙锚</small>
+          <small>高柜靠墙防倒对比</small>
         </button>
         <button type="button" class="st-preset-btn" data-preset="elderly-master-suite">
           <span class="st-preset-tag">样板三</span>
@@ -678,7 +701,7 @@ export function initSafetyTwinPlugin(host: SafetyTwinHostBridge) {
       <div class="st-kpis">
         <div class="st-kpi" id="st-kpi-wheel"><small>轮椅通行</small><b>待检测</b></div>
         <div class="st-kpi" id="st-kpi-seismic"><small>高柜防倒</small><b>待检测</b></div>
-        <div class="st-kpi" id="st-kpi-radar"><small>雷达覆盖</small><b>待检测</b></div>
+        <div class="st-kpi" id="st-kpi-radar"><small>感应覆盖</small><b>待检测</b></div>
       </div>
 
       <button type="button" class="st-btn st-btn-scan" id="st-run-audit">${svgIcon("shield", 14)}重新体检全屋安全</button>
@@ -692,11 +715,11 @@ export function initSafetyTwinPlugin(host: SafetyTwinHostBridge) {
       </div>
 
       <div class="st-layers">
-        <label><input type="checkbox" data-layer="radar" checked> 雷达范围</label>
+        <label><input type="checkbox" data-layer="radar" checked> 感应范围</label>
         <label><input type="checkbox" data-layer="wheelchair" checked> 轮椅回转</label>
         <label><input type="checkbox" data-layer="seismic" checked> 倾覆区域</label>
       </div>
-      <p class="st-radar-tip">小贴士：在 3D 天花板直接拖动白色雷达传感器，可实时重算地面看护盲区。</p>
+      <p class="st-radar-tip">提示：在三维天花板上直接拖动白色顶装感应器，可实时查看地面感应覆盖变化。</p>
 
       <div id="st-issue-list" class="st-list">
         <div class="st-issue ok">
@@ -709,7 +732,7 @@ export function initSafetyTwinPlugin(host: SafetyTwinHostBridge) {
     <div class="st-step-card">
       <div class="st-step-head">
         <span class="st-step-num">2</span>
-        <strong>物理碰撞与夜间看护模拟</strong>
+        <strong>家具贴合、起夜灯光与防倒测试</strong>
       </div>
       <p class="st-explain">在真 3D 环境中直观测试家具重力贴合度、老人夜间下床柔光感应与抗震稳定性：</p>
       <div class="st-two-col">
@@ -746,10 +769,10 @@ export function initSafetyTwinPlugin(host: SafetyTwinHostBridge) {
         <span class="st-step-num">3</span>
         <strong>一键整改与改造硬件报价</strong>
       </div>
-      <p class="st-note">自动微调阻挡通道的家具、补齐防倒墙锚，并调用华为云采购子智能体生成预算内改造清单：</p>
+      <p class="st-note">自动挪顺挡路家具、为高柜加上靠墙防倒固定，并按房间汇总改造设备与五金参考预算：</p>
       <div class="st-actions">
         <button type="button" class="st-btn st-btn-agent" id="st-ask-agent">${svgIcon("cpu", 14)}一键自动优化安全布局</button>
-        <button type="button" class="st-btn st-btn-anchor" id="st-anchor-all">${svgIcon("lock", 13)}为高柜加装防倾倒墙锚</button>
+        <button type="button" class="st-btn st-btn-anchor" id="st-anchor-all">${svgIcon("lock", 13)}为高柜加装靠墙防倒固定</button>
       </div>
 
       <div id="st-delta-card" class="st-delta-card" hidden>
@@ -765,17 +788,17 @@ export function initSafetyTwinPlugin(host: SafetyTwinHostBridge) {
           <option value="5000" selected>预算 ≤ ¥5,000</option>
           <option value="10000">预算 ≤ ¥10,000</option>
         </select>
-        <button type="button" class="st-btn st-btn-quote" id="st-gen-quote">${svgIcon("receipt", 13)}生成改造报价 (A2A)</button>
+        <button type="button" class="st-btn st-btn-quote" id="st-gen-quote">${svgIcon("receipt", 13)}更新改造预算单</button>
       </div>
       <div id="st-quote-panel" class="st-quote-panel" hidden></div>
     </div>
 
     <details class="st-citations" id="st-citations-box">
-      <summary id="st-citations-summary">${svgIcon("file", 13)}查看参考国家标准与鸿蒙技术规范</summary>
+      <summary id="st-citations-summary">${svgIcon("file", 13)}查看住宅无障碍与安全固定尺寸参考</summary>
       <ul id="st-citations-list">
         <li><b>[KB-ACC-001]</b> GB 50763-2012《无障碍设计规范》：轮椅回转直径 ≥ 1500mm，通道净宽 ≥ 850mm</li>
         <li><b>[KB-SEI-001]</b> GB 50011-2010《建筑抗震设计规范》：高深比 ≥ 2.0 高大柜体须入墙机械固定</li>
-        <li><b>[KB-HMS-001]</b> 华为鸿蒙智家 60GHz 毫米波防跌倒雷达：地面监测无遮挡覆盖率 ≥ 85%</li>
+        <li><b>[KB-HMS-001]</b> 顶装人体存在与防跌倒感应器：地面有效无遮挡覆盖率 ≥ 85%</li>
       </ul>
     </details>  `;
   twinHost.replaceChildren(rootEl);
@@ -835,7 +858,7 @@ export function initSafetyTwinPlugin(host: SafetyTwinHostBridge) {
     const rows: string[] = [];
     if (radarCovPct > baseline.radarCovPct + 1.0) {
       rows.push(
-        `<div class="st-delta-row"><span>鸿蒙雷达覆盖率</span><strong>${baseline.radarCovPct.toFixed(1)}% → ${radarCovPct.toFixed(1)}%</strong></div>`,
+        `<div class="st-delta-row"><span>顶装感应覆盖率</span><strong>${baseline.radarCovPct.toFixed(1)}% → ${radarCovPct.toFixed(1)}%</strong></div>`,
       );
     }
     if (toppleCrit < baseline.toppleCrit) {
@@ -873,19 +896,19 @@ export function initSafetyTwinPlugin(host: SafetyTwinHostBridge) {
     const chipEl = rootEl.querySelector("#st-kb-chip");
     if (firstSource === "agentarts-kb-live" || firstMode === "cloud-http-live") {
       if (summaryEl)
-        summaryEl.innerHTML = `${svgIcon("file", 13)}参考国标与鸿蒙规范（云端实时）`;
+        summaryEl.innerHTML = `${svgIcon("file", 13)}住宅无障碍与安全固定尺寸参考`;
       if (chipEl) chipEl.textContent = "云端实时规范库";
     } else if (
       firstSource === "agentarts-kb-synced-mirror" ||
       firstMode === "synced-corpus-mirror"
     ) {
       if (summaryEl)
-        summaryEl.innerHTML = `${svgIcon("file", 13)}参考国标与鸿蒙规范（41切片库）`;
-      if (chipEl) chipEl.textContent = "国标 + 鸿蒙 60GHz";
+        summaryEl.innerHTML = `${svgIcon("file", 13)}住宅无障碍与安全固定尺寸参考`;
+      if (chipEl) chipEl.textContent = "安全防倒与感应";
     } else {
       if (summaryEl)
-        summaryEl.innerHTML = `${svgIcon("file", 13)}查看参考国家标准与鸿蒙技术规范`;
-      if (chipEl) chipEl.textContent = "国标 + 鸿蒙 60GHz";
+        summaryEl.innerHTML = `${svgIcon("file", 13)}查看住宅无障碍与安全固定尺寸参考`;
+      if (chipEl) chipEl.textContent = "安全防倒与感应";
     }
     for (const c of citations) {
       const li = document.createElement("li");
@@ -936,7 +959,7 @@ export function initSafetyTwinPlugin(host: SafetyTwinHostBridge) {
     } else {
       kpiSeismic.className = "st-kpi ok";
       (kpiSeismic.querySelector("b, strong") || kpiSeismic).textContent =
-        anchoredCount > 0 ? `${anchoredCount}柜已锚固` : "全屋稳固";
+        anchoredCount > 0 ? `${anchoredCount} 柜已固定` : "全屋稳固";
     }
 
     const kpiRadar = rootEl.querySelector("#st-kpi-radar")!;
@@ -959,8 +982,8 @@ export function initSafetyTwinPlugin(host: SafetyTwinHostBridge) {
       const okDiv = document.createElement("div");
       okDiv.className = "st-issue ok";
       okDiv.innerHTML = `
-        <div class="st-issue-head"><b>全屋安全与康养体检通过</b><span class="st-issue-std">0 项阻断</span></div>
-        <div class="st-issue-body">轮椅 Ø1500mm 畅通、高柜抗震锚固稳固、鸿蒙毫米波看护覆盖率达标。</div>
+        <div class="st-issue-head"><b>全屋起居动线与安全检查通过</b><span class="st-issue-std">全部顺畅</span></div>
+        <div class="st-issue-body">日常走动与 1.5 米轮椅转身宽裕、高柜已配靠墙防倒固定、顶装感应覆盖无死角。</div>
       `;
       listEl.appendChild(okDiv);
     } else {
@@ -1038,7 +1061,7 @@ export function initSafetyTwinPlugin(host: SafetyTwinHostBridge) {
         .then((savedRes: any) => host.openProject(savedRes.project))
         .then(() =>
           host.notifyMessage(
-            `已移动鸿蒙毫米波雷达至 (${xMm}, ${yMm}) mm，最新地面覆盖率 ${(liveSa.radar.coverageRatio * 100).toFixed(1)}%`,
+            `已调整顶装人体感应器至 (${xMm}, ${yMm}) mm，最新地面覆盖率 ${(liveSa.radar.coverageRatio * 100).toFixed(1)}%`,
           ),
         )
         .catch(() => {});
@@ -1061,7 +1084,7 @@ export function initSafetyTwinPlugin(host: SafetyTwinHostBridge) {
     });
     renderAuditResult(res);
     host.notifyMessage(
-      `安全体检完成：${res.blockingCount} 项阻断隐患，鸿蒙 60GHz 雷达覆盖率 ${(res.safetyAudit.radar.coverageRatio * 100).toFixed(1)}%`,
+      `安全体检完成：${res.blockingCount} 项阻断隐患，顶装人体感应器覆盖率 ${(res.safetyAudit.radar.coverageRatio * 100).toFixed(1)}%`,
     );
   };
 
@@ -1139,7 +1162,7 @@ export function initSafetyTwinPlugin(host: SafetyTwinHostBridge) {
         rootEl.querySelector<HTMLElement>("#st-quake-hud")!.hidden = true;
         rootEl.querySelector<HTMLElement>("#st-night-status")!.hidden = true;
         rootEl.querySelector("#st-night-linkage")?.classList.remove("active");
-        host.notifyMessage("正在载入数字孪生标准场景…");
+        host.notifyMessage("正在载入起居安全体验样板…");
         const blank = await post<Project>("/projects", {});
         const tplRes = await post<{ project: Project }>(
           `/projects/${blank.id}/apply-template`,
@@ -1204,7 +1227,7 @@ export function initSafetyTwinPlugin(host: SafetyTwinHostBridge) {
       nightStatus.hidden = true;
       host.three.setLightingMood("day");
       document.querySelector("#toggle-mood")?.classList.remove("active");
-      host.notifyMessage("已结束鸿蒙夜间起夜联动预览，恢复晴朗日光");
+      host.notifyMessage("已结束夜间起夜灯光预览，恢复白天自然采光");
       return;
     }
     drill.reset();
@@ -1226,7 +1249,7 @@ export function initSafetyTwinPlugin(host: SafetyTwinHostBridge) {
         nightStatus.textContent = st.text;
       },
     );
-    host.notifyMessage("已启动鸿蒙 60GHz 雷达 × 2700K 20% 防眩床下起夜柔光实时联动预览");
+    host.notifyMessage("已开启顶装人体感应器与 2700K 床下柔和夜灯联动预览");
   });
 
   const renderDrillStatus = (st: SeismicDrillStatus) => {
@@ -1476,7 +1499,7 @@ export function initSafetyTwinPlugin(host: SafetyTwinHostBridge) {
       const traceKb = rootEl.querySelector("#st-trace-kb");
       if (traceA2a) {
         traceA2a.textContent = isCloud
-          ? `华为云 A2A 实调 (${q.elapsedMs ?? "--"}ms)`
+          ? `实时参考核价 (${q.elapsedMs ?? "--"}ms)`
           : "本地同构兜底报价";
         traceA2a.classList.toggle("live", isCloud);
       }
@@ -1492,22 +1515,22 @@ export function initSafetyTwinPlugin(host: SafetyTwinHostBridge) {
         : "";
     const modeTag =
       q.retrofitMode === "hazard_remediation"
-        ? `<span class="st-quote-badge local" style="background:#fef2f2;color:#b91c1c;border-color:#fecaca;">隐患待整改采购</span>`
-        : `<span class="st-quote-badge" style="background:#ecfdf5;color:#047857;border-color:#a7f3d0;">已规划改造落位 BOM</span>`;
+        ? `<span class="st-quote-badge local" style="background:#fef2f2;color:#b91c1c;border-color:#fecaca;">建议补充的安全五金与感应器</span>`
+        : `<span class="st-quote-badge" style="background:#f3f1eb;color:#3f624d;border-color:#dcd7cb;">已配齐设备与固定五金</span>`;
     const citedList: string[] = Array.isArray(q.citedStandards) ? q.citedStandards : [];
     const citedHtml = citedList.length
-      ? `<div style="display:flex;flex-wrap:wrap;gap:4px;margin:5px 0 2px;font-size:10px;color:#0f766e;align-items:center;">
-          <span>${q.kbGrounded ? "华为云 A2A 知识库实时引用：" : "规范条文依据："}</span>
-          ${citedList.map((cid) => `<span style="padding:1px 6px;border-radius:999px;background:#f0fdfa;border:1px solid #99f6e4;font-weight:600;">${escHtml(cid)}</span>`).join("")}
+      ? `<div style="display:flex;flex-wrap:wrap;gap:4px;margin:5px 0 2px;font-size:10px;color:#8c5a3c;align-items:center;">
+          <span>${q.kbGrounded ? "住宅尺寸参考依据：" : "规范条文依据："}</span>
+          ${citedList.map((cid) => `<span style="padding:1px 6px;border-radius:999px;background:#faf9f5;border:1px solid #dfd6c7;font-weight:600;">${escHtml(cid)}</span>`).join("")}
         </div>`
       : "";
     const statusLabel = (s: any) =>
       s === "unanchored_hazard"
         ? '<span style="margin-left:5px;padding:1px 5px;border-radius:4px;background:#fef2f2;color:#b91c1c;font-size:9.5px;font-weight:600;">待整改</span>'
-        : '<span style="margin-left:5px;padding:1px 5px;border-radius:4px;background:#ecfdf5;color:#047857;font-size:9.5px;font-weight:600;">已规划</span>';
+        : '<span style="margin-left:5px;padding:1px 5px;border-radius:4px;background:#f3f1eb;color:#3f624d;font-size:9.5px;font-weight:600;">已规划</span>';
     quotePanel.innerHTML = `
       <div class="st-quote-head">
-        <span class="st-quote-badge ${isCloud ? "" : "local"}">${svgIcon("cpu", 11)}${isCloud ? "华为云 AgentArts A2A 实时报价" : "本地参考价目表"}${secs ? ` · ${secs}` : ""}</span>
+        <span class="st-quote-badge ${isCloud ? "" : "local"}">${svgIcon("cpu", 11)}${isCloud ? "本案设备与五金参考报价" : "本地参考价目表"}${secs ? ` · ${secs}` : ""}</span>
         <span class="st-quote-total">¥${escHtml(q.totalEstimatedCny ?? 0)} · ${q.withinBudget ? "预算内" : "超预算"}</span>
       </div>
       <div style="display:flex;align-items:center;gap:6px;margin-top:4px;">${modeTag}</div>
@@ -1522,7 +1545,7 @@ export function initSafetyTwinPlugin(host: SafetyTwinHostBridge) {
           <div class="st-quote-item">
             <div class="st-quote-item-top">
               <span>${escHtml(it.productName || it.category)}${statusLabel(it.retrofitStatus)}</span>
-              <span style="color:#0f766e;white-space:nowrap;">¥${escHtml(it.subtotalCny ?? (it.unitPriceCny || 0) * (it.quantity || 1))}</span>
+              <span style="color:#8c5a3c;white-space:nowrap;">¥${escHtml(it.subtotalCny ?? (it.unitPriceCny || 0) * (it.quantity || 1))}</span>
             </div>
             <div class="st-quote-item-meta">${escHtml(it.skuId || "")} · ${escHtml(it.brandOrEcosystem || "")} · ${escHtml(it.channel || "")} · ¥${escHtml(it.unitPriceCny ?? 0)} × ${escHtml(it.quantity ?? 1)}</div>
             ${it.safetyPurpose ? `<div class="st-quote-item-purpose">${escHtml(it.safetyPurpose)}</div>` : ""}
@@ -1597,7 +1620,7 @@ export function initSafetyTwinPlugin(host: SafetyTwinHostBridge) {
     if (!proj) return;
     const prevHtml = quoteBtn.innerHTML;
     quoteBtn.disabled = true;
-    quoteBtn.textContent = "呼叫华为云采购子智能体…";
+    quoteBtn.textContent = "正在汇总参考预算…";
     try {
       const budgetLimitCny = Number(budgetSelect.value) || 5000;
       const res = await post<any>(`/projects/${proj.id}/procurement-quote`, {
@@ -1607,7 +1630,7 @@ export function initSafetyTwinPlugin(host: SafetyTwinHostBridge) {
       const isCloud = res?.quote?.provider === "agentarts-a2a-subagent";
       const itemLen = extractQuoteItems(res?.quote).length;
       host.notifyMessage(
-        `${isCloud ? "华为云 AgentArts 采购子智能体" : "参考价目表"}已生成 ${itemLen} 项真实 SKU 报价：¥${res?.quote?.totalEstimatedCny ?? 0} 元`,
+        `${isCloud ? "智能硬件参考清单" : "参考价目表"}已生成 ${itemLen} 项真实 SKU 报价：¥${res?.quote?.totalEstimatedCny ?? 0} 元`,
       );
     } catch (e: any) {
       host.notifyMessage(e?.message || "生成改造采购报价失败");
@@ -1615,6 +1638,10 @@ export function initSafetyTwinPlugin(host: SafetyTwinHostBridge) {
       quoteBtn.disabled = false;
       quoteBtn.innerHTML = prevHtml;
     }
+  });
+
+  window.addEventListener("actiscape:scene-repaired", () => {
+    void runAudit();
   });
 
   return {
@@ -1667,6 +1694,7 @@ export function initSafetyTwinPlugin(host: SafetyTwinHostBridge) {
       if (nextProj) {
         await host.openProject(nextProj);
         await runAudit();
+        window.dispatchEvent(new CustomEvent("actiscape:scene-repaired", { detail: { project: nextProj } }));
       }
     },
     toggleNightRiseFromDock: () => {

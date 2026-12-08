@@ -207,29 +207,34 @@ function subtractCutout(rects: RectMm[], cut: RectMm): RectMm[] {
 
 function makePillSprite(
   text: string,
-  bg = "rgba(15, 23, 42, 0.86)",
-  fg = "#f8fafc",
+  bg = "rgba(250, 249, 245, 0.95)",
+  fg = "#18181b",
   trackTex?: (t: THREE.Texture) => void,
   trackMat?: (m: THREE.Material) => void,
+  borderStroke = "rgba(140, 90, 60, 0.34)",
 ): THREE.Sprite {
   const canvas = document.createElement("canvas");
   const ctx = canvas.getContext("2d")!;
   canvas.width = 560;
   canvas.height = 96;
   ctx.clearRect(0, 0, canvas.width, canvas.height);
-  ctx.font = "600 30px 'Noto Sans SC', 'PingFang SC', 'Microsoft YaHei', sans-serif";
+  ctx.font = "500 28px 'ActiScapeSans', 'Noto Sans SC', 'PingFang SC', sans-serif";
   const tw = Math.min(480, ctx.measureText(text).width);
-  const pillW = tw + 54;
-  const pillH = 60;
+  const pillW = tw + 52;
+  const pillH = 58;
   const x = (canvas.width - pillW) / 2;
   const y = (canvas.height - pillH) / 2;
-  const r = pillH / 2;
+  const r = 12;
+  ctx.shadowColor = "rgba(24, 24, 27, 0.12)";
+  ctx.shadowBlur = 10;
+  ctx.shadowOffsetY = 2;
   ctx.fillStyle = bg;
   ctx.beginPath();
   ctx.roundRect(x, y, pillW, pillH, r);
   ctx.fill();
-  ctx.strokeStyle = "rgba(255,255,255,0.34)";
-  ctx.lineWidth = 2.5;
+  ctx.shadowColor = "transparent";
+  ctx.strokeStyle = borderStroke;
+  ctx.lineWidth = 2;
   ctx.stroke();
   ctx.fillStyle = fg;
   ctx.textAlign = "center";
@@ -795,7 +800,7 @@ export class MultiFloor3DController {
       const lg = this.trackGeo(new THREE.BufferGeometry().setFromPoints(pts));
       const lm = this.trackMat(
         new THREE.LineDashedMaterial({
-          color: "#0f766e",
+          color: "#8c5a3c",
           dashSize: 0.18,
           gapSize: 0.14,
           transparent: true,
@@ -806,10 +811,10 @@ export class MultiFloor3DController {
       line.computeLineDistances();
       this.guideGroup.add(line);
     }
-    const tag1 = makePillSprite(`1F ±0.00m  ${level1.name}`, "rgba(15, 118, 110, 0.92)", "#ffffff", this.trackTex, this.trackMat);
+    const tag1 = makePillSprite(`首层 ±0.00m  ${level1.name}`, "rgba(250, 249, 245, 0.96)", "#18181b", this.trackTex, this.trackMat, "rgba(140, 90, 60, 0.42)");
     tag1.position.set(b.x / 1000 - 1.35, 1.15, b.y / 1000 - 0.55);
     tag1.scale.set(3.1, 0.52, 1);
-    const tag2 = makePillSprite(`2F +${elevM.toFixed(1)}m  ${level2.name}`, "rgba(23, 55, 94, 0.94)", "#ffffff", this.trackTex, this.trackMat);
+    const tag2 = makePillSprite(`二层 +${elevM.toFixed(1)}m  ${level2.name}`, "rgba(250, 249, 245, 0.96)", "#18181b", this.trackTex, this.trackMat, "rgba(24, 24, 27, 0.28)");
     tag2.position.set(b.x / 1000 - 1.35, elevM + 5.65, b.y / 1000 - 0.55);
     tag2.scale.set(3.1, 0.52, 1);
     this.guideGroup.add(tag1, tag2);
@@ -971,7 +976,10 @@ export class MultiFloor3DController {
       }
 
       if (roomName) {
-        const area = Math.round((room.bb.w * room.bb.h) / 100000) / 10;
+        const rectsAreaMm2 = Array.isArray(room.rects) && room.rects.length
+          ? room.rects.reduce((s: number, r: any) => s + Math.max(0, r.w || 0) * Math.max(0, r.h || 0), 0)
+          : room.bb.w * room.bb.h;
+        const area = Math.round((Math.max(2_500_000, rectsAreaMm2) / 1_000_000) * 10) / 10;
         let lx = (room.bb.x + room.bb.w / 2) / 1000;
         let lz = (room.bb.y + room.bb.h / 2) / 1000;
         let ly = baseY + 1.48;
@@ -983,11 +991,12 @@ export class MultiFloor3DController {
         }
         placedLabelPositions.push([lx, lz]);
         const sp = makePillSprite(
-          `${roomName}  ${area}m²`,
-          isTerrace ? "rgba(15, 118, 110, 0.90)" : "rgba(23, 55, 94, 0.88)",
-          "#ffffff",
+          `${roomName}  ${area} m²`,
+          "rgba(250, 249, 245, 0.95)",
+          "#18181b",
           this.trackTex,
           this.trackMat,
+          isTerrace ? "rgba(140, 90, 60, 0.48)" : "rgba(24, 24, 27, 0.20)",
         );
         sp.position.set(lx, ly, lz);
         sp.userData = { ...(sp.userData || {}), is2FRoomLabel: true };
@@ -1224,12 +1233,14 @@ export class MultiFloor3DController {
   private applyModeVisuals(mode: MultiFloorViewMode, triggerFrame: boolean) {
     (window as any).__actiscapeMultiFloor3D = this;
     this.currentMode = mode;
-    if (this.barEl) {
-      this.barEl.querySelectorAll<HTMLButtonElement>("button").forEach((b) => {
-        const val = b.dataset.mf || b.dataset.mfmode || b.dataset.mfMode;
-        if (val) b.classList.toggle("active", val === String(mode));
-      });
-    }
+    document.querySelectorAll<HTMLButtonElement>("#multifloor-bar button").forEach((b) => {
+      const val = b.dataset.mf || b.dataset.mfmode || b.dataset.mfMode;
+      if (val) {
+        const isAct = val === String(mode);
+        b.classList.toggle("active", isAct);
+        b.setAttribute("aria-pressed", isAct ? "true" : "false");
+      }
+    });
     const showUpper = mode === "all" || mode === "exploded" || mode === 2;
     const showStair = mode === "all" || mode === "exploded";
     const showGround = mode !== 2;
@@ -1238,9 +1249,19 @@ export class MultiFloor3DController {
     this.onGroundVisibilityChange?.(showGround, mode, this.currentElevM);
     (window as any).__actiscapeHarmonyDevices?.setFloorViewMode?.(mode, this.currentElevM);
     (window as any).__actiscapeXauOverlay?.setFloorViewMode?.(mode, this.currentElevM);
+    window.dispatchEvent(new CustomEvent("actiscape:floor-mode", { detail: { mode, elevM: this.currentElevM } }));
     this.guideGroup.visible = mode === "exploded";
     this.targetExplodeY = mode === "exploded" ? 4.55 : mode === 2 ? -this.currentElevM : 0;
-    this.animateExplode();
+    if (mode !== "exploded") {
+      if (this.animRaf) {
+        cancelAnimationFrame(this.animRaf);
+        this.animRaf = 0;
+      }
+      this.currentExplodeY = this.targetExplodeY;
+      this.upperWrapper.position.y = this.currentExplodeY;
+    } else {
+      this.animateExplode();
+    }
     if (triggerFrame) {
       this.onFrameBuilding?.(mode);
     }

@@ -185,15 +185,71 @@ export function safetyRoutes(
     let finalProject = project;
     let applied = false;
     const postBlocking = checkScene(repaired.plan).issues.filter((i) => i.level === "error").length;
+    if (postBlocking === 0 && includeSafety && (repaired.plan.rooms?.length || 0) <= 1) {
+      try {
+        const curSa = auditSafety(repaired.plan);
+        const hasCorridorWarn = (curSa.issues || []).some((i: any) => i.code === "WHEELCHAIR_CORRIDOR_BLOCKED");
+        if (hasCorridorWarn && repaired.plan.nodes?.length) {
+          const xs = repaired.plan.nodes.map((n) => n.x);
+          const ys = repaired.plan.nodes.map((n) => n.y);
+          const minX = Math.min(...xs), maxX = Math.max(...xs);
+          const minY = Math.min(...ys), maxY = Math.max(...ys);
+          const smallMovables = (repaired.plan.furniture || []).filter(
+            (f) => (f.w || 0) <= 1400 && (f.d || 0) <= 900 && (f.h || 0) <= 950 && /床头柜|茶几|边几|nightstand|coffee|side/i.test(`${f.key} ${f.type} ${f.name}`),
+          );
+          for (const item of smallMovables) {
+            const origX = item.x, origY = item.y;
+            const hw = Math.round((item.w || 500) / 2) + 170;
+            const hd = Math.round((item.d || 450) / 2) + 170;
+            const candidates: Array<[number, number]> = [
+              [minX + hw, minY + 2250],
+              [minX + hw, maxY - hd],
+              [minX + 1250, maxY - hd],
+              [minX + 1950, maxY - hd],
+              [maxX - hw, maxY - hd],
+              [minX + hw, minY + hd],
+            ];
+            let improved = false;
+            for (const [cx, cy] of candidates) {
+              item.x = cx;
+              item.y = cy;
+              const gChk = checkScene(repaired.plan);
+              const gErr = (gChk.issues || []).filter((i: any) => i.level === "error").length;
+              if (gErr > 0) continue;
+              const sChk = auditSafety(repaired.plan);
+              if ((sChk.issues || []).length === 0) {
+                improved = true;
+                const upd = repaired.commands.find((c: any) => c.type === "update" && c.collection === "furniture" && c.id === item.id) as any;
+                if (upd) {
+                  upd.patch = { ...(upd.patch || {}), x: cx, y: cy };
+                } else {
+                  repaired.commands.push({ type: "update", collection: "furniture", id: item.id, patch: { x: cx, y: cy } } as any);
+                }
+                break;
+              }
+            }
+            if (!improved) {
+              item.x = origX;
+              item.y = origY;
+            } else if ((auditSafety(repaired.plan).issues || []).length === 0) {
+              break;
+            }
+          }
+        }
+      } catch {}
+    }
     if (postBlocking === 0) {
       for (const f of repaired.plan.furniture || []) {
         let nextName = String(f.name || "");
         if (/^未锚固/.test(nextName) && (f.opt as any)?.wallAnchored) {
-          nextName = nextName.replace(/^未锚固/, "") + "（已加防震墙锚）";
+          nextName = nextName.replace(/^未锚固/, "") + "（已做靠墙防倒固定）";
         } else if (/^挡道老旧/.test(nextName)) {
-          nextName = nextName.replace(/^挡道老旧/, "适老归位") + "（已让出回转区）";
+          nextName = nextName.replace(/^挡道老旧/, "");
+        } else if (/^挡道/.test(nextName)) {
+          nextName = nextName.replace(/^挡道/, "");
         }
-        if (nextName !== f.name) {
+        nextName = nextName.replace(/（侵占.*?）/g, "").trim();
+        if (nextName && nextName !== f.name) {
           f.name = nextName;
           const upd = repaired.commands.find((c: any) => c.type === "update" && c.collection === "furniture" && c.id === f.id) as any;
           if (upd) {

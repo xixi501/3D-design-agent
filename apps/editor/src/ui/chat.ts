@@ -116,7 +116,7 @@ const CHAT_UX_CSS = `
 .chat-settings-menu .chat-confirm-toggle { margin: 0; font-size: 11.5px; color: #27272a; }
 .chat-rec-row { margin-top: 8px; display: flex; gap: 6px; }
 .chat-rec-btn { width: 100%; justify-content: center; font-weight: 600; padding: 8px 12px; border-radius: 9px; }
-.chat-forge-card { margin: 8px 0; padding: 10px 11px; border-radius: 11px; background: linear-gradient(135deg, rgba(154,91,50,0.08), rgba(13,148,136,0.06)); border: 1px solid rgba(154,91,50,0.24); }
+.chat-forge-card { margin: 8px 0; padding: 10px 11px; border-radius: 11px; background: linear-gradient(135deg, rgba(154,91,50,0.08), rgba(140,90,60,0.05)); border: 1px solid rgba(154,91,50,0.24); }
 .chat-forge-card strong { display: block; font-size: 12px; color: #18181b; margin-bottom: 6px; }
 .chat-forge-steps { display: flex; gap: 6px; flex-wrap: wrap; margin-bottom: 4px; }
 .chat-forge-steps span { font-size: 10.5px; padding: 2px 7px; border-radius: 999px; background: #f4f4f0; color: #71717a; }
@@ -187,9 +187,9 @@ const CHAT_UX_CSS = `
   color: #27272a;
 }
 .agent-pipe-step.done .agent-pipe-dot {
-  background: #dcfce7;
-  border-color: #10b981;
-  color: #047857;
+  background: #f2f0e8;
+  border-color: #3f624d;
+  color: #3f624d;
 }
 .agent-pipe-step.current {
   color: #18181b;
@@ -236,34 +236,34 @@ const CHAT_UX_CSS = `
 .chat-editscope-lock {
   display: flex; align-items: center; justify-content: space-between; gap: 6px;
   padding: 5px 9px; margin-bottom: 5px; border-radius: 9px;
-  background: linear-gradient(135deg, #ecf7f5, #eef3fa);
-  border: 1px solid rgba(32, 137, 127, 0.35);
-  font-size: 11px; color: #17375e; font-weight: 600;
+  background: #f5f0e8;
+  border: 1px solid #d9cbb8;
+  font-size: 11px; color: #3f3a34; font-weight: 500;
 }
 .chat-editscope-lock[hidden] { display: none !important; }
 .chat-editscope-lock button {
-  border: 0; background: rgba(23, 55, 94, 0.09); color: #17375e;
+  border: 0; background: rgba(24, 24, 27, 0.08); color: #27272a;
   width: 20px; height: 20px; min-width: 20px; padding: 0 !important; margin: 0 !important;
-  border-radius: 50%; cursor: pointer; font-weight: 700; line-height: 1; font-size: 13px;
+  border-radius: 50%; cursor: pointer; font-weight: 600; line-height: 1; font-size: 13px;
   display: inline-flex !important; align-items: center !important; justify-content: center !important;
   flex: 0 0 auto; align-self: center;
 }
 .chat-director-card {
-  margin: 0 0 8px; padding: 10px 11px; border-radius: 11px;
-  background: linear-gradient(180deg, #ffffff, #f8faf9);
-  border: 1px solid rgba(32, 137, 127, 0.24);
-  border-left: 3px solid #20897f;
+  margin: 0 0 8px; padding: 10px 11px; border-radius: 10px;
+  background: #faf9f5;
+  border: 1px solid #e3dfd6;
+  border-left: 2.5px solid #8c5a3c;
 }
 .chat-director-head {
   display: flex; align-items: center; justify-content: space-between; gap: 6px;
-  margin-bottom: 5px; font-size: 11px; font-weight: 700; color: #17375e;
+  margin-bottom: 5px; font-size: 11px; font-weight: 600; color: #18181b;
 }
 .chat-director-badges { display: flex; flex-wrap: wrap; gap: 4px; margin-top: 6px; }
 .chat-dir-badge {
-  font-size: 10px; font-weight: 600; padding: 2px 7px; border-radius: 999px;
-  background: #ecf7f5; color: #165e57; border: 1px solid rgba(32, 137, 127, 0.22);
+  font-size: 10px; font-weight: 500; padding: 2px 7px; border-radius: 999px;
+  background: #efece4; color: #4a4843; border: 1px solid #dedad0;
 }
-.chat-dir-badge.cloud { background: #eef3fa; color: #17375e; border-color: rgba(23, 55, 94, 0.22); }
+.chat-dir-badge.cloud { background: #ecf2ee; color: #3f624d; border-color: #cfe0d4; }
 
 .agent-pipeline-report .agent-pipeline {
   margin: 0;
@@ -397,12 +397,11 @@ const CHAT_UX_CSS = `
   color: #18181b;
 }
 .chat-memory-head small {
-  font-size: 9.5px;
-  font-weight: 600;
-  color: #0f766e;
-  background: #ccfbf1;
-  padding: 1px 6px;
-  border-radius: 999px;
+  font-size: 10px;
+  font-weight: 400;
+  color: #8c8980;
+  background: transparent;
+  padding: 0;
 }
 .chat-memory-chips {
   display: flex;
@@ -505,30 +504,15 @@ function resolveAgentStageIndex(task: any): number {
 function buildDirectorDiagnosisCard(task: any, result: any, checkLabel: string): HTMLElement {
   const box = node("div", undefined, "chat-director-card");
   const head = node("div", undefined, "chat-director-head");
-  const isCloud = Boolean(task?.cloud);
-  head.innerHTML = `<span>${svgIcon("sparkle", 12)} 空间设计总监诊断与执行结论</span><span style="color:#20897f">${checkLabel}</span>`;
-  const skillsCount = Array.isArray(result?.skillsUsed) ? result.skillsUsed.length : 0;
-  const diagText =
-    skillsCount > 0
-      ? `已完成双层演进技能切片约束与几何物理复核（命中 ${skillsCount} 项结构化技能，所有改动均支持一键撤销）。`
-      : "已完成当前空间几何合规与通道净空复检，可在右侧检视栏查看安全与材质明细或直接进入 AI 写实出图。";
+  head.innerHTML = `<span>${svgIcon("sparkle", 12)} 布局调整说明</span><span style="color:#3f624d">${checkLabel}</span>`;
+  const diagText = "已核对房间尺寸、门柜开合空间与日常走动通道，所有改动均支持随时撤销。";
   const summary = node("p", diagText, "chat-result-copy");
   const badges = node("div", undefined, "chat-director-badges");
   const changeCnt = Array.isArray(result?.changes) ? result.changes.length : 0;
   badges.append(
-    node("span", `✓ EditScope 0.00mm 保护 · ${changeCnt} 项精确变更`, "chat-dir-badge"),
+    node("span", `已完成 ${changeCnt} 处家具排布更新`, "chat-dir-badge"),
   );
-  if (isCloud) {
-    badges.append(node("span", "华为云 AgentArts Runtime", "chat-dir-badge cloud"));
-  }
-  if (result?.skillsUsed?.length) {
-    badges.append(
-      node("span", `已激活 ${result.skillsUsed.length} 项专业技能`, "chat-dir-badge"),
-    );
-  }
-  if (result?.procurementQuote?.kbGrounded) {
-    badges.append(node("span", "41 切片国标库真召回", "chat-dir-badge cloud"));
-  }
+  badges.append(node("span", "其余未选家具保持原位", "chat-dir-badge cloud"));
   box.append(head, summary, badges);
   return box;
 }
@@ -722,10 +706,10 @@ export class ChatPanel {
   private startOptimisticPipeline(input: string) {
     this.stopOptimisticPipeline();
     const stages = [
-      "华为云 AgentArts 意图解析与技能调度中…",
-      "资产策展与空间布局方案生成中…",
-      "0.01mm 确定性几何与净空门禁校验中…",
-      "多视角视觉审校与方案回传中…",
+      "正在理解房间尺寸与居住需求…",
+      "正在挑选合适家具并排布平面位置…",
+      "正在检查开门空间与过道宽度…",
+      "正在整理三维视角与材质细节…",
     ];
     let idx = 0;
     this.optimisticTask = {
@@ -792,7 +776,7 @@ export class ChatPanel {
     this.floorplanGroup.append(this.floorplanUpload, sampleFpBtn, this.floorplanDraftUpload);
 
     this.photoUpload.type = "button";
-    this.photoUpload.innerHTML = `${svgIcon("camera")}实物照片转 3D · 资产一键入场`;
+    this.photoUpload.innerHTML = `${svgIcon("camera")}拍一张家具照片，生成三维模型放进房间`;
     this.photoUpload.dataset.testid = "chat-photo-import";
     this.photoUpload.onclick = () => this.onPhotoImport?.();
     this.floorplanFile.onchange = () => {
@@ -884,12 +868,12 @@ export class ChatPanel {
       this.suggestion("家庭健身房", "设计一间 4.0×3.2 米的现代家庭健身房，南墙门居中，北墙窗居中，自由发挥"),
       this.suggestion("奶油风主卧", "生成一个法式奶油风主卧，你自由发挥"),
       this.suggestion("猫咪客厅", "设计一间 4.8×3.8 米的现代原木猫咪友好客厅，带猫爬架和猫砂盆，自由发挥"),
-      this.suggestion("115㎡ 三室两厅", "帮我生成一套 115㎡ 现代极简三室两厅全屋，自由发挥"),
+      this.suggestion("115 m² 三室两厅", "帮我生成一套 115 m² 现代极简三室两厅全屋，自由发挥"),
       this.suggestion("补齐软装", "给当前空间补齐软装摆件、地毯、窗帘和挂画"),
     );
 
     const starterSum = node("summary", undefined, "chat-starter-sum");
-    starterSum.innerHTML = `${svgIcon("sparkle", 13)}<span>快捷灵感 · 换风格 · 照片转 3D</span><i class="chat-starter-caret">${svgIcon("chevronDown", 13)}</i>`;
+    starterSum.innerHTML = `${svgIcon("sparkle", 13)}<span>常用风格、户型图与照片导入</span><i class="chat-starter-caret">${svgIcon("chevronDown", 13)}</i>`;
     starterSum.onclick = () => {
       this.starterUserToggled = true;
     };
@@ -916,7 +900,7 @@ export class ChatPanel {
       form,
       node(
         "p",
-        "支持自由发挥、多房生成、六大风格换装与户型图 3D 重建，随时可一键撤销。",
+        "支持直接描述房间需求、切换装修风格或上传平面户型图，随时可撤销。",
         "muted chat-help",
       ),
     );
@@ -992,11 +976,11 @@ export class ChatPanel {
   }
 
   private static readonly MEMORY_PRESETS: Array<{ label: string; activeLabel: string; note: string; keyCheck: string }> = [
-    { label: "+ 家有长辈·轮椅通行", activeLabel: "本案要求：轮椅通道≥1500mm", note: "家里有老人轮椅无障碍需求", keyCheck: "elderlyWheelchair" },
-    { label: "+ 高柜防倒·7度抗震", activeLabel: "本案要求：7度抗震墙锚", note: "7度地震高柜防倾覆", keyCheck: "seismicProtection" },
-    { label: "+ 鸿蒙雷达·跌倒看护", activeLabel: "本案要求：鸿蒙60GHz看护", note: "鸿蒙毫米波防跌倒雷达看护", keyCheck: "harmonyRadar" },
-    { label: "+ 养宠家庭·耐磨防抓", activeLabel: "本案要求：宠物友好防抓", note: "养猫家庭宠物友好", keyCheck: "hasPets" },
-    { label: "+ 偏好胡桃木色", activeLabel: "本案要求：偏好胡桃木材质", note: "偏爱胡桃木材质", keyCheck: "preferredMaterial" },
+    { label: "+ 留足老人轮椅通道", activeLabel: "留足老人轮椅通道", note: "家里有老人轮椅无障碍需求", keyCheck: "elderlyWheelchair" },
+    { label: "+ 高柜做靠墙防倒固定", activeLabel: "高柜靠墙防倒固定", note: "7度地震高柜防倾覆", keyCheck: "seismicProtection" },
+    { label: "+ 起夜自动亮柔和夜灯", activeLabel: "起夜自动柔和夜灯", note: "鸿蒙毫米波防跌倒雷达看护", keyCheck: "harmonyRadar" },
+    { label: "+ 养宠家庭耐抓面料", activeLabel: "养宠家庭耐抓面料", note: "养猫家庭宠物友好", keyCheck: "hasPets" },
+    { label: "+ 偏爱温润胡桃木色", activeLabel: "偏爱温润胡桃木色", note: "偏爱胡桃木材质", keyCheck: "preferredMaterial" },
   ];
 
   private enqueueMemoryAdd(keyCheck: string) {
@@ -1082,60 +1066,51 @@ export class ChatPanel {
     }
     this.memoryBar.innerHTML = "";
     const head = node("div", undefined, "chat-memory-head");
-    head.innerHTML = `<span>${svgIcon("shield", 12)} 本案业主需求</span><small>${isCloudSdk ? "AgentArts 业主记忆" : "仅对当前这套房生效"}</small>`;
+    head.innerHTML = `<span>${svgIcon("shield", 12)} 居住偏好与要求</span><small>当前空间偏好</small>`;
     const chipsWrap = node("div", undefined, "chat-memory-chips");
     for (const chip of this.memoryChipsCache) {
       const pill = node("span", undefined, "chat-mem-chip");
       pill.append(node("span", chip.label));
       const del = node("button", "×");
       del.type = "button";
-      del.title = "移除该记忆约束";
+      del.title = "移除该项偏好";
       del.dataset.memDel = chip.key;
       pill.append(del);
       chipsWrap.append(pill);
     }
     const activeKeys = new Set(this.memoryChipsCache.map((c) => c.key));
     const pNameEl = document.querySelector<HTMLInputElement>("#project-name");
-    const liveInputTitle = (pNameEl?.value || pNameEl?.getAttribute("value") || pNameEl?.textContent || "").trim();
-    const curTitle = liveInputTitle || this.explicitProjectTitle || (document.title || "").trim();
+    const curTitle = `${this.explicitProjectTitle} ${pNameEl?.value || ""} ${pNameEl?.textContent || ""} ${document.title || ""}`.trim();
     const domainPresets = /具身|实训|高校|科创|研讨/.test(curTitle)
       ? [
-          { keyCheck: "具身底盘净宽", label: "+ 具身底盘净宽≥1200mm", note: "保障轮式与双足机器人巡航无干涉" },
-          { keyCheck: "研讨退椅包络", label: "+ 四岛研讨退椅≥850mm", note: "跨学科围合岛桌双侧退椅与路演视域畅通" },
-          { keyCheck: "算力机柜防震", label: "+ 算力机柜 7 度墙锚", note: "服务器与传感器高柜加装 304 不锈钢 L 型墙锚" },
-          { keyCheck: "多模态无盲区", label: "+ 感知雷达全域≥88%", note: "演练场与创客工坊空间传感无高柜遮挡盲区" },
-          { keyCheck: "开源鸿蒙联动", label: "+ 开源鸿蒙 PLC 实训", note: "联动智慧大屏与多模态教学照明声场" },
+          { keyCheck: "具身底盘净宽", label: "+ 设备通道留足 1.2 米", note: "保障轮式与双足机器人巡航无干涉" },
+          { keyCheck: "研讨退椅包络", label: "+ 多人围坐拉椅不挤", note: "跨学科围合岛桌双侧退椅与路演视域畅通" },
+          { keyCheck: "算力机柜防震", label: "+ 高大机柜靠墙固定", note: "服务器与传感器高柜加装 304 不锈钢 L 型墙锚" },
+          { keyCheck: "多模态无盲区", label: "+ 顶装感应避开高柜", note: "演练场与创客工坊空间传感无高柜遮挡盲区" },
+          { keyCheck: "开源鸿蒙联动", label: "+ 研讨大屏与灯光联动", note: "联动智慧大屏与多模态教学照明声场" },
         ]
       : /旗舰|展厅|商业|办公/.test(curTitle)
         ? [
-            { keyCheck: "展厅环形动线", label: "+ 旗舰客流净宽≥1400mm", note: "环形参观导览主通道双向错身零拥堵" },
-            { keyCheck: "影院声光联动", label: "+ 98寸影院五模联动", note: "智慧屏巨幕、电动梦幻帘与 Sound X 声场协同" },
-            { keyCheck: "展柜抗震锚固", label: "+ 展陈高柜防震入墙", note: "高宽比超限展柜全部施作隐式防倾覆墙锚" },
-            { keyCheck: "全域客流雷达", label: "+ 全舱 60GHz 空间感知", note: "各体验舱顶吸毫米波覆盖率≥88%" },
-            { keyCheck: "无障碍样板舱", label: "+ 适老体验舱国标示范", note: "展厅内置 GB 50763 无障碍回转示范区" },
+            { keyCheck: "展厅环形动线", label: "+ 参观过道宽敞能并排走", note: "环形参观导览主通道双向错身零拥堵" },
+            { keyCheck: "影院声光联动", label: "+ 观影区窗帘灯光联动", note: "智慧屏巨幕、电动梦幻帘与 Sound X 声场协同" },
+            { keyCheck: "展柜抗震锚固", label: "+ 展示高柜靠墙防倒固定", note: "高宽比超限展柜全部施作隐式防倾覆墙锚" },
+            { keyCheck: "全域客流雷达", label: "+ 顶装感应无高柜遮挡", note: "各体验舱顶吸毫米波覆盖率≥88%" },
+            { keyCheck: "无障碍样板舱", label: "+ 预留无障碍体验空间", note: "展厅内置 GB 50763 无障碍回转示范区" },
           ]
-        : /医养|康复中心|护理院|病房|分诊/.test(curTitle)
+        : /医养|康复|病房|诊/.test(curTitle)
           ? [
-              { keyCheck: "医用轮椅担架", label: "+ 医用轮椅回转≥1500mm", note: "病房、分诊与助浴区无障碍净圆达标" },
-              { keyCheck: "病房跌倒雷达", label: "+ 病房助浴 60GHz 看护", note: "毫米波防跌倒雷达覆盖率≥88% 无盲区" },
-              { keyCheck: "药房冷链防震", label: "+ 药柜器械 8 度防倾锚固", note: "高大药架与理疗柜入墙防震固定" },
-              { keyCheck: "夜间巡护柔光", label: "+ 2700K 夜间低眩护眼", note: "起夜地脚柔光自动循迹不刺眼" },
-              { keyCheck: "零高差防滑", label: "+ 全院零门槛防滑地面", note: "助浴与走廊全程无高差顺接" },
-            ]
-        : /适老|老人|长辈|康养|remy/i.test(curTitle)
-          ? [
-              { keyCheck: "居家轮椅回转", label: "+ 居家轮椅回转≥1500mm", note: "床侧与通道满足 GB 50763 无障碍 360° 原地回转" },
-              { keyCheck: "起夜跌倒雷达", label: "+ 起夜防跌倒 60GHz 看护", note: "顶吸毫米波雷达消除高柜遮挡盲区，覆盖率≥88%" },
-              { keyCheck: "高衣柜防震锚", label: "+ 高衣柜 7 度防震墙锚", note: "高大衣柜/储物柜加装 304 不锈钢 L 型入墙锚固" },
-              { keyCheck: "床底柔光夜灯", label: "+ 2700K 床底柔光夜灯", note: "夜间离床自动点亮 15% 防眩踢脚柔光不刺眼" },
-              { keyCheck: "居家防滑无槛", label: "+ 卧室零门槛防滑木地面", note: "R11 防滑暖橡木地板无高差顺接" },
+              { keyCheck: "医用轮椅担架", label: "+ 留足轮椅原地转身空地", note: "病房、分诊与助浴区无障碍净圆达标" },
+              { keyCheck: "病房跌倒雷达", label: "+ 卧室卫浴防跌倒感应", note: "顶装防跌倒感应器覆盖 ≥ 88% 无死角" },
+              { keyCheck: "药房冷链防震", label: "+ 药柜器械靠墙防倒固定", note: "高大药架与理疗柜入墙防震固定" },
+              { keyCheck: "夜间巡护柔光", label: "+ 夜里起夜柔和低位灯", note: "起夜地脚柔光自动循迹不刺眼" },
+              { keyCheck: "零高差防滑", label: "+ 全屋平铺防滑无门槛", note: "助浴与走廊全程无高差顺接" },
             ]
           : /中式|合院|茶/.test(curTitle)
             ? [
-                { keyCheck: "东方礼序动线", label: "+ 合院礼序动线≥1100mm", note: "影壁玄关、正堂与茶室洄游动线舒朗" },
-                { keyCheck: "博古架防倾覆", label: "+ 博古高柜隐式防震锚", note: "珍藏博古柜与衣柜 7 度抗震入墙固定" },
-                { keyCheck: "长辈茶歇看护", label: "+ 60GHz 隐式康养感知", note: "主卧与茶室顶吸雷达无感守护" },
-                { keyCheck: "胡桃木宣纸风", label: "+ 深胡桃木与宣纸留白", note: "延续东方禅意木作格栅与温润暖光" },
+                { keyCheck: "东方礼序动线", label: "+ 茶室与正堂过道舒朗", note: "影壁玄关、正堂与茶室洄游动线舒朗" },
+                { keyCheck: "博古架防倾覆", label: "+ 博古高架隐式靠墙固定", note: "珍藏博古柜与衣柜 7 度抗震入墙固定" },
+                { keyCheck: "长辈茶歇看护", label: "+ 长辈卧房起夜柔光陪伴", note: "主卧与茶室顶吸雷达无感守护" },
+                { keyCheck: "胡桃木宣纸风", label: "+ 深胡桃木配素白墙面", note: "延续东方禅意木作格栅与温润暖光" },
               ]
             : ChatPanel.MEMORY_PRESETS;
     for (const p of domainPresets) {
@@ -1143,14 +1118,14 @@ export class ChatPanel {
       const btn = node("button", p.label, "chat-mem-preset");
       btn.type = "button";
       btn.dataset.memAdd = p.keyCheck;
-      btn.title = `点击锁定为本案业主硬需求：${p.note}（仅对当前这套房生效，随时可点 × 取消）`;
+      btn.title = `${p.note}（点 × 可随时取消）`;
       chipsWrap.append(btn);
     }
     const desc = node(
       "div",
       this.memoryChipsCache.length > 0
-        ? `已为本案锁定 ${this.memoryChipsCache.length} 项硬要求（换项目不串台），AI 改图自动遵守：`
-        : "已按当前空间业态智能匹配核心约束标签，点选即可锁定为 AI 改图硬要求：",
+        ? `已记录 ${this.memoryChipsCache.length} 项居住要求，后续改图都会按此排布：`
+        : "点选下方习惯标签，改图时会自动照着安排：",
       "chat-memory-desc",
     );
     desc.style.cssText = "font-size:11px;color:#64748b;line-height:1.4;margin:3px 0 6px;";
@@ -1177,7 +1152,7 @@ export class ChatPanel {
 
   private explicitProjectTitle = "";
   mount(host: HTMLElement, projectId: string, projectTitle?: string) {
-    if (typeof projectTitle === "string") {
+    if (typeof projectTitle === "string" && projectTitle.trim()) {
       this.explicitProjectTitle = projectTitle.trim();
     }
     if (this.root.parentElement !== host) host.replaceChildren(this.root);
@@ -1455,8 +1430,8 @@ export class ChatPanel {
     const latestTask = this.tasks[this.tasks.length - 1];
     const idleLabel =
       latestTask && ["failed", "conflict", "cancelled"].includes(latestTask.status)
-        ? "上次 AI 修改未提交 · 当前可继续发送"
-        : "空闲 · 当前可继续发送";
+        ? "上次修改未应用，可继续对话调整"
+        : "可随时对话调整布局";
     this.onActivity?.({
       active: !!currentTask,
       waiting: currentTask?.status === "waiting_input",

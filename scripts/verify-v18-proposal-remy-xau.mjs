@@ -29,8 +29,8 @@ try {
     }
   });
 
-  console.log("=== [1/4] Landing Page & Huawei Remy Single-Room 3DGS .ply Studio ===");
-  await page.goto(BASE, { waitUntil: "domcontentloaded" });
+  console.log("=== [1/5] Minimalist Gallery Landing Page, Full-CJK Fonts & Zero-AI-Jargon Audit ===");
+  await page.goto(BASE, { waitUntil: "networkidle0" });
   await page.evaluate((ws) => {
     localStorage.setItem("actiscape.workspace", ws);
     localStorage.setItem("actiscape_workspace_id", ws);
@@ -38,6 +38,27 @@ try {
   }, WS);
 
   await page.waitForSelector("#empty-remy-3dgs");
+  const landingAudit = await page.evaluate(async () => {
+    await document.fonts.ready;
+    const serifLoaded = document.fonts.check("600 28px ActiScapeSerif");
+    const sansLoaded = document.fonts.check("400 14px ActiScapeSans");
+    const landingText = document.getElementById("empty-state")?.innerText || "";
+    const topBarText = document.querySelector(".app-bar")?.innerText || "";
+    const vis = `${topBarText}\n${landingText}`;
+    const banned = ["原语", "四重契约", "动作包络", "双 MCP", "外层自进化", "A2A", "可推演、可验证、可落地", "0.01mm", "⚡", "📄", "🚨"];
+    const hits = banned.filter((w) => vis.includes(w));
+    const guideHidden = document.getElementById("workflow-guide-strip")?.hidden === true;
+    const mobileAgentEl = document.getElementById("mobile-agent");
+    const mobileHiddenOnDesktop = !mobileAgentEl || getComputedStyle(mobileAgentEl).display === "none";
+    return { serifLoaded, sansLoaded, hits, guideHidden, mobileHiddenOnDesktop, title: document.querySelector(".landing-title")?.textContent?.trim() };
+  });
+  console.log("  V19 Landing Audit:", JSON.stringify(landingAudit));
+  if (!landingAudit.serifLoaded || !landingAudit.sansLoaded) {
+    throw new Error(`Full CJK fonts did not load cleanly: ${JSON.stringify(landingAudit)}`);
+  }
+  if (landingAudit.hits.length > 0 || !landingAudit.guideHidden || !landingAudit.mobileHiddenOnDesktop) {
+    throw new Error(`Landing page failed V19 minimalism/de-AIGC audit: ${JSON.stringify(landingAudit)}`);
+  }
   await page.evaluate(() => document.getElementById("empty-remy-3dgs")?.click());
   await page.waitForSelector("#remy-run-builtin");
   await page.evaluate(() => document.getElementById("remy-run-builtin")?.click());
@@ -137,6 +158,18 @@ try {
   console.log("  Duplex Villa Proposal Book:", villaBook);
   if (villaBook.a02CadCount !== 2 || villaBook.a03Rows < 10 || villaBook.a06Tables < 2) {
     throw new Error(`Duplex Villa Proposal Book check failed: ${JSON.stringify(villaBook)}`);
+  }
+
+  console.log("=== [5/5] 6+1 Monograph Proposal Book Human Readability & Zero-Jargon Gate ===");
+  const bookCopyAudit = await page.evaluate(() => {
+    const modalText = document.querySelector(".mb-modal")?.innerText || "";
+    const banned = ["原语", "四重可执行契约", "动作包络 0 干涉", "外层自进化 Harness", "双 MCP", "A2A 寻源", "SHEET A-", "⚡", "📄", "🚨"];
+    const hits = banned.filter((w) => modalText.includes(w));
+    return { hits, length: modalText.length };
+  });
+  console.log("  V19 Proposal Book Copy Audit:", JSON.stringify(bookCopyAudit));
+  if (bookCopyAudit.hits.length > 0) {
+    throw new Error(`Proposal Book still contains robotic jargon/emojis: ${JSON.stringify(bookCopyAudit)}`);
   }
 
   if (pageErrors.length || consoleErrors.length || httpErrors.length) {

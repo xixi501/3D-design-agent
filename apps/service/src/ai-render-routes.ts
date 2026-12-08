@@ -11,7 +11,7 @@ const MANIFEST_PATH = path.join(REPO_ROOT, "apps/editor/public/showcase-renders/
 
 export function computePlanRenderFingerprint(plan: Plan): string {
   const rooms = (plan.rooms || [])
-    .map((r: any) => `${String(r.name || "").trim()}@${Math.round((r.x || 0) / 100)},${Math.round((r.y || 0) / 100)}`)
+    .map((r: any) => `${String(r.name || "").replace(/\s*m²/gi, "㎡").trim()}@${Math.round((r.x || 0) / 100)},${Math.round((r.y || 0) / 100)}`)
     .sort()
     .join("|");
   const furn = (plan.furniture || [])

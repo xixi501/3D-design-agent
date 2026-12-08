@@ -43,7 +43,7 @@ import { initAiRenderPlugin } from "./plugins/ai-render-plugin.js";
 import { initSkillStudioPlugin } from "./plugins/skill-studio-plugin.js";
 import { initMoodboardPlugin } from "./plugins/moodboard-plugin.js";
 import { initRemy3dgsPlugin } from "./plugins/remy-3dgs-plugin.js";
-import { initHarmonyPlcTwinDrawer } from "./plugins/harmony-plc-twin-drawer.js";
+import { computeSmartHomeHubSnapshot, initHarmonyPlcTwinDrawer } from "./plugins/harmony-plc-twin-drawer.js";
 import { svgIcon } from "./ui/icons.js";
 import { enableRailResizer } from "./ui/window-chrome.js";
 import { exportPlanToDxf } from "./export-dxf.js";
@@ -91,18 +91,26 @@ root.innerHTML = `<header class="app-bar">
       <span id="save-state" role="status">正在连接…</span>
     </div>
   </div>
+  <nav id="workspace-stage-nav" class="workspace-stage-nav" aria-label="工作台核心阶段">
+    <button type="button" class="ws-stage-btn active" data-stage="build" id="stage-btn-build">
+      <span class="ws-num">01</span><span>空间搭建</span>
+    </button>
+    <button type="button" class="ws-stage-btn" data-stage="hub" id="stage-btn-harmony-hub" title="进入华为全屋智能中控台，统一调度设备、康养雷达与行动剧本">
+      <span class="ws-num">02</span><span>华为智家中控</span>
+      <span class="ws-hub-badge" id="ws-hub-badge">就绪</span>
+    </button>
+    <button type="button" class="ws-stage-btn" data-stage="dossier" id="topbar-open-dossier" title="打开 6+1 章装前设计交付方案册">
+      <span class="ws-num">03</span><span>交付方案册</span>
+    </button>
+  </nav>
   <div class="bar-actions">
     <button id="landing-nav-remy" class="landing-only-link" type="button">旧房扫描</button>
-    <button id="new-project" class="quiet">新建</button>
-    <button id="open-project" class="quiet">打开</button>
-    <button id="topbar-open-dossier" class="quiet" type="button" title="打开 6+1 章空间设计方案册">设计方案册</button>
     <details class="export-actions"><summary>导出${svgIcon("chevronDown", 13)}</summary><div class="export-menu-list"><button id="export-moodboard">空间设计方案册 (6+1章 PDF/CAD)</button><button id="export-dxf">导出 CAD 平面图 (.dxf)</button><button id="export-image">导出平面尺寸图 PNG</button><button id="export-image-3d">导出当前三维视图 PNG</button><button id="export-glb">导出三维模型 GLB</button><button id="export-pdf">打印或另存为 PDF</button><button id="export-project">导出项目文件 (.json)</button></div></details>
-    <details class="more-actions"><summary aria-label="更多项目操作">更多${svgIcon("chevronDown", 12)}</summary><div class="more-menu-list"><button id="import-project">导入项目文件 (.json)</button><button id="open-harness-flywheel" type="button">跨案例设计经验 (<span id="harness-exp-count">6</span>)</button></div></details>
+    <details class="more-actions"><summary aria-label="更多项目操作">更多${svgIcon("chevronDown", 12)}</summary><div class="more-menu-list"><button id="new-project" type="button">新建空白空间</button><button id="open-project" type="button">打开历史项目</button><button id="import-project" type="button">导入项目文件 (.json)</button><button id="open-harness-flywheel" type="button">跨案例设计经验 (<span id="harness-exp-count">6</span>)</button><button id="open-guide" type="button">快速上手指引</button></div></details>
     <button id="mobile-agent" class="mobile-only" title="打开设计助手">助手</button>
     <button id="context-toggle" class="mobile-only" title="打开空间检视">检视</button>
     <details class="product-tour-menu" id="product-tour-menu"><summary id="product-tour-btn">案例导览 <svg width="11" height="11" viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="1.8" style="margin-left:3px;vertical-align:-1px" aria-hidden="true"><path d="M3 4.5l3 3 3-3"/></svg></summary><div class="product-tour-pop"><div class="pt-head"><span>五大王牌样板与特色入口</span><span style="font-weight:500;">点击直达</span></div><button type="button" data-tour="duplex"><span class="pt-num">01</span><span class="pt-copy"><strong>265 m² 退台挑空双层别墅</strong><span>双层 A* 避障试住、步梯上下与华为全屋联动</span></span><span class="pt-arr" aria-hidden="true">→</span></button><button type="button" data-tour="modern-3bhk"><span class="pt-num">02</span><span class="pt-copy"><strong>130 m² 现代轻奢三室两厅全屋</strong><span>主力家庭六区全配与方案册实景图集</span></span><span class="pt-arr" aria-hidden="true">→</span></button><button type="button" data-tour="hazard-reversal"><span class="pt-num">03</span><span class="pt-copy"><strong>68 m² 父母适老五区改造公寓</strong><span>轮椅起夜受阻实测 -> 一键摆顺 -> 60GHz 康养守护</span></span><span class="pt-arr" aria-hidden="true">→</span></button><button type="button" data-tour="courtyard"><span class="pt-num">04</span><span class="pt-copy"><strong>240 m² 新中式 L 型合院雅墅</strong><span>双层东方雅集游园与茶室照明预调试</span></span><span class="pt-arr" aria-hidden="true">→</span></button><button type="button" data-tour="seminar-xau"><span class="pt-num">05</span><span class="pt-copy"><strong>360 m² 高校具身实训与研讨中心</strong><span>机器人通道净宽校验与多人拉椅空间检查</span></span><span class="pt-arr" aria-hidden="true">→</span></button><button type="button" data-tour="remy-3dgs"><span class="pt-num">06</span><span class="pt-copy"><strong>手机旧房扫描转三维（双样例）</strong><span>内置父母旧卧室与旧书房实拍点云，免找图纸</span></span><span class="pt-arr" aria-hidden="true">→</span></button><button type="button" data-tour="photo-3d"><span class="pt-num">07</span><span class="pt-copy"><strong>实物照片转 3D 单品入场（双样例）</strong><span>青瓷花瓶桌面落位 + 宝蓝单椅地面空位入场</span></span><span class="pt-arr" aria-hidden="true">→</span></button><button type="button" data-tour="plc-dossier"><span class="pt-num">08</span><span class="pt-copy"><strong>华为智家与康养空间预调试</strong><span>端边云联动体验与 6+1 章装前交付方案册</span></span><span class="pt-arr" aria-hidden="true">→</span></button></div></details>
     <button id="open-agentarts-hub" type="button" class="hub-bar-btn" title="查看底层多智能体协同、空间校验与知识库技术架构">技术内核</button>
-    <button id="open-guide" class="quiet guide-pill-btn" type="button" title="查看快速上手说明" aria-label="使用指引">指引</button>
     <button id="save-project" class="primary">保存</button>
     <button id="toggle-right-rail" class="rail-toggle-btn active" type="button" title="展开或收起右侧空间检视栏">${svgIcon("panelRight", 15)}</button>
   </div>
@@ -122,8 +130,8 @@ root.innerHTML = `<header class="app-bar">
     <div id="harness-rail-strip" class="harness-rail-strip">
       <div class="harness-rail-top">
         <button type="button" class="harness-pill-btn" id="open-remy-quick" title="导入手机扫描的旧房间点云，自动提取墙线与三维家具">旧房扫描</button>
-        <button type="button" class="harness-pill-btn" id="open-plc-quick" title="预览全屋灯光、窗帘与感应器联动效果">智能灯光</button>
-        <button type="button" class="harness-pill-btn" id="open-dossier-quick" title="打开 6+1 章空间设计方案册（含平面图、效果图与预算表）">设计方案册</button>
+        <button type="button" class="harness-pill-btn" id="open-plc-quick" title="切入华为全屋智能中控屏 S2，统筹灯光、窗帘、康养雷达与行动剧本">华为中控</button>
+        <button type="button" class="harness-pill-btn" id="open-dossier-quick" title="打开 6+1 章空间设计方案册（含平面图、效果图与预算表）">交付方案册</button>
       </div>
       <div id="harness-distill-bar" class="harness-distill-bar" hidden>
         <span id="harness-distill-msg">刚调整了家具位置：要记作同类户型的排布经验吗？</span>
@@ -205,7 +213,7 @@ root.innerHTML = `<header class="app-bar">
         <button id="sel-focus" type="button" title="平滑拉近镜头聚焦观察">${svgIcon("focus", 13)}聚焦</button>
         <button id="sel-delete" type="button" class="sel-danger" title="删除对象 (Delete)">${svgIcon("trash", 13)}</button>
       </div>
-      <div id="walk-hud" hidden><div class="walk-crosshair"></div><div class="walk-tip">WASD 移动 · 拖动环顾 · E 交互 · Esc 退出</div><div id="walk-target" class="walk-target" hidden><kbd>E</kbd><span id="walk-target-text"></span></div><div id="walk-toast" class="walk-toast" hidden></div><div id="walk-map" class="walk-map"><div class="walk-map-head"><span>俯视导航</span><small>点击传送</small><button id="walk-map-toggle" class="walk-map-toggle" type="button" title="收起或展开小地图">收起</button></div><canvas id="walk-map-canvas" width="240" height="180"></canvas></div></div>
+      <div id="walk-hud" hidden><div class="walk-crosshair"></div><div class="walk-tip">WASD 移动 ｜ 拖动环顾 ｜ E 交互 ｜ Esc 退出</div><div id="walk-target" class="walk-target" hidden><kbd>E</kbd><span id="walk-target-text"></span></div><div id="walk-toast" class="walk-toast" hidden></div><div id="walk-map" class="walk-map"><div class="walk-map-head"><span>俯视导航</span><small>点击传送</small><button id="walk-map-toggle" class="walk-map-toggle" type="button" title="收起或展开小地图">收起</button></div><canvas id="walk-map-canvas" width="240" height="180"></canvas></div></div>
       <div id="stage-busy" class="stage-busy" hidden><div class="stage-busy-card"><span class="agent-orb mini">AI</span><div><strong>AI 正在构建空间</strong><span id="stage-busy-label">理解空间与需求…</span></div><i aria-hidden="true"></i></div></div>
       <div id="empty-state" class="empty-state ${new URLSearchParams(location.search).has('project') ? 'is-hidden' : ''}">
         <div class="landing-backdrop" aria-hidden="true"></div>
@@ -213,16 +221,16 @@ root.innerHTML = `<header class="app-bar">
           <div class="landing-left">
             <div class="landing-kicker">
               <span class="landing-kicker-rule" aria-hidden="true"></span>
-              <span>室内三维空间设计与方案交付</span>
+              <span>演境 ｜ 华为全屋智能装前中控</span>
             </div>
 
             <h1 class="landing-title">
-              <span class="landing-title-line">把居住的想法，</span>
-              <span class="landing-title-accent">画成尺寸妥帖的三维空间</span>
+              <span class="landing-title-line">装修之前，</span>
+              <span class="landing-title-accent">先让家活起来。</span>
             </h1>
 
             <p class="landing-lede">
-              说清房间需求、上传一张平面户型图，或导入手机拍下的旧房间，即可生成门柜不打架、过道宽敞的三维空间与装修方案册。
+              从三维空间到全屋智控与康养守护，所见即所控。
             </p>
 
             <div class="landing-prompt-dock">
@@ -301,13 +309,13 @@ root.innerHTML = `<header class="app-bar">
           </div>
         </div>
       </div>
-      <div class="view-caption">单层设计 · mm</div>
+      <div class="view-caption">单层设计 ｜ mm</div>
     </div>
     <div class="stage-footer">
       <div class="tools"><button data-tool="select" class="active">选择</button><button id="structural-toggle" title="墙体、门窗、柱梁等结构工具">结构工具</button><span id="structural-tools"><button data-tool="select">选择</button><button data-tool="wall">自由画墙</button><button id="preset-l-room" type="button" title="一键生成标准可编辑 L 型大空间草图">＋L型户型</button><button data-tool="opening:door">加门</button><button data-tool="opening:window">加窗</button><button data-tool="struct:column">柱</button><button data-tool="beam">梁</button><button data-tool="room">标注房间</button><button data-tool="measure">标尺</button><button id="close-structural-tools" type="button" title="收起建墙工具栏">收起</button></span></div>
       <select id="openable-jump" title="定位可开启家具" aria-label="定位可开启家具"><option value="">可开启家具…</option></select>
       <button id="open-catalog" class="catalog-trigger">＋ 添加家具</button>
-      <span class="stage-help">空格拖动画布 · 滚轮缩放 · E 开关柜门</span>
+      <span class="stage-help">空格拖动画布 ｜ 滚轮缩放 ｜ E 开关柜门</span>
     </div>
   </section>
   <aside class="context-panel" id="context-panel">
@@ -1660,6 +1668,7 @@ async function display(next: Project, frame = false) {
   const isPublicReadonly = Boolean((next as any).isPublic && workspaceId());
   if (!lastFailure) saved(isPublicReadonly ? "" : "已保存");
   void refreshLiveChecks(next, announceChecks);
+  (window as any).__actiscapeSyncSmartHomeHub?.(next);
 }
 async function assetLibrary() {
   let host = document.querySelector("#asset-library");
@@ -3969,9 +3978,7 @@ document.querySelectorAll<HTMLButtonElement>("#product-tour-menu [data-tour]").f
       }
     } else if (key === "plc-dossier") {
       const openPlcAndDemo = () => {
-        setView("3d", false);
-        $("#workbench").classList.add("right-collapsed");
-        (window as any).__actiscapePlcDrawer?.open?.("plc");
+        (window as any).__actiscapeSetWorkspaceStage?.("hub");
       };
       if (!project || (!project.plan.rooms.length && !project.plan.walls.length)) {
         void launchShowcaseTemplate("duplex-harmony-villa", "265 m² 退台挑空双层别墅", {
@@ -4031,12 +4038,121 @@ const moodboardPlugin = initMoodboardPlugin({
   getLatestAiRenderUrl: () => aiRenderPlugin.getLatestRenderUrl(),
   notifyMessage: message,
 });
+
+let currentWorkspaceStage: "build" | "hub" = "build";
+let hubBadgeTimer: number | undefined;
+
+function syncStageNavActive(stage: "build" | "hub" | "dossier") {
+  document.querySelectorAll<HTMLButtonElement>("#workspace-stage-nav .ws-stage-btn").forEach((btn) => {
+    btn.classList.toggle("active", btn.dataset.stage === stage);
+  });
+}
+
+function syncSmartHomeHubBadge(targetProj?: Project) {
+  const p = targetProj || project;
+  const badgeEl = document.getElementById("ws-hub-badge");
+  if (!p?.plan || !badgeEl) return;
+  if (hubBadgeTimer) window.clearTimeout(hubBadgeTimer);
+  hubBadgeTimer = window.setTimeout(() => {
+    try {
+      const snap = computeSmartHomeHubSnapshot(p.plan, (safetyTwinPlugin as any)?.getLastAudit?.());
+      badgeEl.textContent = snap.badgeText;
+      badgeEl.classList.toggle("warn", snap.needsAttention);
+      badgeEl.classList.toggle("ok", !snap.needsAttention);
+      harmonyPlcDrawer.refresh();
+    } catch {
+      // ignore transient plan states
+    }
+  }, 160);
+}
+(window as any).__actiscapeSyncSmartHomeHub = syncSmartHomeHubBadge;
+
+function setWorkspaceStage(stage: "build" | "hub" | "dossier", hubTab: "plc" | "care" | "roi" = "plc") {
+  if (stage === "dossier") {
+    syncStageNavActive("dossier");
+    moodboardPlugin.open();
+    const bd = document.querySelector<HTMLElement>(".mb-backdrop");
+    if (bd) {
+      const mo = new MutationObserver(() => {
+        if (bd.hidden) {
+          mo.disconnect();
+          syncStageNavActive(currentWorkspaceStage);
+        }
+      });
+      mo.observe(bd, { attributes: true, attributeFilter: ["hidden"] });
+    }
+    return;
+  }
+
+  currentWorkspaceStage = stage;
+  syncStageNavActive(stage);
+  const wb = document.getElementById("workbench");
+  if (stage === "hub") {
+    document.body.classList.add("mode-harmony-hub");
+    if (wb) {
+      wb.classList.add("left-collapsed");
+      wb.classList.add("right-collapsed");
+      document.getElementById("toggle-left-rail")?.classList.remove("active");
+      document.getElementById("toggle-right-rail")?.classList.remove("active");
+    }
+    if (project) {
+      setView("3d", false);
+      setXauOverlayActive(true);
+      void twinStageDock.openTab("xau");
+      xauOverlay.rebuild(project.plan);
+    }
+    harmonyPlcDrawer.open(hubTab);
+    window.dispatchEvent(new Event("resize"));
+    setTimeout(() => window.dispatchEvent(new Event("resize")), 220);
+  } else {
+    document.body.classList.remove("mode-harmony-hub");
+    harmonyPlcDrawer.close();
+    if (wb && wb.classList.contains("left-collapsed") && window.innerWidth > 820) {
+      wb.classList.remove("left-collapsed");
+      document.getElementById("toggle-left-rail")?.classList.add("active");
+    }
+    window.dispatchEvent(new Event("resize"));
+    setTimeout(() => window.dispatchEvent(new Event("resize")), 220);
+  }
+}
+(window as any).__actiscapeSetWorkspaceStage = setWorkspaceStage;
+
 $("#export-moodboard").onclick = () => {
-  moodboardPlugin.open();
+  setWorkspaceStage("dossier");
 };
 document.getElementById("topbar-open-dossier")?.addEventListener("click", () => {
-  moodboardPlugin.open();
+  setWorkspaceStage("dossier");
 });
+document.getElementById("stage-btn-build")?.addEventListener("click", () => {
+  setWorkspaceStage("build");
+});
+document.getElementById("stage-btn-harmony-hub")?.addEventListener("click", () => {
+  setWorkspaceStage("hub", "plc");
+});
+
+const runHubAutoRepair = async () => {
+  if (!project) return;
+  const res = await post<any>(`/projects/${project.id}/auto-repair`, {
+    operationId: newId(),
+    baseRevision: project.revision,
+    includeSafety: true,
+  });
+  if (res?.project) {
+    latestIssues = [];
+    syncLiveCheckBanner();
+    await display(res.project);
+    await refreshLiveChecks(res.project, false);
+    await inspector();
+    safetyTwinPlugin?.onProjectChanged();
+    await (safetyTwinPlugin as any)?.runAudit?.();
+    setXauOverlayActive(true);
+    xauOverlay.rebuild(res.project.plan);
+    (window as any).__actiscapeTwinStageDock?.onProjectChanged?.();
+    syncSmartHomeHubBadge(res.project);
+    window.dispatchEvent(new CustomEvent("actiscape:scene-repaired", { detail: { project: res.project } }));
+    message("已完成空间与全屋智能设备适配：家具自动摆顺、高柜靠墙防倒固定，雷达盲区清零。");
+  }
+};
 
 const harmonyPlcDrawer = initHarmonyPlcTwinDrawer({
   getProject: () => project,
@@ -4045,10 +4161,77 @@ const harmonyPlcDrawer = initHarmonyPlcTwinDrawer({
     (safetyTwinPlugin as any)?.setHarmonySceneMode?.(mode);
     (window as any).__actiscapeHarmonyDevices?.setSceneMode?.(mode);
   },
-  openProposalBook: (ch) => moodboardPlugin.open(undefined, undefined, undefined, ch),
+  openProposalBook: (ch) => {
+    syncStageNavActive("dossier");
+    moodboardPlugin.open(undefined, undefined, undefined, ch);
+    const bd = document.querySelector<HTMLElement>(".mb-backdrop");
+    if (bd) {
+      const mo = new MutationObserver(() => {
+        if (bd.hidden) {
+          mo.disconnect();
+          syncStageNavActive(currentWorkspaceStage);
+        }
+      });
+      mo.observe(bd, { attributes: true, attributeFilter: ["hidden"] });
+    }
+  },
   notifyMessage: message,
+  getSafetyPlugin: () => safetyTwinPlugin,
+  getXauOverlay: () => xauOverlay,
+  focusUnit: (unitId, floor) => {
+    if (!project) return;
+    setView("3d", false);
+    if (floor === 2 && ((project.plan.source as any)?.multiFloor?.levels || []).some((l: any) => l.level === 2)) {
+      multiFloor3d.setViewMode(2);
+    } else if (floor === 1 && ((project.plan.source as any)?.multiFloor?.levels || []).some((l: any) => l.level === 2)) {
+      multiFloor3d.setViewMode(1);
+    }
+    setXauOverlayActive(true);
+    const hit = xauOverlay.focusUnit(unitId, project.plan);
+    (window as any).__actiscapeHarmonyDevices?.triggerPlcSignalPulse?.(
+      hit?.status === "blocked" ? "#a63a2b" : "#8c5a3c",
+      hit?.status === "blocked",
+    );
+    if (hit) {
+      message(`已在中控屏聚焦「${hit.roomName} ｜ ${hit.title}」`);
+    }
+  },
+  triggerAutoRepair: runHubAutoRepair,
+  getPersonaState: () => chat.getPersonaSnapshot(),
+  setPersonaPreset: async (pid) => {
+    await chat.switchPersonaPreset(pid);
+    syncSmartHomeHubBadge();
+  },
+  onOpenHub: () => {
+    if (!document.body.classList.contains("mode-harmony-hub")) {
+      currentWorkspaceStage = "hub";
+      syncStageNavActive("hub");
+      document.body.classList.add("mode-harmony-hub");
+      const wb = document.getElementById("workbench");
+      if (wb) {
+        wb.classList.add("left-collapsed");
+        wb.classList.add("right-collapsed");
+        document.getElementById("toggle-left-rail")?.classList.remove("active");
+        document.getElementById("toggle-right-rail")?.classList.remove("active");
+      }
+      if (project) {
+        setView("3d", false);
+        setXauOverlayActive(true);
+        void twinStageDock.openTab("xau");
+      }
+      window.dispatchEvent(new Event("resize"));
+      setTimeout(() => window.dispatchEvent(new Event("resize")), 200);
+    }
+  },
+  onExitHub: () => {
+    setWorkspaceStage("build");
+  },
 });
 (window as any).__actiscapePlcDrawer = harmonyPlcDrawer;
+
+window.addEventListener("actiscape:persona-updated", () => {
+  syncSmartHomeHubBadge();
+});
 
 const remy3dgsPlugin = initRemy3dgsPlugin({
   three,
@@ -4059,28 +4242,11 @@ const remy3dgsPlugin = initRemy3dgsPlugin({
   },
   setView3D: () => setView("3d", false),
   setXauActive: (on) => setXauOverlayActive(on),
-  triggerAutoHeal: async () => {
-    if (!project) return;
-    const res = await post<any>(`/projects/${project.id}/auto-repair`, {
-      operationId: newId(),
-      baseRevision: project.revision,
-      includeSafety: true,
-    });
-    if (res?.project) {
-      latestIssues = [];
-      syncLiveCheckBanner();
-      await display(res.project);
-      await refreshLiveChecks(res.project, false);
-      await inspector();
-      safetyTwinPlugin?.onProjectChanged();
-      setXauOverlayActive(true);
-      xauOverlay.rebuild(res.project.plan);
-      (window as any).__actiscapeTwinStageDock?.onProjectChanged?.();
-      window.dispatchEvent(new CustomEvent("actiscape:scene-repaired", { detail: { project: res.project } }));
-      message("已将房间家具自动摆顺并完成高柜靠墙固定，可点击查看改造前后对比页。");
-    }
+  triggerAutoHeal: runHubAutoRepair,
+  openProposalBook: (ch) => {
+    syncStageNavActive("dossier");
+    moodboardPlugin.open(undefined, undefined, undefined, ch);
   },
-  openProposalBook: (ch) => moodboardPlugin.open(undefined, undefined, undefined, ch),
   notifyMessage: message,
 });
 (window as any).__actiscapeRemyPlugin = remy3dgsPlugin;
@@ -4095,8 +4261,11 @@ document.getElementById("empty-remy-3dgs")?.addEventListener("click", () => {
   remy3dgsPlugin.openModal();
 });
 document.getElementById("open-plc-quick")?.addEventListener("click", () => {
-  if (project) setView("3d", false);
-  harmonyPlcDrawer.toggle("plc");
+  if (currentWorkspaceStage === "hub") {
+    setWorkspaceStage("build");
+  } else {
+    setWorkspaceStage("hub", "plc");
+  }
 });
 
 // === V16 Minimalist Outer-Loop Harness & Contextual Starter Wiring ===
@@ -4169,7 +4338,13 @@ document.getElementById("open-plc-quick")?.addEventListener("click", () => {
     void agentArtsCockpit.open("harness");
   });
   document.getElementById("open-dossier-quick")?.addEventListener("click", () => {
-    moodboardPlugin.open();
+    setWorkspaceStage("dossier");
+  });
+  document.querySelectorAll<HTMLButtonElement>(".more-menu-list button").forEach((b) => {
+    b.addEventListener("click", () => {
+      const det = b.closest("details");
+      if (det) det.open = false;
+    });
   });
 
   distillBtn?.addEventListener("click", async () => {
@@ -4306,6 +4481,8 @@ try {
   const requestedProject = params.get("project");
   const requestedExample = params.get("example");
   const enterMinimalLanding = () => {
+    document.body.classList.remove("mode-harmony-hub");
+    harmonyPlcDrawer.close();
     document.body.classList.add("is-landing-hero");
     $("#workbench").classList.add("left-collapsed", "right-collapsed");
     $("#empty-state").classList.remove("is-hidden");

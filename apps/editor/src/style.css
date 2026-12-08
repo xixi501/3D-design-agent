@@ -5405,23 +5405,6 @@ body:not(.is-landing-hero) .workbench.left-collapsed:not(.right-collapsed) #remy
     max-width: calc(100vw - var(--left-rail-w) - var(--right-rail-w) - 36px) !important;
   }
 }
-/* Zero-overlap centered layout between Left Rail and Huawei Drawer when open */
-@media (min-width: 1120px) {
-  html body:has(#harmony-plc-drawer:not([hidden])) #twin-stage-dock {
-    left: calc((100vw + var(--left-rail-w, 286px) - 370px) / 2) !important;
-    right: auto !important;
-    transform: translateX(-50%) !important;
-    width: min(716px, calc(100vw - var(--left-rail-w, 286px) - 422px)) !important;
-    max-width: calc(100vw - var(--left-rail-w, 286px) - 422px) !important;
-  }
-  html body:has(.workbench.left-collapsed):has(#harmony-plc-drawer:not([hidden])) #twin-stage-dock {
-    left: calc((100vw - 368px) / 2) !important;
-    right: auto !important;
-    transform: translateX(-50%) !important;
-    width: min(820px, calc(100vw - 424px)) !important;
-    max-width: calc(100vw - 424px) !important;
-  }
-}
 #twin-stage-dock.is-collapsed {
   width: max-content !important;
 }
@@ -5440,4 +5423,236 @@ body:not(.is-landing-hero) .workbench.left-collapsed:not(.right-collapsed) #remy
   overflow: visible !important;
   text-overflow: clip !important;
   max-width: 100% !important;
+}
+
+/* =========================================================================
+   V21 Flagship Architecture — 3-Stage Topbar Spine & 62/38 HarmonyOS S2 Hub
+   ========================================================================= */
+:root {
+  --hub-panel-w: clamp(392px, 35vw, 476px);
+}
+
+.app-bar {
+  gap: 8px !important;
+}
+body.is-landing-hero #workspace-stage-nav {
+  display: none !important;
+}
+html body:not(.is-landing-hero) .bar-actions #landing-nav-remy,
+html body:not(.is-landing-hero) .landing-only-link {
+  display: none !important;
+}
+.brand-project-island {
+  max-width: none !important;
+}
+.project-block {
+  flex: 1 1 auto !important;
+  overflow: visible !important;
+}
+#save-state {
+  flex-shrink: 0 !important;
+  white-space: nowrap !important;
+  max-width: none !important;
+  overflow: visible !important;
+}
+
+.workspace-stage-nav {
+  pointer-events: auto;
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  height: 42px;
+  padding: 4px;
+  border-radius: 13px;
+  background: var(--glass, rgba(250, 249, 245, 0.94));
+  backdrop-filter: blur(22px) saturate(150%);
+  border: 1px solid var(--glass-border, rgba(24, 24, 27, 0.11));
+  box-shadow: var(--shadow-island, 0 8px 24px rgba(24, 24, 27, 0.08));
+  flex-shrink: 0;
+}
+.ws-stage-btn {
+  appearance: none;
+  border: 1px solid transparent;
+  background: transparent;
+  color: #52504a;
+  height: 32px;
+  padding: 0 10px;
+  border-radius: 9px;
+  font-size: 11.5px;
+  font-weight: 500;
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  cursor: pointer;
+  white-space: nowrap;
+  transition: all 0.15s ease;
+}
+.ws-stage-btn:not(.active),
+.ws-stage-btn:not(.active):focus {
+  background: transparent !important;
+  color: #3f3f46 !important;
+}
+.ws-stage-btn:not(.active):hover {
+  background: rgba(24, 24, 27, 0.05) !important;
+  color: #18181b !important;
+}
+.ws-stage-btn.active {
+  background: #18181b !important;
+  border-color: #18181b !important;
+  color: #faf9f5 !important;
+  font-weight: 600 !important;
+}
+.ws-num {
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  color: #8c5a3c;
+  opacity: 0.95;
+}
+.ws-stage-btn.active .ws-num {
+  color: #d9b59a;
+}
+.ws-hub-badge {
+  display: inline-flex;
+  align-items: center;
+  padding: 1px 7px;
+  border-radius: 999px;
+  font-size: 10px;
+  font-weight: 600;
+  line-height: 1.35;
+  white-space: nowrap;
+  background: #efece4;
+  color: #57554f;
+  border: 1px solid #dcd6ca;
+}
+.ws-hub-badge.ok {
+  background: #edf5ef;
+  color: #2f543d;
+  border-color: #c5dacb;
+}
+.ws-hub-badge.warn {
+  background: #faeae7;
+  color: #a63a2b;
+  border-color: #e6bdb6;
+}
+.ws-stage-btn.active .ws-hub-badge.ok {
+  background: rgba(110, 168, 132, 0.24);
+  color: #d7f2df;
+  border-color: rgba(162, 214, 179, 0.36);
+}
+.ws-stage-btn.active .ws-hub-badge.warn {
+  background: #a63a2b;
+  color: #faf9f5;
+  border-color: #c95848;
+}
+
+@media (max-width: 1380px) and (min-width: 1120px) {
+  .brand-project-island {
+    gap: 5px !important;
+    padding: 4px 8px 4px 6px !important;
+  }
+  .project-block {
+    flex: 0 1 285px !important;
+  }
+  #project-name {
+    width: 214px !important;
+    min-width: 204px !important;
+    max-width: 224px !important;
+    font-size: 12.5px !important;
+  }
+  .ws-stage-btn {
+    padding: 0 8px !important;
+    font-size: 11px !important;
+  }
+  .bar-actions button,
+  .bar-actions summary {
+    padding: 0 7px !important;
+    font-size: 11px !important;
+  }
+}
+
+/* Mode 02: HarmonyOS Central Hub Split (Left ~65% Live 3D + Right ~35% S2 Panel + Slim Bottom Script Bar) */
+html body.mode-harmony-hub #agent-rail,
+html body.mode-harmony-hub #context-panel,
+html body.mode-harmony-hub .stage-footer,
+html body.mode-harmony-hub #toggle-left-rail,
+html body.mode-harmony-hub #toggle-right-rail {
+  display: none !important;
+}
+
+html body.mode-harmony-hub #viewport {
+  width: calc(100vw - var(--hub-panel-w) - 22px) !important;
+  right: auto !important;
+  left: 0 !important;
+}
+
+html body.mode-harmony-hub #harmony-plc-drawer {
+  position: fixed !important;
+  top: 64px !important;
+  right: 14px !important;
+  bottom: 34px !important;
+  height: auto !important;
+  max-height: none !important;
+  width: var(--hub-panel-w) !important;
+  z-index: 66 !important;
+}
+
+html body.mode-harmony-hub .stage-toolbar,
+html body.mode-harmony-hub:has(.workbench.left-collapsed.right-collapsed) .stage-toolbar,
+html body.mode-harmony-hub:has(.workbench.left-collapsed) .stage-toolbar,
+html body.mode-harmony-hub:has(.workbench.right-collapsed) .stage-toolbar {
+  left: calc((100vw - var(--hub-panel-w) - 22px) / 2) !important;
+  right: auto !important;
+  transform: translateX(-50%) !important;
+  max-width: calc(100vw - var(--hub-panel-w) - 48px) !important;
+}
+html body.mode-harmony-hub .stage-toolbar #quick-structure-btn,
+html body.mode-harmony-hub .stage-toolbar #quick-catalog-btn,
+html body.mode-harmony-hub .stage-toolbar #topbar-xau-btn,
+html body.mode-harmony-hub .stage-toolbar .stage-view,
+html body.mode-harmony-hub .stage-toolbar #undo,
+html body.mode-harmony-hub .stage-toolbar #redo {
+  display: none !important;
+}
+
+html body.mode-harmony-hub #mf-floor-switcher,
+html body.mode-harmony-hub:has(.workbench.left-collapsed.right-collapsed) #mf-floor-switcher {
+  left: calc((100vw - var(--hub-panel-w) - 22px) / 2) !important;
+  transform: translateX(-50%) !important;
+}
+
+html body.mode-harmony-hub #twin-stage-dock,
+html body.mode-harmony-hub:has(.workbench.left-collapsed.right-collapsed) #twin-stage-dock,
+html body.mode-harmony-hub:has(.workbench.left-collapsed) #twin-stage-dock,
+html body.mode-harmony-hub:has(.workbench.right-collapsed) #twin-stage-dock {
+  position: fixed !important;
+  left: calc((100vw - var(--hub-panel-w) - 22px) / 2) !important;
+  right: auto !important;
+  bottom: 36px !important;
+  transform: translateX(-50%) !important;
+  width: min(748px, calc(100vw - var(--hub-panel-w) - 48px)) !important;
+  max-width: calc(100vw - var(--hub-panel-w) - 48px) !important;
+  padding: 7px 11px !important;
+  gap: 4px !important;
+}
+html body.mode-harmony-hub #twin-stage-dock .tsd-header {
+  display: none !important;
+}
+html body.mode-harmony-hub #twin-stage-dock .tsd-body {
+  padding-top: 0 !important;
+  border-top: 0 !important;
+}
+html body.mode-harmony-hub footer {
+  left: calc((100vw - var(--hub-panel-w) - 22px) / 2) !important;
+  transform: translateX(-50%) !important;
+  max-width: calc(100vw - var(--hub-panel-w) - 48px) !important;
+}
+
+/* Keep Landing Page minimalist & uncluttered */
+.landing-title {
+  line-height: 1.18 !important;
+}
+.landing-lede {
+  font-size: 15px !important;
+  letter-spacing: 0.01em !important;
 }

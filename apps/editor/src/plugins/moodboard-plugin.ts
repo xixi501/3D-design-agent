@@ -399,6 +399,19 @@ function injectStyles() {
 #mb-sheet-A-07 .mb-eng-table td {
   padding: 6px 9px;
 }
+#mb-sheet-A-06 .mb-main-grid > * {
+  min-width: 0;
+}
+#mb-sheet-A-06 .mb-eng-table {
+  width: 100%;
+  table-layout: auto;
+}
+@media (max-width: 1420px) {
+  #mb-sheet-A-06 .mb-main-grid {
+    grid-template-columns: 1fr;
+    gap: 16px;
+  }
+}
 .mb-savings-card {
   background: #f7f5ef; border: 1px solid #e2ded4; border-radius: 6px;
   padding: 14px 16px; display: flex; flex-direction: column; gap: 8px;

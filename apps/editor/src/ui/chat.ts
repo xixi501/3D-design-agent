@@ -1117,6 +1117,14 @@ export class ChatPanel {
     });
   }
 
+  public getPersonaSnapshot() {
+    return {
+      activePersonaId: this.personaState.activePersonaId || "multigen_family",
+      presets: this.personaState.presets || [],
+      personalHabitCount: (this.personaState as any)?.personalHabits?.length || this.memoryChipsCache.length || 0,
+    };
+  }
+
   public async switchPersonaPreset(personaId: string) {
     this.personaState = {
       ...this.personaState,
@@ -1125,6 +1133,7 @@ export class ChatPanel {
     };
     (window as any).__actiscapeActivePersonaId = personaId;
     this.renderMemoryBar(this.memoryIsCloudSdk);
+    window.dispatchEvent(new CustomEvent("actiscape:persona-updated", { detail: this.personaState }));
     try {
       const res = await post<any>("/memory/persona", {
         scopeKey: workspaceId() || "default",

@@ -565,6 +565,10 @@ def main() -> None:
             uid, b_in, meta = fut.result()
             bridge_inputs.append(b_in)
             raw_meta[uid] = meta
+            if meta["system"] == "actiscape":
+                ns_uid = f"s{meta['sceneId']}_actiscape_no_solver"
+                bridge_inputs.append({"uid": ns_uid, "spec": b_in["spec"], "runRepair": False})
+                raw_meta[ns_uid] = {**meta, "system": "actiscape_no_solver"}
             done_cnt += 1
             if done_cnt % 10 == 0 or meta["error"]:
                 print(f"  [{done_cnt:02d}/{len(jobs)}] {uid:24s} items={meta['rawItemCount']:2d} | {meta['llmSec']:.1f}s | err={meta['error']}", flush=True)
@@ -585,6 +589,7 @@ def main() -> None:
     Path(fout_path).unlink(missing_ok=True)
 
     # Combine physical metrics + GT fidelity + Blind VLM-as-a-Judge
+    eval_systems = ["direct_llm", "layoutgpt_fewshot", "actiscape_no_solver", "actiscape"]
     per_scene_rows = []
     agg = {
         s: {
@@ -593,7 +598,7 @@ def main() -> None:
             "vlmAesthetics": [], "vlmLivability": [], "vlmFaithfulness": [], "vlmWins": 0,
             "llmSec": [], "repairMs": [],
         }
-        for s in systems
+        for s in eval_systems
     }
 
     print(f"\n[Blind VLM Judge] Model={vision_model} | Judging {len(prompts)} randomized A/B/C panels (4 workers) ...", flush=True)
@@ -611,7 +616,7 @@ def main() -> None:
             "systems": {},
         }
 
-        for s in systems:
+        for s in eval_systems:
             uid = f"s{sid}_{s}"
             m = raw_meta[uid]
             b = bridge_res.get(uid, {})
@@ -684,7 +689,7 @@ def main() -> None:
                     print(f"  [Judge #{int(sid):02d}] blind={label_to_sys} -> winner={winner_sys}", flush=True)
 
     summary = {}
-    for s in systems:
+    for s in eval_systems:
         a = agg[s]
         n = max(1, a["n"])
         mean = lambda xs: round(sum(xs) / max(1, len(xs)), 2) if xs else None

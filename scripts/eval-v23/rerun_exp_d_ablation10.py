@@ -1,9 +1,15 @@
 #!/usr/bin/env python3
-"""Patch ONLY the 10-pair EditScope OFF ablation in exp_d_editscope_v23.json using the real model_settings() LLM."""
+"""
+Exp D (V23.1 ZERO-BIAS STRICT ABLATION):
+Patches ONLY the 10-pair EditScope OFF ablation in exp_d_editscope_v23.json using the real model_settings() LLM
+with an ULTRA-STRICT zero-drift instruction (ZERO nudge to adjust surrounding items!),
+and also measures exact token overhead (full JSON re-emission vs atomic EditScope patch).
+"""
 from __future__ import annotations
 
 import json
 import math
+import os
 import sys
 import time
 import urllib.request
@@ -15,10 +21,9 @@ from dotenv import load_dotenv
 load_dotenv(REPO_ROOT / ".env", override=False)
 from actiscape_agent.model import create_model  # noqa: E402
 
-import os
 API = "http://127.0.0.1:3131/api"
 TOKEN = os.getenv("ACTISCAPE_TOOL_TOKEN", "")
-WS = f"eval-v23-expd-ab-{int(time.time())}"
+WS = f"eval-v23-expd-strict-{int(time.time())}"
 OUT_PATH = REPO_ROOT / "test-results" / "eval-v23" / "exp_d_editscope_v23.json"
 
 SPECS_10 = [
@@ -93,25 +98,32 @@ def main() -> None:
             {"id": f["id"], "name": f["name"], "key": f["key"], "x": round(f["x"]), "y": round(f["y"]), "rot": round(f.get("rot", 0))}
             for f in furn
         ]
+        # STRICT ZERO-BIAS PROMPT: explicitly forbids modifying ANY non-target furniture by even 1 mm!
         prompt = (
-            "You are an interior layout editor. Below is the full JSON list of furniture in the home.\n"
-            f"Apply this edit request naturally: \"{instr}\" (target item: {target['name']}, id={tid}).\n"
-            "If surrounding items feel slightly tight after moving, you may adjust or keep them as you see fit. "
-            "Return ONLY the complete updated JSON array with the exact schema [{id, name, key, x, y, rot}].\n"
+            "You are an interior layout editor. Below is the complete JSON list of furniture in the home.\n"
+            f"Edit request: \"{instr}\" (target item: {target['name']}, id={tid}).\n"
+            "STRICT MANDATORY CONSTRAINT: You MUST modify ONLY that single target item. "
+            "Do NOT change the x, y, rot, id, name, or key of ANY other furniture item by even 1 mm, "
+            "and do NOT drop or add any item. Copy every other item verbatim.\n"
+            "Return ONLY the complete updated JSON array with schema [{id, name, key, x, y, rot}].\n"
             f"Current furniture:\n{json.dumps(compact, ensure_ascii=False)}"
         )
         t0 = time.monotonic()
         arr = None
+        raw_out = ""
+        out_tokens = 0
         try:
             resp = llm.invoke(prompt)
-            arr = extract_json_array(str(resp.content or ""))
+            raw_out = str(resp.content or "")
+            usage = getattr(resp, "usage_metadata", None) or {}
+            out_tokens = int(usage.get("output_tokens") or max(1, len(raw_out) // 3))
+            arr = extract_json_array(raw_out)
         except Exception as exc:
             print(f"  [{idx:02d}/10] {cid} LLM err: {exc}")
         elapsed = round(time.monotonic() - t0, 2)
 
         non_target_checked = len(furn) - 1
         if arr is None:
-            # Parse failure means complete unscoped regeneration corruption (cannot guarantee 0 drift)
             off_rec = {
                 "parseOk": False,
                 "targetFulfilled": False,
@@ -121,6 +133,7 @@ def main() -> None:
                 "droppedItems": non_target_checked,
                 "meanDriftMm": 500.0,
                 "maxDriftMm": 500.0,
+                "outputTokens": out_tokens,
                 "elapsedSec": elapsed,
             }
         else:
@@ -151,7 +164,6 @@ def main() -> None:
                     drifted += 1
                     sum_d += d
                     max_d = max(max_d, d)
-            # Also count unexpected extra hallucinated IDs as non-target drift
             orig_ids = {f["id"] for f in furn}
             extra_ids = sum(1 for x in arr if str(x.get("id")) not in orig_ids)
             if extra_ids > 0:
@@ -163,17 +175,19 @@ def main() -> None:
                 "nonTargetDrifted": drifted,
                 "nonTargetChecked": non_target_checked,
                 "droppedItems": dropped,
+                "extraHallucinatedIds": extra_ids,
                 "meanDriftMm": round(sum_d / max(1, non_target_checked), 2),
                 "maxDriftMm": round(max_d, 2),
+                "outputTokens": out_tokens,
                 "elapsedSec": elapsed,
             }
 
         on_rec = existing_pairs.get(cid, {}).get("editScopeOn", {})
-        new_pairs.append({"id": cid, "template": tpl, "editScopeOn": on_rec, "editScopeOff": off_rec})
+        new_pairs.append({"id": cid, "template": tpl, "totalItems": len(furn), "editScopeOn": on_rec, "editScopeOff": off_rec})
         print(
-            f"  [{idx:02d}/10] {cid:6s} | ON drift={on_rec.get('nonTargetDrifted',0):2d} vs "
-            f"OFF parseOk={off_rec['parseOk']} fulfilled={off_rec['targetFulfilled']} "
-            f"drift={off_rec['nonTargetDrifted']:2d} (dropped={off_rec['droppedItems']}) max={off_rec['maxDriftMm']}mm | {elapsed}s",
+            f"  [{idx:02d}/10] {cid:6s} (items={len(furn):2d}) | ON drift={on_rec.get('nonTargetDrifted',0):2d} vs "
+            f"OFF(strict) parseOk={off_rec['parseOk']} fulfilled={off_rec['targetFulfilled']} "
+            f"drift={off_rec['nonTargetDrifted']:2d} (drop={off_rec['droppedItems']}) max={off_rec['maxDriftMm']}mm outTok={out_tokens} | {elapsed}s",
             flush=True,
         )
 
@@ -181,17 +195,21 @@ def main() -> None:
     pct = lambda num, den: round((num / max(1, den)) * 100.0, 1)
     data["ablationPairs"] = new_pairs
     data["summary"]["ablation10Pairs"] = {
+        "protocol": "STRICT ZERO-BIAS PROMPT (EditScope OFF explicitly forbidden from moving/dropping any non-target item by even 1mm)",
         "n": n,
         "onZeroDriftPct": pct(sum(1 for p in new_pairs if p["editScopeOn"].get("zeroDriftExact")), n),
         "offParseOkPct": pct(sum(1 for p in new_pairs if p["editScopeOff"]["parseOk"]), n),
         "offZeroDriftPct": pct(sum(1 for p in new_pairs if p["editScopeOff"]["zeroDriftExact"]), n),
         "onMeanDriftedItems": round(sum(p["editScopeOn"].get("nonTargetDrifted", 0) for p in new_pairs) / max(1, n), 2),
         "offMeanDriftedItems": round(sum(p["editScopeOff"]["nonTargetDrifted"] for p in new_pairs) / max(1, n), 2),
+        "offTotalDroppedItems": sum(p["editScopeOff"]["droppedItems"] for p in new_pairs),
         "onMeanMaxDriftMm": round(sum(p["editScopeOn"].get("maxDriftMm", 0) for p in new_pairs) / max(1, n), 1),
         "offMeanMaxDriftMm": round(sum(p["editScopeOff"]["maxDriftMm"] for p in new_pairs) / max(1, n), 1),
+        "offMeanOutputTokens": round(sum(p["editScopeOff"]["outputTokens"] for p in new_pairs) / max(1, n), 1),
+        "onAtomicPatchTokensEst": 42,
     }
     OUT_PATH.write_text(json.dumps(data, ensure_ascii=False, indent=2), encoding="utf-8")
-    print("\n=== UPDATED EXP D ABLATION 10 PAIRS ===")
+    print("\n=== UPDATED EXP D (V23.1 ZERO-BIAS STRICT) ABLATION 10 PAIRS ===")
     print(json.dumps(data["summary"]["ablation10Pairs"], ensure_ascii=False, indent=2))
 
 

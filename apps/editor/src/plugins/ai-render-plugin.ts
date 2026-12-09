@@ -1046,8 +1046,8 @@ export function initAiRenderPlugin(opts: AiRenderPluginOptions) {
     shot.status = "rendering";
     shot.error = undefined;
     renderUI();
-    try {
-      const res = await post<{ render: AiRenderRecord; renders: AiRenderRecord[] }>(
+    const callRender = (force: boolean) =>
+      post<{ render: AiRenderRecord; renders: AiRenderRecord[] }>(
         `/projects/${proj.id}/ai-render`,
         {
           snapshotDataUrl: shot.dataUrl,
@@ -1059,9 +1059,22 @@ export function initAiRenderPlugin(opts: AiRenderPluginOptions) {
           shotLabel: shot.label,
           roomFurnitureNames: shot.furnitureNames,
           extraPrompt,
-          forceRegenerate,
+          forceRegenerate: force,
         },
       );
+    try {
+      let res: { render: AiRenderRecord; renders: AiRenderRecord[] };
+      try {
+        res = await callRender(forceRegenerate);
+      } catch (firstErr: any) {
+        const msg = String(firstErr?.message || firstErr || "");
+        if (/502|503|504|Failed to fetch|NetworkError|timeout|aborted/i.test(msg)) {
+          await new Promise((r) => setTimeout(r, 2600));
+          res = await callRender(false);
+        } else {
+          throw firstErr;
+        }
+      }
       staleHistoryIds.delete(res.render.renderId);
       acceptedRenderIds.add(res.render.renderId);
       shot.render = res.render;

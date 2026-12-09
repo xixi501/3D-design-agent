@@ -5443,17 +5443,31 @@ html body:not(.is-landing-hero) .landing-only-link {
   display: none !important;
 }
 .brand-project-island {
-  max-width: none !important;
+  min-width: 0 !important;
+  max-width: calc(100vw - 880px) !important;
+  flex: 1 1 auto !important;
+  overflow: hidden !important;
 }
 .project-block {
   flex: 1 1 auto !important;
-  overflow: visible !important;
+  min-width: 0 !important;
+  overflow: hidden !important;
+  gap: 6px !important;
+}
+#project-name {
+  min-width: 48px !important;
+  max-width: 132px !important;
+  flex: 1 1 auto !important;
+  overflow: hidden !important;
+  text-overflow: ellipsis !important;
+  white-space: nowrap !important;
 }
 #save-state {
   flex-shrink: 0 !important;
   white-space: nowrap !important;
   max-width: none !important;
   overflow: visible !important;
+  padding-right: 4px !important;
 }
 
 .workspace-stage-nav {

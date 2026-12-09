@@ -72,7 +72,7 @@ export const AI_RENDER_LIGHTING_MOODS: AiRenderLightingMood[] = [
   {
     id: "daylight",
     label: "自然晴日柔光",
-    promptZh: "明亮柔和的上午自然日光从窗户斜洒入室，全局光照通透自然，无过曝死白。",
+    promptZh: "柔和自然的室内漫反射日光均匀照亮画面，全局光照通透自然，无过曝死白；严格保留原图墙面饰面与开窗状态，严禁在无窗墙面凭空新增窗户或窗帘。",
   },
   {
     id: "warm_evening",
@@ -178,7 +178,7 @@ export function buildGeometryLockedRenderPrompt(params: {
       .join("");
   }
 
-  // room_interior: genuine eye-level interior photograph strictly scoped to ONE room!
+  // room_interior: pixel-aligned Image-to-Image photorealistic relighting strictly locked to visible 3D pixels!
   const rawFurn =
     Array.isArray(params.roomFurnitureNames) && params.roomFurnitureNames.length
       ? params.roomFurnitureNames
@@ -187,22 +187,24 @@ export function buildGeometryLockedRenderPrompt(params: {
     rawFurn
       .filter(Boolean)
       .map((nm) => String(nm).replace(/（.*?）|\(.*?\)/g, "").replace(/\s*[A-Za-z]?\d+[A-Za-z]?$/g, "").trim())
-      .filter(Boolean),
-  )].slice(0, 8);
+      .filter((nm) => Boolean(nm) && !/窗帘|curtain/i.test(nm)),
+  )].slice(0, 6);
   const roomHeader = params.roomName
     ? `当前画面为该户型中「${params.roomName}」内部 1.45 米真实人眼平视室内透视图，墙体与天花板完整。`
-    : `当前画面为真实室内人眼平视透视图。${(plan.rooms || []).map((r) => r.name).filter(Boolean).length ? `当前空间包含：${(plan.rooms || []).map((r) => r.name).filter(Boolean).slice(0, 6).join("、")}。` : ""}`;
+    : `当前画面为真实室内人眼平视透视图。${(plan.rooms || []).map((r) => r.name).filter(Boolean).length ? `当前空间包含：${(plan.rooms || []).map((r) => r.name).filter(Boolean).slice(0, 4).join("、")}。` : ""}`;
 
   return [
-    "【严格单房间人视摄影锁定指令】你是一位顶级室内建筑摄影后期渲染师。请以输入的 3D 室内工程透视图为绝对几何底图，",
+    "请对输入的 3D 室内工程图进行「严格像素对齐级写实重渲染（Image-to-Image Photorealistic Material & Lighting Refinement）」，严禁重新构图：",
     roomHeader,
-    "100%严格保持图中墙体边界、门窗开口位置、天花板结构、一点/两点室内透视机位以及本房间内每一件家具的位置、尺寸、数量与朝向，严禁凭空增删或移动主要家具，也禁止切换为俯视图。",
-    scopedFurn.length ? `本房间内真实家具与设施包含：${scopedFurn.join("、")}。` : "",
-    stylePreset.promptZh,
-    lightingMood.promptZh,
+    "1. 100%严格保持输入图的相机机位、焦距视野、透视消失点、画面裁切边界，以及画面中每一件已有物体的精确坐标、尺寸比例、朝向与颜色基调（严格保留原图中的每一面墙体饰面材质如木格栅/乳胶漆、挂画、床具、柜体、桌椅、绿植与桌面摆件，不可改换结构或风格布局）。",
+    "2. 严禁拉远、旋转或平移镜头！严禁在画面中凭空新增输入图里原本没有出现的窗户、窗帘、茶几、椅子、沙发、绿植或其他任何家具，严禁删除、移动或替换原图中已有的家具与墙面，也禁止切换为俯视图。",
+    scopedFurn.length
+      ? `（仅作画面内已有物体的材质识别参考，若某项未出现在当前镜头视野中严禁补画：${scopedFurn.join("、")}。）`
+      : "",
+    `3. 仅做真实物理材质与光影升级：${stylePreset.promptZh}${lightingMood.promptZh}`,
     safetyNote,
-    extra ? `额外细节要求：${extra}。` : "",
-    "自然消除 3D 模型的硬边与塑料感，绝对禁止在画面中任何家具或墙面上添加任何英文/中文标注文字、说明标签、箭头或编号！输出一张纯净无任何文字、无水印、无边框、AD 安邸建筑杂志级真实物理光照与真实布艺木纹质感的单房间室内实景摄影大片。",
+    extra ? `4. 额外细节微调（仅在不改变原图几何的前提下应用）：${extra}。` : "",
+    "自然消除 3D 模型硬边与塑料感，增强真实织物褶皱、实木微光泽与柔和接触阴影，绝对禁止添加任何文字、标签、箭头或水印，输出建筑杂志级超清室内实景照片。",
   ]
     .filter(Boolean)
     .join("");
@@ -253,7 +255,7 @@ async function callDashScopeQwenImage2(
             watermark: false,
             prompt_extend: false,
             negative_prompt:
-              "改变相机视角，改变房间户型格局，新增不存在的家具，删除原有家具，移动家具位置，改变窗户或门洞位置，卡通画风，文字标注，水印",
+              "改变相机视角，拉远镜头，重新构图，改变墙面饰面材质，凭空增加窗户或窗帘，凭空增加茶几或椅子，新增原图不存在的家具，删除原有家具，移动家具位置，卡通画风，文字标注，水印",
           },
         }),
         signal: ctrl.signal,

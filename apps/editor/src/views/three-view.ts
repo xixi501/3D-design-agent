@@ -1751,7 +1751,7 @@ export class ThreeView {
 
           shots.push({
             id: `room-${z.roomId}`,
-            label: `${z.roomLabel} · 室内实景视角`,
+            label: `${z.roomLabel} | 室内实景视角`,
             roomId: z.roomId,
             roomName: z.roomLabel,
             cameraMode: "room_interior",
@@ -1764,7 +1764,21 @@ export class ThreeView {
               walkCeilingVisible: floorLevel === 1,
               ...(floorLevel === 2 ? { floorLevel: 2 } : {}),
             } as CameraPose,
-            furnitureNames: roomFurn.map((f) => f.name).filter(Boolean).slice(0, 10),
+            furnitureNames: (() => {
+              this.camera.updateMatrixWorld();
+              const fr = new THREE.Frustum().setFromProjectionMatrix(
+                new THREE.Matrix4().multiplyMatrices(this.camera.projectionMatrix, this.camera.matrixWorldInverse),
+              );
+              const visible = roomFurn.filter((f) => {
+                if (f.key === "curtain" || f.key === "rug") return false;
+                const pt = new THREE.Vector3(f.x / 1000, (eyeY - 1.45) + Math.max(0.25, (f.h || 700) / 2000), f.y / 1000);
+                return fr.containsPoint(pt);
+              });
+              return (visible.length ? visible : roomFurn.filter((f) => f.key !== "curtain"))
+                .map((f) => f.name)
+                .filter(Boolean)
+                .slice(0, 6);
+            })(),
             dataUrl: this.grabCanvasDataUrl(maxWidth),
             areaM2: z.areaM2,
           });

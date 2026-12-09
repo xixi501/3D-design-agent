@@ -164,7 +164,7 @@ function getCachedUniversalAuXau(plan: Plan): ReturnType<typeof compileUniversal
   const sig = `${plan.furniture?.length || 0}:${plan.rooms?.length || 0}:${(plan.source as any)?.harmonyDevices?.length || 0}:${(plan.source as any)?.safetyProfile?.radarSensors?.length || 0}`;
   const hit = _hubAuCache.get(plan);
   if (hit && hit.sig === sig) return hit.compiled;
-  const compiled = getCachedUniversalAuXau(plan);
+  const compiled = compileUniversalAuXau(plan);
   _hubAuCache.set(plan, { sig, compiled });
   return compiled;
 }

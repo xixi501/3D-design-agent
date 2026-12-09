@@ -61,11 +61,32 @@ export function aiRenderRoutes(
 
   app.get("/api/ai-render/presets", async () => service.status());
 
+  const slotKeyOf = (r: AiRenderRecord): string => {
+    if (r.cameraMode === "overview_dollhouse") return "overview_dollhouse";
+    const rid = String(r.roomId || "").trim();
+    if (rid) return `room:${rid}`;
+    const rname = String(r.roomName || "").replace(/[\s·｜|（）()]+/g, "").toLowerCase();
+    return rname ? `name:${rname}` : `id:${r.renderId}`;
+  };
+
+  const mergeSavedWithPrebaked = (id: string, revision: number, plan: Plan): AiRenderRecord[] => {
+    const saved = service.listRenders(id);
+    const prebaked = lookupExactPrebakedAlbum(id, revision, plan);
+    if (!prebaked.length) return saved;
+    if (!saved.length) return prebaked;
+    const coveredCurrentSlots = new Set(
+      saved
+        .filter((r) => typeof r.revision !== "number" || r.revision === revision)
+        .map(slotKeyOf),
+    );
+    const extraPrebaked = prebaked.filter((p) => !coveredCurrentSlots.has(slotKeyOf(p)));
+    return [...saved, ...extraPrebaked];
+  };
+
   app.get("/api/projects/:id/ai-renders", async (req) => {
     const id = (req.params as any).id;
     const project = store.get(id);
-    const saved = service.listRenders(id);
-    const renders = saved.length > 0 ? saved : lookupExactPrebakedAlbum(id, project.revision, project.plan);
+    const renders = mergeSavedWithPrebaked(id, project.revision, project.plan);
     return {
       projectId: id,
       fingerprint: computePlanRenderFingerprint(project.plan),
@@ -104,7 +125,7 @@ export function aiRenderRoutes(
       });
       return {
         render: record,
-        renders: service.listRenders(id),
+        renders: mergeSavedWithPrebaked(id, project.revision, project.plan),
       };
     } catch (err: any) {
       return reply.code(502).send({

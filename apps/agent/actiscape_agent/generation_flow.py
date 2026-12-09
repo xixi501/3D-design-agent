@@ -257,6 +257,24 @@ class GenerationFlow:
                 raw_sel["modifierSkillIds"] = [m for m in desired_mods if m in valid_mods][:2]
                 if not raw_sel.get("reason"):
                     raw_sel["reason"] = f"按房间类型 {room.id} 与风格 {generation.get('style')} 自动匹配主技能与修饰技能"
+            gen_prim = [c["id"] for c in (candidates.get("primary") or [])]
+            gen_mods = {c["id"] for c in (candidates.get("modifiers") or [])}
+            gen_by_id = {c["id"]: c for c in (*(candidates.get("primary") or []), *(candidates.get("modifiers") or []))}
+            if raw_sel.get("primarySkillId") not in gen_prim and gen_prim:
+                raw_sel["primarySkillId"] = gen_prim[0]
+            clean_gen_mods = []
+            gen_picked = {raw_sel["primarySkillId"]} if raw_sel.get("primarySkillId") else set()
+            for m in dict.fromkeys(m for m in (raw_sel.get("modifierSkillIds") or []) if m in gen_mods):
+                mc = set((gen_by_id.get(m, {}).get("composition") or {}).get("conflictsWith") or [])
+                if mc & gen_picked:
+                    continue
+                if any(m in set((gen_by_id.get(p, {}).get("composition") or {}).get("conflictsWith") or []) for p in gen_picked):
+                    continue
+                clean_gen_mods.append(m)
+                gen_picked.add(m)
+                if len(clean_gen_mods) >= 2:
+                    break
+            raw_sel["modifierSkillIds"] = clean_gen_mods
             selection = registry.validate_selection(
                 raw_sel,
                 candidates,

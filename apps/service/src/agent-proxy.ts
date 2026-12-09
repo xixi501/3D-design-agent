@@ -1,3 +1,4 @@
+import { randomUUID } from "node:crypto";
 import type { FastifyInstance } from "fastify";
 import {
   agentArtsConfigured,
@@ -16,6 +17,7 @@ import type { ProjectStore } from "./store.js";
 export function agentProxy(app: FastifyInstance, store?: ProjectStore) {
   const pending = new Set<AbortController>();
   const cloudTasks = store ? new CloudTaskStore(store) : undefined;
+  let cloudDegradedUntil = 0;
 
   app.route({
     method: ["GET", "POST"],
@@ -36,12 +38,21 @@ export function agentProxy(app: FastifyInstance, store?: ProjectStore) {
       const preferLocal =
         Boolean(body.preferLocal) || localOnlyModes.has(String(body.mode || ""));
       delete body.preferLocal;
+      const isRetryableCloudFailure = (rec: any): boolean => {
+        if (!rec || rec.status !== "failed") return false;
+        const errBlob = `${rec.error?.code || ""} ${rec.error?.message || ""} ${typeof rec.error === "string" ? rec.error : ""}`;
+        return /SKILL_SELECTION_INVALID|没有主\s*Skill|AGENTARTS_INVALID_RESPONSE|AGENTARTS_UNAVAILABLE|TASK_NOT_FOUND|HTTP\s*50[234]/i.test(
+          errBlob,
+        );
+      };
+
       if (
         req.method === "POST" &&
         convTaskMatch &&
         agentArtsConfigured() &&
         body.projectId &&
-        !preferLocal
+        !preferLocal &&
+        Date.now() >= cloudDegradedUntil
       ) {
         const conversationId = convTaskMatch[1];
         try {
@@ -52,14 +63,19 @@ export function agentProxy(app: FastifyInstance, store?: ProjectStore) {
             "run_task",
           );
           const record = cloudTask(upstream, body, conversationId);
-          cloudTasks?.save(record);
-          return reply.code(201).send(record);
+          if (!isRetryableCloudFailure(record)) {
+            cloudTasks?.save(record);
+            return reply.code(201).send(record);
+          }
+          cloudDegradedUntil = Date.now() + 10 * 60_000;
+          console.warn(
+            `[agent-proxy] Cloud AgentArts returned retryable failure (${record.error?.code || record.error?.message}); circuit-breaker 10m -> falling back to local agent`,
+          );
         } catch (error: any) {
-          return reply.code(error.statusCode || 502).send({
-            error: "AGENTARTS_UNAVAILABLE",
-            message: error.message || "AgentArts 云端不可用",
-            ...(error.details ? { details: error.details } : {}),
-          });
+          cloudDegradedUntil = Date.now() + 2 * 60_000;
+          console.warn(
+            `[agent-proxy] Cloud AgentArts error (${error?.message || error}); circuit-breaker 2m -> falling back to local agent`,
+          );
         }
       }
 
@@ -109,6 +125,7 @@ export function agentProxy(app: FastifyInstance, store?: ProjectStore) {
             return reply.code(200).send(cancelled);
           }
           if (req.method === "POST" && subAction === "resume" && agentArtsConfigured()) {
+            let cloudResumeErr = "";
             try {
               const upstream = await forwardAgentArts(
                 {
@@ -128,13 +145,50 @@ export function agentProxy(app: FastifyInstance, store?: ProjectStore) {
                 existing.conversationId,
                 existing,
               );
-              cloudTasks.save(updated);
-              return reply.code(200).send(updated);
+              if (!isRetryableCloudFailure(updated)) {
+                cloudTasks.save(updated);
+                return reply.code(200).send(updated);
+              }
+              cloudResumeErr = String(updated.error?.code || updated.error?.message || "retryable_cloud_failure");
             } catch (error: any) {
-              return reply.code(error.statusCode || 502).send({
-                error: "AGENTARTS_UNAVAILABLE",
-                message: error.message || "AgentArts 云端恢复任务失败",
-                ...(error.details ? { details: error.details } : {}),
+              cloudResumeErr = String(error?.message || error);
+            }
+            console.warn(
+              `[agent-proxy] Cloud AgentArts resume failed (${cloudResumeErr}); falling back to local agent`,
+            );
+            try {
+              const localBase = process.env.ACTISCAPE_AGENT_URL || "http://127.0.0.1:3132";
+              const wsHeader = req.headers["x-actiscape-workspace"];
+              const combinedInput = existing.input
+                ? `${existing.input}\n用户补充确认：${body.input || ""}`
+                : String(body.input || "");
+              const localResp = await fetch(
+                new URL(`/conversations/${encodeURIComponent(existing.conversationId)}/tasks`, localBase),
+                {
+                  method: "POST",
+                  headers: {
+                    "content-type": "application/json",
+                    ...(typeof wsHeader === "string" && wsHeader.trim()
+                      ? { "x-actiscape-workspace": wsHeader.trim() }
+                      : {}),
+                  },
+                  body: JSON.stringify({
+                    input: combinedInput,
+                    selectedIds: body.selectedIds || existing.selectedIds || [],
+                    mode: existing.mode || "edit",
+                    requestId: body.requestId || randomUUID(),
+                  }),
+                },
+              );
+              const localRaw = await localResp.text();
+              return reply
+                .code(localResp.status)
+                .type(localResp.headers.get("content-type") || "application/json")
+                .send(localRaw);
+            } catch (localErr: any) {
+              return reply.code(503).send({
+                error: "AGENT_UNAVAILABLE",
+                message: localErr?.message || "本地与云端 Agent 均不可用，请稍后重试",
               });
             }
           }
@@ -155,8 +209,10 @@ export function agentProxy(app: FastifyInstance, store?: ProjectStore) {
       if (
         convTaskMatch ||
         /^\/api\/agent\/tasks\/[^/]+\/resume$/.test(pathname)
-      )
+      ) {
         delete localBody.projectId;
+        if (!localBody.requestId) localBody.requestId = randomUUID();
+      }
 
       const abort = new AbortController();
       pending.add(abort);

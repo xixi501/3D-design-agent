@@ -82,16 +82,31 @@ class EditTaskHandler(LayoutTaskHandler):
             )
         if intent["status"] == "ready":
             raw_sel = dict(intent.get("skillSelection") or {})
-            valid_primaries = [c["id"] for c in (skill_candidates.get("primary") or [])]
-            valid_mods = {c["id"] for c in (skill_candidates.get("modifiers") or [])}
+            prim_list = list(skill_candidates.get("primary") or [])
+            mod_list = list(skill_candidates.get("modifiers") or [])
+            valid_primaries = [c["id"] for c in prim_list]
+            by_id = {c["id"]: c for c in (*prim_list, *mod_list)}
+            valid_mods = {c["id"] for c in mod_list}
             if raw_sel.get("primarySkillId") not in valid_primaries:
                 raw_sel["primarySkillId"] = None
-            clean_mods = [m for m in (raw_sel.get("modifierSkillIds") or []) if m in valid_mods][:2]
-            if not raw_sel.get("primarySkillId") and clean_mods:
+            dedup_mods = list(dict.fromkeys(m for m in (raw_sel.get("modifierSkillIds") or []) if m in valid_mods))
+            if not raw_sel.get("primarySkillId") and dedup_mods:
                 if valid_primaries:
                     raw_sel["primarySkillId"] = valid_primaries[0]
                 else:
-                    clean_mods = []
+                    dedup_mods = []
+            clean_mods = []
+            picked = {raw_sel["primarySkillId"]} if raw_sel.get("primarySkillId") else set()
+            for m in dedup_mods:
+                m_conf = set((by_id.get(m, {}).get("composition") or {}).get("conflictsWith") or [])
+                if m_conf & picked:
+                    continue
+                if any(m in set((by_id.get(p, {}).get("composition") or {}).get("conflictsWith") or []) for p in picked):
+                    continue
+                clean_mods.append(m)
+                picked.add(m)
+                if len(clean_mods) >= 2:
+                    break
             raw_sel["modifierSkillIds"] = clean_mods
             selection = registry.validate_selection(
                 raw_sel,

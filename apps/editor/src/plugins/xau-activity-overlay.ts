@@ -378,7 +378,7 @@ export class XauActivityOverlayController {
       const anchorFurns = (plan.furniture || []).filter((f) => (u.anchorIds || []).includes(f.id));
       let bx = anchorFurns.length ? anchorFurns.reduce((s, f) => s + f.x, 0) / anchorFurns.length / 1000 : cx;
       let bz = anchorFurns.length ? anchorFurns.reduce((s, f) => s + f.y, 0) / anchorFurns.length / 1000 : cz;
-      let by = 1.12;
+      let by = 2.38;
       const placedOnFloor: Array<{ x: number; y: number; z: number }> = ((floorRoot as any)._placedCards ||= []);
       for (let att = 0; att < 8; att++) {
         const hit = placedOnFloor.find((p) => Math.hypot(p.x - bx, p.z - bz) < 2.65 && Math.abs(p.y - by) < 0.56);

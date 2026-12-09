@@ -183,6 +183,9 @@ export function selectHeroIdForFurniture(
     let score = 0;
     const styles = new Set([...(entry.styles || []), ...(entry.styleTags || [])]);
     if (styles.has(norm)) score += 36;
+    if (entry.id === "armchair-02" && ["nordic", "cream", "japanese", "aging_care"].includes(norm)) {
+      score -= 42;
+    }
     else if (!styles.size) score += 18;
     else if (norm !== "chinese" && (styles.has("modern") || styles.has("luxury"))) score += 12;
     else if (styles.has("chinese") && norm !== "chinese") score -= 60;

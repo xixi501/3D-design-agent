@@ -131,6 +131,14 @@ export function remyRoutes(
     // Assign coherent photorealistic Hero GLB 3D assets to reconstructed rigid-body furniture!
     try {
       assignCoherentHeroAssets(recon.plan, "nordic");
+      const hasBed = (recon.plan.furniture || []).some((x) => String(x.key || "").startsWith("bed"));
+      for (const f of recon.plan.furniture || []) {
+        if (f.key === "armchair" || f.key === "chair") {
+          const warmHero = hasBed ? "modern-chair-01" : "armchair-03";
+          f.opt = { ...(f.opt || {}), heroId: warmHero };
+          f.color = hasBed ? "#ede4d6" : "#c6966b";
+        }
+      }
     } catch {
       // fallback to clean parametric models if hero manifest unavailable
     }

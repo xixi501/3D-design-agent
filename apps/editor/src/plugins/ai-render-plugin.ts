@@ -1122,7 +1122,7 @@ export function initAiRenderPlugin(opts: AiRenderPluginOptions) {
         beforeImg: r?.beforeUrl || shot.dataUrl,
         afterImg: r?.afterUrl || "",
         metaLabel: r
-          ? `${shot.label} · ${r.styleLabel} · ${r.model} (${(r.elapsedMs / 1000).toFixed(1)}s${r.cached ? " 缓存" : ""})`
+          ? `${shot.label} | ${r.styleLabel} | ${r.model} (${(r.elapsedMs / 1000).toFixed(1)}s${r.cached ? " 缓存" : ""})`
           : `${shot.label}（${shot.cameraMode === "overview_dollhouse" ? "俯视剖切视角锁定" : "室内 1.45m 眼平机位锁定"}）`,
         shot,
         render: r,
@@ -1134,7 +1134,7 @@ export function initAiRenderPlugin(opts: AiRenderPluginOptions) {
       beforeImg: r?.beforeUrl || fallbackShot?.dataUrl || "",
       afterImg: r?.afterUrl || "",
       metaLabel: r
-        ? `${r.shotLabel || "空间视角"} · ${r.styleLabel} · ${r.model} (${(r.elapsedMs / 1000).toFixed(1)}s${r.cached ? " 缓存" : ""})`
+        ? `${r.shotLabel || "空间视角"} | ${r.styleLabel} | ${r.model} (${(r.elapsedMs / 1000).toFixed(1)}s${r.cached ? " 缓存" : ""})`
         : "干净 3D 视口底图",
       shot: fallbackShot,
       render: r,
@@ -1352,7 +1352,7 @@ export function initAiRenderPlugin(opts: AiRenderPluginOptions) {
               <div class="air-kicker">空间实景光影画册｜与三维墙体家具尺寸严格一致</div>
               <h2>${svgIcon("camera", 18)}各房间实景光影效果图画册</h2>
             </div>
-            <span class="air-studio-pill">全屋多机位画册 · ${albumShots.length} 机位</span>
+            <span class="air-studio-pill">全屋多机位画册 | ${albumShots.length} 机位</span>
           </div>
           <div class="as-win-controls">
             <button type="button" class="as-win-btn" id="air-close" aria-label="关闭">×</button>

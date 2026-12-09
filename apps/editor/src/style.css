@@ -4319,15 +4319,15 @@ body.structure-open #structural-tools button.active {
 }
 #project-name {
   min-width: 70px !important;
-  max-width: 185px !important;
+  max-width: 158px !important;
   text-overflow: ellipsis !important;
 }
 #save-state {
-  max-width: 88px !important;
-  overflow: hidden !important;
-  text-overflow: ellipsis !important;
+  max-width: none !important;
+  overflow: visible !important;
+  text-overflow: clip !important;
   white-space: nowrap !important;
-  flex-shrink: 1 !important;
+  flex-shrink: 0 !important;
 }
 .app-bar .bar-actions {
   flex-shrink: 0 !important;

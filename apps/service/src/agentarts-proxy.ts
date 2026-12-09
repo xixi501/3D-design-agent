@@ -25,7 +25,7 @@ export async function forwardAgentArts(
       statusCode: 503,
     });
   const timeout = AbortSignal.timeout(
-    Number(process.env.AGENTARTS_TIMEOUT_MS || 300_000),
+    Number(process.env.AGENTARTS_TIMEOUT_MS || 60_000),
   );
   const session = sessionIdOf(sessionId);
   const startedAt = Date.now();

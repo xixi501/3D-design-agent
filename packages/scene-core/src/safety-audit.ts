@@ -42,6 +42,7 @@ export interface SafetyProfile {
   radarCheck?: boolean;
   minRadarCoverageRatio?: number;
   radarSensors?: RadarSensorSpec[];
+  radarUninstalled?: boolean;
 }
 
 export interface WheelchairAuditCircle {
@@ -107,7 +108,7 @@ export interface SafetyAuditReport {
       | "radarCheck"
       | "minRadarCoverageRatio"
     >
-  > & { radarSensors: RadarSensorSpec[] };
+  > & { radarSensors: RadarSensorSpec[]; radarUninstalled?: boolean };
   issues: SafetyIssue[];
   wheelchairCircles: WheelchairAuditCircle[];
   toppleZones: SeismicToppleZone[];
@@ -423,6 +424,7 @@ export function resolveSafetyProfile(
     radarCheck: merged.radarCheck ?? true,
     minRadarCoverageRatio: merged.minRadarCoverageRatio ?? 0.85,
     radarSensors: Array.isArray(merged.radarSensors) ? merged.radarSensors : [],
+    radarUninstalled: Boolean(merged.radarUninstalled),
   };
 }
 
@@ -850,9 +852,17 @@ export function auditSafety(
   }
 
   // --- Pillar 3: Huawei HarmonyOS AI mmWave Radar Occlusion Audit ---
-  const rawSensors = profile.radarSensors.length
-    ? profile.radarSensors
-    : synthesizeDefaultRadarSensors(plan, regions);
+  const radarExplicitlyRemoved =
+    Boolean((profile as any).radarUninstalled) ||
+    (Boolean((plan.source as any)?.harmonyDevicesManaged) &&
+      Array.isArray((plan.source as any)?.harmonyDevices) &&
+      !(plan.source as any).harmonyDevices.some((d: any) => d.kind === "radar_60g") &&
+      profile.radarSensors.length === 0);
+  const rawSensors = radarExplicitlyRemoved
+    ? []
+    : profile.radarSensors.length
+      ? profile.radarSensors
+      : synthesizeDefaultRadarSensors(plan, regions);
   const resolvedSensors = rawSensors.map((s) => {
     let aimDeg = s.aimDeg;
     if (aimDeg === undefined) {
@@ -996,8 +1006,9 @@ export function auditSafety(
   }
 
   const totalOpenCells = cells.length;
-  const coverageRatio =
-    totalOpenCells > 0
+  const coverageRatio = radarExplicitlyRemoved
+    ? 0
+    : totalOpenCells > 0
       ? Number((coveredCells / totalOpenCells).toFixed(4))
       : 1;
   const blindRatio = Number((1 - coverageRatio).toFixed(4));
@@ -1006,7 +1017,27 @@ export function auditSafety(
     .slice(0, 4)
     .map(([id]) => id);
 
-  if (
+  if (profile.enabled && profile.radarCheck && radarExplicitlyRemoved) {
+    issues.push({
+      code: "SENSOR_BLIND_SPOT",
+      objectIds: [],
+      message:
+        "当前空间尚未安装 60GHz 顶装毫米波跌倒看护雷达（地面覆盖率 0.0%），独居起夜跌倒与离床状态无实时预警，建议采纳系统推荐一键安装",
+      level: "error",
+      blocking: true,
+      metric: 0,
+      category: "furniture",
+      fixableByFurniture: false,
+      owner: "furniture",
+      standardRef: "HarmonyOS Smart Care AI Sensor Spec v2.4",
+    });
+    citationsMap.set("SENSOR_BLIND_SPOT", {
+      code: "SENSOR_BLIND_SPOT",
+      standard: "华为鸿蒙智家 AI 辅助康养传感器安装勘测标准 v2.4",
+      clause: "第 4.1 节 60GHz 毫米波视距遮挡规范",
+      requirement: `独居与长辈卧室、卫浴建议部署 60GHz 顶装跌倒看护雷达，对地面 0.35m 跌倒监测面的无遮挡覆盖率应 ≥ ${(profile.minRadarCoverageRatio * 100).toFixed(0)}%。`,
+    });
+  } else if (
     profile.enabled &&
     profile.radarCheck &&
     totalOpenCells >= 8 &&

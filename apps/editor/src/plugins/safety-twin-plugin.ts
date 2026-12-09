@@ -617,6 +617,8 @@ export function initSafetyTwinPlugin(host: SafetyTwinHostBridge) {
   const harmony3d = new HarmonyDevices3DController(host.three);
   let lastAudit: any = null;
   let auditSeq = 0;
+  let riskBaseline: { projectId: string; risk: any } | null = null;
+  let riskDelta: { projectId: string; before: any; after: any; summary: string } | null = null;
   let selectedIntensity: 6 | 7 | 8 = 7;
   let baseline: BaselineMetrics | null = null;
   let waveHistory: number[] = [];
@@ -1696,6 +1698,81 @@ export function initSafetyTwinPlugin(host: SafetyTwinHostBridge) {
         await runAudit();
         window.dispatchEvent(new CustomEvent("actiscape:scene-repaired", { detail: { project: nextProj } }));
       }
+    },
+    getRiskDelta: () => {
+      const pid = host.getProject()?.id;
+      return riskDelta && riskDelta.projectId === pid ? riskDelta : null;
+    },
+    getRiskBaseline: () => {
+      const pid = host.getProject()?.id;
+      return riskBaseline && riskBaseline.projectId === pid ? riskBaseline.risk : null;
+    },
+    manageSmartDevices: async (payload: {
+      action: "clear_all" | "remove_device" | "install_recommended" | "toggle_anchors";
+      deviceId?: string;
+      kind?: string;
+      kinds?: string[];
+      includeAnchors?: boolean;
+      anchored?: boolean;
+    }) => {
+      let proj = host.getProject();
+      if (!proj) {
+        host.notifyMessage("请先打开一个空间场景");
+        return null;
+      }
+      if ((proj as any).isPublic) {
+        const forked = await post<Project>(`/projects/${proj.id}/fork`, {});
+        if (forked?.id) {
+          await host.openProject(forked);
+          proj = forked;
+        }
+      }
+      drill.reset();
+      host.setViewMode("3d");
+      const res = await post<any>(`/projects/${proj.id}/smart-devices`, {
+        ...payload,
+        baseRevision: proj.revision,
+      });
+      if (res?.project) {
+        const isRiskExpose =
+          payload.action === "clear_all" ||
+          payload.action === "remove_device" ||
+          (payload.action === "toggle_anchors" && payload.anchored === false);
+        if (isRiskExpose && res.afterRisk) {
+          riskBaseline = { projectId: res.project.id, risk: res.afterRisk };
+          riskDelta = null;
+        } else if (res.afterRisk) {
+          const prevBase =
+            riskBaseline && riskBaseline.projectId === res.project.id
+              ? riskBaseline.risk
+              : res.beforeRisk;
+          if (prevBase) {
+            riskDelta = {
+              projectId: res.project.id,
+              before: prevBase,
+              after: res.afterRisk,
+              summary: res.summary || "已完成系统推荐安装与加固",
+            };
+          }
+        }
+        await host.openProject(res.project);
+        harmony3d.syncFromPlan(res.project.plan);
+        const auditPayload = {
+          projectId: res.project.id,
+          revision: res.project.revision,
+          safetyAudit: res.safetyAudit,
+          blockingCount: res.afterRisk?.blockingCount ?? 0,
+        };
+        renderAuditResult(auditPayload);
+        if ((res.safetyAudit?.radar?.sensors || []).length === 0) {
+          overlay.clear();
+        }
+        host.three.invalidate();
+        (window as any).__actiscapeSyncSmartHomeHub?.(res.project);
+        window.dispatchEvent(new CustomEvent("actiscape:smart-devices-changed", { detail: res }));
+        host.notifyMessage(res.summary || "智家设备与安全加固状态已更新");
+      }
+      return res;
     },
     toggleNightRiseFromDock: () => {
       nightBtn.click();

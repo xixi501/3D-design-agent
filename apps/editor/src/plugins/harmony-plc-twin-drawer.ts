@@ -166,20 +166,30 @@ export function computeSmartHomeHubSnapshot(plan: Plan, lastAudit?: any): SmartH
   const planDevs2F = ((lv2Plan?.source as any)?.harmonyDevices || []) as any[];
   const allPlanDevs = [...planDevs1F, ...planDevs2F];
 
+  const isManaged = Boolean((plan.source as any)?.harmonyDevicesManaged);
+  const radarUninstalled = Boolean((plan.source as any)?.safetyProfile?.radarUninstalled);
   const lv2Rooms = (lv2Plan?.rooms || []) as any[];
   const totalRooms = Math.max(1, (plan.rooms?.length || 0) + lv2Rooms.length);
   const radarInDevs = allPlanDevs.filter((d) => d.kind === "radar_60g").length;
   const radarInProfile =
     ((plan.source as any)?.safetyProfile?.radarSensors || []).length +
     ((lv2Plan?.source as any)?.safetyProfile?.radarSensors || []).length;
-  const radarCount = Math.max(1, radarInDevs || radarInProfile || Math.min(totalRooms, 2));
-  // Deterministic total connected HarmonyOS nodes: PLC host + S2 panels + radars + room smart actuators
-  const deviceCount = Math.max(allPlanDevs.length + Math.max(0, totalRooms - radarCount), radarCount + totalRooms + 2);
+  const radarCount = isManaged
+    ? radarInDevs
+    : radarUninstalled
+      ? 0
+      : Math.max(1, radarInDevs || radarInProfile || Math.min(totalRooms, 2));
+  const deviceCount = isManaged
+    ? allPlanDevs.length
+    : Math.max(allPlanDevs.length + Math.max(0, totalRooms - radarCount), radarCount + totalRooms + 2);
 
-  let ratio: number | null = typeof lastAudit?.safetyAudit?.radar?.coverageRatio === "number"
-    ? lastAudit.safetyAudit.radar.coverageRatio
-    : null;
-  if (ratio === null && (plan.source as any)?.safetyProfile?.enabled) {
+  let ratio: number | null =
+    radarCount === 0 && (isManaged || radarUninstalled)
+      ? 0
+      : typeof lastAudit?.safetyAudit?.radar?.coverageRatio === "number"
+        ? lastAudit.safetyAudit.radar.coverageRatio
+        : null;
+  if (ratio === null && ((plan.source as any)?.safetyProfile?.enabled || isManaged)) {
     try {
       const localAud = auditSafety(plan, (plan.source as any).safetyProfile);
       if (typeof localAud?.radar?.coverageRatio === "number") {
@@ -189,15 +199,31 @@ export function computeSmartHomeHubSnapshot(plan: Plan, lastAudit?: any): SmartH
       ratio = null;
     }
   }
+  const unanchoredTallCnt = (plan.furniture || []).filter(
+    (f) =>
+      Number(f.h || 0) >= 1400 &&
+      Number(f.h || 0) / Math.max(1, Math.min(Number(f.w || 500), Number(f.d || 500))) >= 2.0 &&
+      !/plant|lamp|curtain|art|mirror|column|pillar|door|window/i.test(`${f.key || ""} ${f.type || ""}`) &&
+      !(f.opt as any)?.wallAnchored,
+  ).length;
+  const missingNightCare =
+    isManaged &&
+    (!allPlanDevs.some((d) => d.kind === "control_panel_s2" || d.kind === "plc_host") ||
+      !allPlanDevs.some((d) => d.kind === "sound_x" || d.kind === "magnetic_track_light"));
+
   const radarCoveragePct = ratio !== null ? Math.round(ratio * 1000) / 10 : null;
-  const radarOk = radarCoveragePct === null ? true : radarCoveragePct >= 85;
+  const radarOk = radarCount > 0 && (radarCoveragePct === null ? true : radarCoveragePct >= 85);
   const blockedUnitCount = compiled.units.filter((u) => u.status === "blocked").length;
   const radarDeficit = radarOk ? 0 : 1;
-  const issueCount = blockedUnitCount + (blockedUnitCount === 0 ? radarDeficit : 0);
+  const issueCount =
+    blockedUnitCount +
+    radarDeficit +
+    (unanchoredTallCnt > 0 ? 1 : 0) +
+    (missingNightCare ? 1 : 0);
   const needsAttention = issueCount > 0 || !radarOk;
   const badgeText = needsAttention
-    ? `${Math.max(1, issueCount)} 项待适配`
-    : `已就绪 ｜ ${deviceCount} 台`;
+    ? `${Math.max(1, issueCount)} 项风险待防护`
+    : `已就绪 | ${deviceCount} 台`;
 
   return {
     deviceCount,
@@ -1069,32 +1095,163 @@ export function initHarmonyPlcTwinDrawer(opts: HarmonyPlcTwinDrawerOptions) {
         <button type="button" class="hpd-close" id="hpd-close-btn" title="返回空间搭建">返回搭建</button>
       </div>
 
+      ${(() => {
+        const isManaged = Boolean((proj.plan.source as any)?.harmonyDevicesManaged);
+        const rawDevs: any[] = Array.isArray((proj.plan.source as any)?.harmonyDevices)
+          ? (proj.plan.source as any).harmonyDevices
+          : isManaged
+            ? []
+            : devs;
+        const tallCabs = (proj.plan.furniture || []).filter(
+          (f: any) =>
+            Number(f.h || 0) >= 1400 &&
+            Number(f.h || 0) / Math.max(1, Math.min(Number(f.w || 500), Number(f.d || 500))) >= 2.0 &&
+            !/plant|lamp|curtain|art|mirror|column|pillar|door|window/i.test(`${f.key || ""} ${f.type || ""}`),
+        );
+        const unanchoredCabs = tallCabs.filter((f: any) => !(f.opt as any)?.wallAnchored);
+        const hasRadarDev = isManaged ? rawDevs.some((d) => d.kind === "radar_60g") : snap.radarCount > 0;
+        const hasNightKit = isManaged
+          ? rawDevs.some((d) => d.kind === "control_panel_s2" || d.kind === "plc_host") &&
+            rawDevs.some((d) => d.kind === "sound_x" || d.kind === "magnetic_track_light")
+          : true;
+        const covNum = snap.radarCoveragePct ?? (hasRadarDev ? 92 : 0);
+        let curRiskScore = 0;
+        if (!hasRadarDev || covNum === 0) curRiskScore += 35;
+        else if (covNum < 85) curRiskScore += 22;
+        if (unanchoredCabs.length > 0) curRiskScore += Math.min(35, unanchoredCabs.length * 20);
+        if (!hasNightKit || !hasRadarDev) curRiskScore += 20;
+        if (snap.blockedUnitCount > 0) curRiskScore += Math.min(25, snap.blockedUnitCount * 15);
+        curRiskScore = Math.min(100, curRiskScore);
+        const riskTag = curRiskScore >= 50 ? "高风险" : curRiskScore >= 20 ? "中风险" : "安全达标";
+        const rDelta = opts.getSafetyPlugin?.()?.getRiskDelta?.();
+        const showDelta = rDelta && rDelta.before && rDelta.after && rDelta.after.riskScore < rDelta.before.riskScore;
+        const recItems: Array<{ title: string; desc: string; act: string; label: string }> = [];
+        if (!hasRadarDev || covNum < 85) {
+          recItems.push({
+            title: !hasRadarDev ? "缺失 60GHz 顶装跌倒看护雷达" : `顶装雷达覆盖不足（${covNum.toFixed(1)}%）`,
+            desc: !hasRadarDev ? "覆盖率 0.0%，独居起夜跌倒无实时预警" : "高柜遮挡导致监护盲区，建议采纳推荐点位",
+            act: "install_radar",
+            label: "采纳安装雷达",
+          });
+        }
+        if (unanchoredCabs.length > 0) {
+          recItems.push({
+            title: `${unanchoredCabs.length} 件高柜未做靠墙防倒固定`,
+            desc: `${unanchoredCabs.map((f: any) => f.name).slice(0, 2).join("、")} 在 7 度地震下有倾倒风险`,
+            act: "install_anchors",
+            label: "采纳加装墙锚",
+          });
+        }
+        if (!hasNightKit) {
+          recItems.push({
+            title: "缺少起夜柔光与床头语音呼救联动",
+            desc: "建议安装华为 PLC 主机、中控屏 S2、2700K 起夜灯带与床头 Sound X",
+            act: "install_night_kit",
+            label: "采纳安装套件",
+          });
+        }
+        const devLabelMap: Record<string, string> = {
+          radar_60g: "60GHz 跌倒看护雷达",
+          plc_host: "华为全屋 PLC 主机",
+          control_panel_s2: "中控屏 S2",
+          sound_x: "床头 Sound X 音箱",
+          smart_curtain: "静音电动窗帘",
+          magnetic_track_light: "2700K 起夜感应灯带",
+          smart_screen_v5: "华为智慧屏 V5",
+        };
+        return `
       <div class="hpd-health-strip">
         <div class="hpd-kpi-row">
           <div class="hpd-kpi-card">
-            <span>全屋接入设备</span>
-            <strong>${snap.deviceCount} 台</strong>
+            <span>综合安全风险</span>
+            <strong class="${curRiskScore === 0 ? "ok" : "warn"}">${curRiskScore} 分 (${riskTag})</strong>
           </div>
           <div class="hpd-kpi-card">
             <span>60GHz 感应覆盖</span>
-            <strong class="${snap.radarOk ? "ok" : "warn"}">${snap.radarCoveragePct !== null ? `${snap.radarCoveragePct.toFixed(1)}%` : "92.0%+"}</strong>
+            <strong class="${snap.radarOk ? "ok" : "warn"}">${hasRadarDev ? `${covNum.toFixed(1)}%` : "0.0%"}</strong>
           </div>
           <div class="hpd-kpi-card">
-            <span>空间适配体检</span>
-            <strong class="${snap.issueCount === 0 ? "ok" : "warn"}">${snap.issueCount === 0 ? "全部顺畅" : `${snap.issueCount} 项待适配`}</strong>
+            <span>智家设备 / 防倒</span>
+            <strong class="${unanchoredCabs.length === 0 && snap.deviceCount > 0 ? "ok" : "warn"}">${snap.deviceCount} 台 | ${unanchoredCabs.length === 0 ? "已防倒" : `${unanchoredCabs.length} 柜未固定`}</strong>
           </div>
         </div>
+        <div class="hpd-btn-row" style="margin-top:8px;gap:6px;">
+          <button type="button" class="hpd-mini-btn" id="hpd-strip-all" style="flex:1;border-color:#d9b8ae;color:#8c3423;background:#fdf6f4;">拆除智家与防倒（模拟裸房测风险）</button>
+          <button type="button" class="hpd-mini-btn primary" id="hpd-install-all" style="flex:1;">按推荐一键安装与加固</button>
+        </div>
         ${
-          snap.needsAttention
+          showDelta
+            ? `
+          <div style="margin-top:8px;padding:8px 10px;border-radius:10px;background:#eef7f1;border:1px solid #b7d8c2;color:#234d34;font-size:11.5px;line-height:1.5;">
+            <b>安装前后量化风险对比（风险已显著降低）：</b><br>
+            综合风险 <b>${rDelta.before.riskScore} → ${rDelta.after.riskScore} 分</b> ｜ 感应覆盖 <b>${rDelta.before.radarCoveragePct}% → ${rDelta.after.radarCoveragePct}%</b> ｜ 未固定高柜 <b>${rDelta.before.unanchoredTallCount} → ${rDelta.after.unanchoredTallCount} 件</b>
+          </div>
+        `
+            : ""
+        }
+        ${
+          recItems.length
+            ? `
+          <div style="margin-top:8px;display:flex;flex-direction:column;gap:5px;">
+            ${recItems
+              .map(
+                (rc) => `
+              <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;padding:7px 9px;border-radius:9px;background:#fff8f5;border:1px solid #ecc6bc;">
+                <div style="min-width:0;">
+                  <div style="font-size:11.5px;font-weight:600;color:#8c3423;">⚠ ${escHtml(rc.title)}</div>
+                  <div style="font-size:10.5px;color:#6e5a54;">${escHtml(rc.desc)}</div>
+                </div>
+                <button type="button" class="hpd-mini-btn primary" data-hpd-rec-act="${rc.act}" style="flex-shrink:0;padding:4px 9px;font-size:11px;">${rc.label}</button>
+              </div>
+            `,
+              )
+              .join("")}
+          </div>
+        `
+            : ""
+        }
+        <details class="hpd-tech-details" style="margin-top:7px;" ${rawDevs.length === 0 ? "" : ""}>
+          <summary style="font-size:11px;">查看或单独拆除已装设备（当前 ${rawDevs.length} 台设备${tallCabs.length ? ` | ${tallCabs.length - unanchoredCabs.length}/${tallCabs.length} 件高柜已锚固` : ""}）</summary>
+          <div style="display:flex;flex-direction:column;gap:4px;margin-top:6px;">
+            ${
+              rawDevs.length
+                ? rawDevs
+                    .map(
+                      (d) => `
+                <div style="display:flex;align-items:center;justify-content:space-between;gap:6px;padding:5px 8px;border-radius:7px;background:#faf9f5;border:1px solid rgba(24,24,27,0.08);font-size:11px;">
+                  <span><b>${escHtml(d.name || devLabelMap[d.kind] || d.kind)}</b> <small style="color:#78756e;">(${escHtml(d.model || d.kind)})</small></span>
+                  <button type="button" class="hpd-mini-btn" data-hpd-remove-dev="${escHtml(d.id || "")}" data-hpd-remove-kind="${escHtml(d.kind || "")}" style="padding:2px 8px;font-size:10.5px;color:#8c3423;border-color:#e2c4bc;">拆除</button>
+                </div>
+              `,
+                    )
+                    .join("")
+                : `<div style="font-size:11px;color:#8c3423;padding:4px 6px;">当前为未装智家设备的毛坯/裸房状态，可点击上方「采纳安装」或「一键安装与加固」实时对比降险效果。</div>`
+            }
+            ${
+              tallCabs.length
+                ? `
+              <div style="display:flex;align-items:center;justify-content:space-between;gap:6px;padding:5px 8px;border-radius:7px;background:#faf9f5;border:1px solid rgba(24,24,27,0.08);font-size:11px;">
+                <span><b>高柜 L 型防震墙锚（${tallCabs.length - unanchoredCabs.length}/${tallCabs.length} 件已加固）</b></span>
+                <button type="button" class="hpd-mini-btn" id="hpd-toggle-anchors-btn" style="padding:2px 8px;font-size:10.5px;${unanchoredCabs.length === 0 ? "color:#8c3423;border-color:#e2c4bc;" : "color:#234d34;border-color:#b7d8c2;"}">${unanchoredCabs.length === 0 ? "拆除墙锚" : "加装墙锚"}</button>
+              </div>
+            `
+                : ""
+            }
+          </div>
+        </details>
+        ${
+          snap.blockedUnitCount > 0
             ? `
           <div class="hpd-heal-banner">
-            <span>发现 ${Math.max(1, snap.issueCount)} 处高柜遮挡或过道冲突，影响设备感应与通行</span>
+            <span>发现 ${snap.blockedUnitCount} 处高柜遮挡或过道冲突，影响设备感应与通行</span>
             <button type="button" class="hpd-heal-btn" id="hpd-auto-repair">一键适配空间与设备</button>
           </div>
         `
             : ""
         }
       </div>
+        `;
+      })()}
 
       <div class="hpd-tabs">
         <button type="button" class="hpd-tab ${activeTab === "plc" ? "active" : ""}" data-hpd-tab="plc">全屋智控</button>
@@ -1417,6 +1574,102 @@ export function initHarmonyPlcTwinDrawer(opts: HarmonyPlcTwinDrawerOptions) {
             : `已触发「${b.textContent?.trim().split("\n")[0] || mode}」全屋设备联动`,
         );
       });
+    });
+
+    // V24: Interactive Clear / Remove / Recommended-Install Risk Demo Controls
+    drawer.querySelector("#hpd-strip-all")?.addEventListener("click", async (e) => {
+      const btn = e.currentTarget as HTMLButtonElement;
+      btn.disabled = true;
+      try {
+        await opts.getSafetyPlugin?.()?.manageSmartDevices?.({ action: "clear_all" });
+        radarVisible = true;
+        render();
+      } finally {
+        btn.disabled = false;
+      }
+    });
+    drawer.querySelector("#hpd-install-all")?.addEventListener("click", async (e) => {
+      const btn = e.currentTarget as HTMLButtonElement;
+      btn.disabled = true;
+      try {
+        await opts.getSafetyPlugin?.()?.manageSmartDevices?.({
+          action: "install_recommended",
+          includeAnchors: true,
+        });
+        radarVisible = true;
+        opts.getSafetyPlugin?.()?.overlay?.show?.();
+        render();
+      } finally {
+        btn.disabled = false;
+      }
+    });
+    drawer.querySelectorAll<HTMLButtonElement>("[data-hpd-rec-act]").forEach((b) => {
+      b.addEventListener("click", async () => {
+        const act = b.dataset.hpdRecAct;
+        b.disabled = true;
+        try {
+          if (act === "install_radar") {
+            await opts.getSafetyPlugin?.()?.manageSmartDevices?.({
+              action: "install_recommended",
+              kinds: ["radar_60g"],
+              includeAnchors: false,
+            });
+            radarVisible = true;
+            opts.getSafetyPlugin?.()?.overlay?.show?.();
+          } else if (act === "install_anchors") {
+            await opts.getSafetyPlugin?.()?.manageSmartDevices?.({
+              action: "toggle_anchors",
+              anchored: true,
+            });
+          } else if (act === "install_night_kit") {
+            await opts.getSafetyPlugin?.()?.manageSmartDevices?.({
+              action: "install_recommended",
+              kinds: ["plc_host", "control_panel_s2", "sound_x", "magnetic_track_light", "smart_curtain"],
+              includeAnchors: false,
+            });
+          }
+          render();
+        } finally {
+          b.disabled = false;
+        }
+      });
+    });
+    drawer.querySelectorAll<HTMLButtonElement>("[data-hpd-remove-dev]").forEach((b) => {
+      b.addEventListener("click", async () => {
+        const devId = b.dataset.hpdRemoveDev || "";
+        const devKind = b.dataset.hpdRemoveKind || "";
+        b.disabled = true;
+        try {
+          await opts.getSafetyPlugin?.()?.manageSmartDevices?.({
+            action: "remove_device",
+            ...(devId ? { deviceId: devId } : {}),
+            ...(devKind ? { kind: devKind } : {}),
+          });
+          render();
+        } finally {
+          b.disabled = false;
+        }
+      });
+    });
+    drawer.querySelector("#hpd-toggle-anchors-btn")?.addEventListener("click", async (e) => {
+      const btn = e.currentTarget as HTMLButtonElement;
+      const curProj = opts.getProject();
+      const anyUnanchored = (curProj?.plan?.furniture || []).some(
+        (f: any) =>
+          Number(f.h || 0) >= 1400 &&
+          Number(f.h || 0) / Math.max(1, Math.min(Number(f.w || 500), Number(f.d || 500))) >= 2.0 &&
+          !(f.opt as any)?.wallAnchored,
+      );
+      btn.disabled = true;
+      try {
+        await opts.getSafetyPlugin?.()?.manageSmartDevices?.({
+          action: "toggle_anchors",
+          anchored: anyUnanchored,
+        });
+        render();
+      } finally {
+        btn.disabled = false;
+      }
     });
 
     // Tab 2: Radar & Seismic controls consolidated cleanly into S2 Hub

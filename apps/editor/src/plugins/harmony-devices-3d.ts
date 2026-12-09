@@ -223,9 +223,12 @@ export class HarmonyDevices3DController {
     const mf = (plan.source as any)?.multiFloor;
     const l2 = mf?.levels?.find((l: any) => l.level === 2) || mf?.levels?.[1];
     const elevM = ((l2?.elevationMm || 3200) as number) / 1000;
-    const devices: HarmonyDevice3DSpec[] = rawDevices.length
+    const isManaged = Boolean((plan.source as any)?.harmonyDevicesManaged);
+    const devices: HarmonyDevice3DSpec[] = isManaged
       ? rawDevices
-      : this.inferDefaultDevices(plan);
+      : rawDevices.length
+        ? rawDevices
+        : this.inferDefaultDevices(plan);
 
     this.activeDevices = devices;
     const modeCfg = HARMONY_SCENE_MODES[this.currentMode];

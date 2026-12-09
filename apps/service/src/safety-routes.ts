@@ -861,15 +861,23 @@ export function safetyRoutes(
     const geometry = checkScene(project.plan);
     const planSp = ((project.plan.source as any)?.safetyProfile || {}) as Partial<SafetyProfile>;
     const respectNonGeriatric = planSp.elderlyWheelchair === false && !(body as any).forceElderlyWheelchair;
+    const planRadarRemoved =
+      Boolean((planSp as any).radarUninstalled) ||
+      (Boolean((project.plan.source as any)?.harmonyDevicesManaged) &&
+        Array.isArray((project.plan.source as any)?.harmonyDevices) &&
+        !(project.plan.source as any).harmonyDevices.some((d: any) => d.kind === "radar_60g") &&
+        !(Array.isArray(planSp.radarSensors) && planSp.radarSensors.length > 0));
     const safety = auditSafety(project.plan, {
       ...planSp,
       ...body,
       ...(respectNonGeriatric ? { elderlyWheelchair: false } : {}),
       ...(Array.isArray(body.radarSensors)
-        ? { radarSensors: body.radarSensors }
-        : Array.isArray(planSp.radarSensors) && planSp.radarSensors.length
-          ? { radarSensors: planSp.radarSensors }
-          : {}),
+        ? { radarSensors: body.radarSensors, radarUninstalled: body.radarSensors.length === 0 && Boolean((body as any).radarUninstalled) }
+        : planRadarRemoved
+          ? { radarSensors: [], radarUninstalled: true }
+          : Array.isArray(planSp.radarSensors) && planSp.radarSensors.length
+            ? { radarSensors: planSp.radarSensors }
+            : {}),
       enabled: body.enabled ?? true,
     });
 
@@ -935,6 +943,375 @@ export function safetyRoutes(
     return {
       project: result.project,
       safetyAudit: auditSafety(result.project.plan),
+    };
+  });
+
+
+  // V24: Interactive Smart-Home & Anti-Topple Provisioning (clear / remove / recommend-install / toggle anchors)
+  const isTallCabinet = (f: any) =>
+    Number(f?.h || 0) >= 1400 &&
+    Number(f?.h || 0) / Math.max(1, Math.min(Number(f?.w || 500), Number(f?.d || 500))) >= 2.0 &&
+    !/plant|lamp|curtain|art|mirror|column|pillar|door|window/i.test(`${f?.key || ""} ${f?.type || ""}`);
+
+  const buildRecommendedDevicesForPlan = (plan: Plan) => {
+    const xs = (plan.nodes || []).map((n) => n.x);
+    const ys = (plan.nodes || []).map((n) => n.y);
+    const minX = xs.length ? Math.min(...xs) : 0;
+    const maxX = xs.length ? Math.max(...xs) : 4800;
+    const minY = ys.length ? Math.min(...ys) : 0;
+    const maxY = ys.length ? Math.max(...ys) : 4000;
+    const W = Math.max(2000, maxX - minX);
+    const D = Math.max(2000, maxY - minY);
+    const wallH = plan.height || 2750;
+    const mainRoom = plan.rooms?.[0]?.name || "主空间";
+
+    // Use real auditSafety optimal sensor synthesis to pick best non-occluded 60GHz radar spot(s)
+    const idealAudit = auditSafety(plan, {
+      enabled: true,
+      radarCheck: true,
+      radarUninstalled: false,
+      radarSensors: [],
+    });
+    const idealSensors = idealAudit.radar?.sensors || [];
+    const radarDevices = idealSensors.slice(0, 3).map((s, idx) => ({
+      id: `rec-radar-${idx + 1}`,
+      kind: "radar_60g",
+      name: idx === 0 ? "60GHz 跌倒看护雷达（推荐点位）" : `60GHz 跌倒看护雷达 ${idx + 1}`,
+      model: "HUAWEI AI 辅助康养传感器",
+      floor: 1,
+      x: Math.round(s.x),
+      y: Math.round(s.y),
+      z: Math.round(s.z || Math.min(wallH - 80, 2680)),
+      roomName: mainRoom,
+    }));
+
+    const tableHost =
+      (plan.furniture || []).find((f) => f.key === "nightstand") ||
+      (plan.furniture || []).find((f) => ["sideTable", "coffeeTable", "desk", "tvCabinet"].includes(f.key)) ||
+      (plan.furniture || []).find((f) => f.key === "wardrobe");
+    const sx = tableHost ? Math.round(tableHost.x) : Math.round(minX + W * 0.35);
+    const sy = tableHost ? Math.round(tableHost.y) : Math.round(minY + 460);
+    const sz = tableHost ? Math.round(tableHost.h || 540) : 540;
+
+    const hasWindow = (plan.openings || []).some((o) => o.type === "window");
+    const recs: any[] = [
+      ...radarDevices,
+      {
+        id: "rec-plc-host",
+        kind: "plc_host",
+        name: "华为全屋智能主机 PLC",
+        model: "HUAWEI Whole-Home Host EZ",
+        floor: 1,
+        x: Math.round(minX + 220),
+        y: Math.round(minY + Math.min(D - 450, Math.max(450, D * 0.78))),
+        z: 1400,
+        roomName: mainRoom,
+      },
+      {
+        id: "rec-s2-panel",
+        kind: "control_panel_s2",
+        name: "华为中控屏 S2（起夜与全屋联动）",
+        model: "HUAWEI Smart Control S2",
+        floor: 1,
+        x: Math.round(minX + 160),
+        y: Math.round(minY + Math.min(D - 800, Math.max(600, D * 0.62))),
+        z: 1350,
+        roomName: mainRoom,
+      },
+      {
+        id: "rec-soundx",
+        kind: "sound_x",
+        name: "床头语音呼救与助眠音箱",
+        model: "HUAWEI Sound X",
+        floor: 1,
+        x: sx,
+        y: sy,
+        z: sz,
+        roomName: mainRoom,
+      },
+      {
+        id: "rec-night-light",
+        kind: "magnetic_track_light",
+        name: "起夜 2700K 防眩感应柔光灯带",
+        model: "HUAWEI Smart Lighting 2700K",
+        floor: 1,
+        x: Math.round((minX + maxX) / 2),
+        y: Math.round((minY + maxY) / 2),
+        z: Math.round(wallH - 60),
+        roomName: mainRoom,
+      },
+    ];
+    if (hasWindow) {
+      recs.push({
+        id: "rec-curtain-motor",
+        kind: "smart_curtain",
+        name: "静音电动窗帘电机（晨起/睡眠联动）",
+        model: "HUAWEI Smart Curtain Motor",
+        floor: 1,
+        x: Math.round((minX + maxX) / 2),
+        y: Math.round(maxY - 190),
+        z: Math.round(wallH - 120),
+        roomName: mainRoom,
+      });
+    }
+    return recs;
+  };
+
+  const computePlanRiskSummary = (plan: Plan, safetyAud: ReturnType<typeof auditSafety>) => {
+    const src = (plan.source || {}) as any;
+    const isManaged = Boolean(src.harmonyDevicesManaged);
+    const devs: any[] = Array.isArray(src.harmonyDevices) ? src.harmonyDevices : [];
+    const hasRadar = isManaged
+      ? devs.some((d) => d.kind === "radar_60g") || (Array.isArray(src.safetyProfile?.radarSensors) && src.safetyProfile.radarSensors.length > 0 && !src.safetyProfile?.radarUninstalled)
+      : (safetyAud.radar?.sensors?.length || 0) > 0;
+    const radarCoveragePct = hasRadar
+      ? Math.round((safetyAud.radar?.coverageRatio ?? 0) * 1000) / 10
+      : 0;
+    const tallCabinets = (plan.furniture || []).filter(isTallCabinet);
+    const unanchoredTall = tallCabinets.filter((f) => !(f.opt as any)?.wallAnchored);
+    const hasPanelOrPlc = isManaged
+      ? devs.some((d) => d.kind === "control_panel_s2" || d.kind === "plc_host")
+      : true;
+    const hasSoundOrLight = isManaged
+      ? devs.some((d) => d.kind === "sound_x" || d.kind === "magnetic_track_light")
+      : true;
+    const hasNightLinkage = hasRadar && hasPanelOrPlc && hasSoundOrLight;
+    const geoBlocking = checkScene(plan).issues.filter((i: any) => i.level === "error").length;
+    const safetyBlocking = (safetyAud.issues || []).filter((i: any) => i.level === "error" && i.blocking !== false).length;
+
+    let riskScore = 0;
+    if (!hasRadar || radarCoveragePct === 0) riskScore += 35;
+    else if (radarCoveragePct < 85) riskScore += 22;
+    if (unanchoredTall.length > 0) riskScore += Math.min(35, unanchoredTall.length * 20);
+    if (!hasNightLinkage) riskScore += 20;
+    if (geoBlocking > 0) riskScore += Math.min(25, geoBlocking * 15);
+    riskScore = Math.min(100, Math.round(riskScore));
+
+    const riskLevel = riskScore >= 50 ? "高风险" : riskScore >= 20 ? "中风险" : "安全达标";
+
+    const recommendations: Array<{
+      id: string;
+      title: string;
+      severity: "high" | "medium";
+      riskText: string;
+      ctaLabel: string;
+      actionPayload: Record<string, any>;
+    }> = [];
+    if (!hasRadar || radarCoveragePct < 85) {
+      recommendations.push({
+        id: "rec_radar",
+        title: !hasRadar ? "缺失 60GHz 顶装跌倒看护雷达" : `顶装雷达覆盖不足（${radarCoveragePct.toFixed(1)}%）`,
+        severity: "high",
+        riskText: !hasRadar
+          ? "地面跌倒监测覆盖率 0.0%，独居老人起夜摔倒无法自动告警"
+          : "存在高柜视线盲区，建议按系统推荐点位部署雷达",
+        ctaLabel: "采纳推荐安装雷达",
+        actionPayload: { action: "install_recommended", kinds: ["radar_60g"], includeAnchors: false },
+      });
+    }
+    if (unanchoredTall.length > 0) {
+      recommendations.push({
+        id: "rec_anchors",
+        title: `${unanchoredTall.length} 件高柜未做靠墙防倒加固`,
+        severity: "high",
+        riskText: `${unanchoredTall.map((f) => f.name).slice(0, 2).join("、")} 在 7 度地震下存在倾倒砸伤或堵门风险（GB 50011）`,
+        ctaLabel: "采纳推荐加装墙锚",
+        actionPayload: { action: "toggle_anchors", anchored: true },
+      });
+    }
+    if (!hasPanelOrPlc || !hasSoundOrLight) {
+      recommendations.push({
+        id: "rec_night_care",
+        title: "缺少起夜柔光与床头语音呼救联动",
+        severity: "medium",
+        riskText: "夜间下床摸黑易磕绊跌倒，建议安装华为 PLC 主机、中控屏 S2、2700K 起夜灯带与床头 Sound X",
+        ctaLabel: "采纳推荐安装联动套件",
+        actionPayload: {
+          action: "install_recommended",
+          kinds: ["plc_host", "control_panel_s2", "sound_x", "magnetic_track_light", "smart_curtain"],
+          includeAnchors: false,
+        },
+      });
+    }
+
+    return {
+      riskScore,
+      riskLevel,
+      radarCoveragePct,
+      radarCount: hasRadar ? (isManaged ? devs.filter((d) => d.kind === "radar_60g").length : (safetyAud.radar?.sensors?.length || 1)) : 0,
+      deviceCount: isManaged ? devs.length : Math.max(devs.length, 4),
+      unanchoredTallCount: unanchoredTall.length,
+      totalTallCount: tallCabinets.length,
+      hasNightLinkage,
+      blockingCount: geoBlocking + safetyBlocking,
+      recommendations,
+    };
+  };
+
+  app.post("/api/projects/:id/smart-devices", async (req) => {
+    const id = (req.params as any).id;
+    const project = store.get(id);
+    const body = (req.body || {}) as {
+      action?: "clear_all" | "remove_device" | "install_recommended" | "toggle_anchors";
+      deviceId?: string;
+      kind?: string;
+      kinds?: string[];
+      includeAnchors?: boolean;
+      anchored?: boolean;
+      operationId?: string;
+      baseRevision?: number;
+    };
+    const action = body.action || "install_recommended";
+    const beforeSp = ((project.plan.source as any)?.safetyProfile || {}) as any;
+    const beforeAudit = auditSafety(project.plan, { ...beforeSp, enabled: true, radarCheck: true });
+    const beforeRisk = computePlanRiskSummary(project.plan, beforeAudit);
+
+    const nextSource = clone(project.plan.source || { kind: "safety-profile" }) as any;
+    const existingDevices: any[] = Array.isArray(nextSource.harmonyDevices)
+      ? clone(nextSource.harmonyDevices)
+      : nextSource.harmonyDevicesManaged
+        ? []
+        : buildRecommendedDevicesForPlan(project.plan);
+
+    const commands: any[] = [];
+    let summary = "更新华为智家设备与安全加固配置";
+
+    if (action === "clear_all") {
+      nextSource.harmonyDevicesManaged = true;
+      nextSource.harmonyDevices = [];
+      nextSource.safetyProfile = {
+        ...(nextSource.safetyProfile || {}),
+        enabled: true,
+        elderlyWheelchair: nextSource.safetyProfile?.elderlyWheelchair ?? true,
+        seismicIntensity: nextSource.safetyProfile?.seismicIntensity ?? 7,
+        radarCheck: true,
+        minRadarCoverageRatio: nextSource.safetyProfile?.minRadarCoverageRatio ?? 0.85,
+        radarUninstalled: true,
+        radarSensors: [],
+      };
+      commands.push({ type: "project", patch: { source: nextSource } });
+      for (const f of (project.plan.furniture || []).filter(isTallCabinet)) {
+        commands.push({
+          type: "update",
+          collection: "furniture",
+          id: f.id,
+          patch: { opt: { ...(f.opt || {}), wallAnchored: false } },
+        });
+      }
+      summary = "已拆除全部智家设备并移除高柜防倒锚固（恢复裸房状态以便风险检测）";
+    } else if (action === "remove_device") {
+      nextSource.harmonyDevicesManaged = true;
+      const filtered = existingDevices.filter((d) => {
+        if (body.deviceId && d.id === body.deviceId) return false;
+        if (!body.deviceId && body.kind && d.kind === body.kind) return false;
+        return true;
+      });
+      nextSource.harmonyDevices = filtered;
+      const remainingRadars = filtered.filter((d) => d.kind === "radar_60g");
+      nextSource.safetyProfile = {
+        ...(nextSource.safetyProfile || {}),
+        enabled: true,
+        radarCheck: true,
+        radarUninstalled: remainingRadars.length === 0,
+        radarSensors: remainingRadars.map((r) => ({
+          id: r.id,
+          x: r.x,
+          y: r.y,
+          z: r.z,
+          fovDeg: 130,
+          maxRangeMm: 6800,
+        })),
+      };
+      commands.push({ type: "project", patch: { source: nextSource } });
+      summary = body.kind === "radar_60g" ? "已拆除顶装 60GHz 跌倒看护雷达" : "已拆除指定华为智家设备";
+    } else if (action === "toggle_anchors") {
+      const anchored = body.anchored ?? true;
+      for (const f of (project.plan.furniture || []).filter(isTallCabinet)) {
+        commands.push({
+          type: "update",
+          collection: "furniture",
+          id: f.id,
+          patch: { opt: { ...(f.opt || {}), wallAnchored: Boolean(anchored) } },
+        });
+      }
+      summary = anchored
+        ? `已为 ${commands.length} 件高柜加装 L 型防震墙锚`
+        : `已移除 ${commands.length} 件高柜的防震墙锚（可演练地震倾倒风险）`;
+    } else {
+      // install_recommended
+      nextSource.harmonyDevicesManaged = true;
+      const recAll = buildRecommendedDevicesForPlan(project.plan);
+      const wantKinds = Array.isArray(body.kinds) && body.kinds.length ? new Set(body.kinds) : null;
+      const toAdd = wantKinds ? recAll.filter((d) => wantKinds.has(d.kind)) : recAll;
+      const merged = [...existingDevices];
+      for (const cand of toAdd) {
+        if (cand.kind === "radar_60g") {
+          const alreadyNear = merged.some(
+            (m) => m.kind === "radar_60g" && Math.hypot((m.x || 0) - cand.x, (m.y || 0) - cand.y) < 600,
+          );
+          if (!alreadyNear) merged.push(cand);
+        } else if (!merged.some((m) => m.kind === cand.kind)) {
+          merged.push(cand);
+        }
+      }
+      nextSource.harmonyDevices = merged;
+      const allRadars = merged.filter((d) => d.kind === "radar_60g");
+      nextSource.safetyProfile = {
+        ...(nextSource.safetyProfile || {}),
+        enabled: true,
+        elderlyWheelchair: nextSource.safetyProfile?.elderlyWheelchair ?? true,
+        seismicIntensity: nextSource.safetyProfile?.seismicIntensity ?? 7,
+        radarCheck: true,
+        minRadarCoverageRatio: nextSource.safetyProfile?.minRadarCoverageRatio ?? 0.85,
+        radarUninstalled: allRadars.length === 0,
+        radarSensors: allRadars.map((r) => ({
+          id: r.id,
+          x: r.x,
+          y: r.y,
+          z: r.z,
+          fovDeg: 130,
+          maxRangeMm: 6800,
+        })),
+      };
+      commands.push({ type: "project", patch: { source: nextSource } });
+      const doAnchors = body.includeAnchors ?? !wantKinds;
+      if (doAnchors) {
+        for (const f of (project.plan.furniture || []).filter(isTallCabinet)) {
+          commands.push({
+            type: "update",
+            collection: "furniture",
+            id: f.id,
+            patch: { opt: { ...(f.opt || {}), wallAnchored: true } },
+          });
+        }
+      }
+      summary = wantKinds
+        ? "已按系统推荐完成指定防护设备安装"
+        : "已按系统推荐一键安装全套华为智家设备并完成高柜防倒加固";
+    }
+
+    const result = commands.length
+      ? store.mutate(id, "commands", {
+          operationId: body.operationId || `smart-dev-${crypto.randomUUID()}`,
+          baseRevision: body.baseRevision ?? project.revision,
+          summary,
+          commands,
+        })
+      : { project, replayed: false };
+
+    if (!result.replayed) notify(id, result.project.revision);
+    const afterSp = ((result.project.plan.source as any)?.safetyProfile || {}) as any;
+    const afterAudit = auditSafety(result.project.plan, { ...afterSp, enabled: true, radarCheck: true });
+    const afterRisk = computePlanRiskSummary(result.project.plan, afterAudit);
+
+    return {
+      ok: true,
+      action,
+      summary,
+      project: result.project,
+      safetyAudit: afterAudit,
+      beforeRisk,
+      afterRisk,
     };
   });
 

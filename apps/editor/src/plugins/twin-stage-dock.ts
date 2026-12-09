@@ -348,6 +348,7 @@ export function initTwinStageDock(host: TwinStageDockHost) {
             <button type="button" class="tsd-btn active" data-tsd-int="7">7度设防</button>
             <button type="button" class="tsd-btn" data-tsd-int="8">8度强震</button>
             <button type="button" class="tsd-btn primary" id="tsd-quake-start"><svg width="12" height="12" viewBox="0 0 24 24" fill="currentColor"><polygon points="6 3 20 12 6 21 6 3"/></svg><span>开始震动测试</span></button>
+            <button type="button" class="tsd-btn" id="tsd-anchor-toggle"><span>拆除高柜防倒锚固</span></button>
             <button type="button" class="tsd-btn" id="tsd-quake-slow">0.5x 慢动作</button>
             <button type="button" class="tsd-btn" id="tsd-quake-reset"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/><path d="M3 3v5h5"/></svg><span>恢复原位</span></button>
           </div>
@@ -363,6 +364,7 @@ export function initTwinStageDock(host: TwinStageDockHost) {
           <div class="tsd-group">
             <span class="tsd-pill" id="tsd-radar-kpi">感应覆盖测算中…</span>
             <button type="button" class="tsd-btn primary" id="tsd-radar-scan"><span>重新测算范围</span></button>
+            <button type="button" class="tsd-btn" id="tsd-radar-toggle"><span>拆除顶装雷达（测盲区）</span></button>
             <button type="button" class="tsd-btn" id="tsd-radar-night"><span>模拟夜间起夜亮柔光</span></button>
             <button type="button" class="tsd-btn danger" id="tsd-radar-heal" hidden><span>自动移开高柜遮挡</span></button>
           </div>
@@ -766,11 +768,79 @@ export function initTwinStageDock(host: TwinStageDockHost) {
     quakeReadout.textContent = `已将全部家具恢复原位`;
   });
 
+  // V24: Seismic Anchor Toggle & Radar Install/Remove Toggle
+  const anchorToggleBtn = dock.querySelector<HTMLButtonElement>("#tsd-anchor-toggle")!;
+  const syncAnchorToggleBtn = () => {
+    const plan = host.getProject()?.plan;
+    const tall = (plan?.furniture || []).filter(
+      (f: any) =>
+        Number(f.h || 0) >= 1400 &&
+        Number(f.h || 0) / Math.max(1, Math.min(Number(f.w || 500), Number(f.d || 500))) >= 2.0 &&
+        !/plant|lamp|curtain|art|mirror|column|pillar|door|window/i.test(`${f.key || ""} ${f.type || ""}`),
+    );
+    const unanchored = tall.filter((f: any) => !(f.opt as any)?.wallAnchored);
+    if (!tall.length) {
+      anchorToggleBtn.hidden = true;
+      return;
+    }
+    anchorToggleBtn.hidden = false;
+    if (unanchored.length > 0) {
+      anchorToggleBtn.textContent = `按推荐加装防倒墙锚（${unanchored.length} 柜待加固）`;
+      anchorToggleBtn.classList.add("primary");
+      anchorToggleBtn.classList.remove("danger");
+      quakeReadout.textContent = `警告：${unanchored.length} 组高柜未防倒固定，可先震动演练看倾倒风险`;
+      quakeReadout.classList.add("alert");
+    } else {
+      anchorToggleBtn.textContent = `拆除高柜防倒锚固（测未加固倾倒）`;
+      anchorToggleBtn.classList.remove("primary");
+      anchorToggleBtn.classList.remove("danger");
+    }
+  };
+  anchorToggleBtn.addEventListener("click", async () => {
+    const plan = host.getProject()?.plan;
+    const anyUnanchored = (plan?.furniture || []).some(
+      (f: any) =>
+        Number(f.h || 0) >= 1400 &&
+        Number(f.h || 0) / Math.max(1, Math.min(Number(f.w || 500), Number(f.d || 500))) >= 2.0 &&
+        !(f.opt as any)?.wallAnchored,
+    );
+    anchorToggleBtn.disabled = true;
+    try {
+      await host.getSafetyPlugin()?.manageSmartDevices?.({
+        action: "toggle_anchors",
+        anchored: anyUnanchored,
+      });
+      syncAnchorToggleBtn();
+    } finally {
+      anchorToggleBtn.disabled = false;
+    }
+  });
+
   // --- Pane 3: 60GHz Radar Field ---
   const radarKpi = dock.querySelector<HTMLElement>("#tsd-radar-kpi")!;
   const radarHealBtn = dock.querySelector<HTMLButtonElement>("#tsd-radar-heal")!;
+  const radarToggleBtn = dock.querySelector<HTMLButtonElement>("#tsd-radar-toggle")!;
   const refreshRadarKpi = () => {
+    const plan = host.getProject()?.plan;
     const aud = host.getSafetyPlugin()?.getLastAudit?.();
+    const isManaged = Boolean((plan?.source as any)?.harmonyDevicesManaged);
+    const radarRemoved =
+      Boolean((plan?.source as any)?.safetyProfile?.radarUninstalled) ||
+      (isManaged &&
+        Array.isArray((plan?.source as any)?.harmonyDevices) &&
+        !(plan?.source as any).harmonyDevices.some((d: any) => d.kind === "radar_60g"));
+    const sensorsLen = aud?.safetyAudit?.radar?.sensors?.length;
+    const noRadar = radarRemoved || sensorsLen === 0;
+    if (noRadar) {
+      radarKpi.textContent = "未安装顶装雷达（覆盖率 0.0%，存在跌倒监护盲区）";
+      radarKpi.classList.add("alert");
+      radarHealBtn.hidden = true;
+      radarToggleBtn.textContent = "按推荐安装 60GHz 雷达";
+      radarToggleBtn.classList.add("primary");
+      return;
+    }
+    radarToggleBtn.textContent = "拆除顶装雷达（测无感应盲区）";
+    radarToggleBtn.classList.remove("primary");
     const ratio = aud?.safetyAudit?.radar?.coverageRatio;
     if (typeof ratio === "number") {
       const pct = (ratio * 100).toFixed(1);
@@ -780,6 +850,39 @@ export function initTwinStageDock(host: TwinStageDockHost) {
       radarHealBtn.hidden = ok;
     }
   };
+  radarToggleBtn.addEventListener("click", async () => {
+    const plan = host.getProject()?.plan;
+    const isManaged = Boolean((plan?.source as any)?.harmonyDevicesManaged);
+    const noRadar =
+      Boolean((plan?.source as any)?.safetyProfile?.radarUninstalled) ||
+      (isManaged &&
+        Array.isArray((plan?.source as any)?.harmonyDevices) &&
+        !(plan?.source as any).harmonyDevices.some((d: any) => d.kind === "radar_60g"));
+    radarToggleBtn.disabled = true;
+    try {
+      if (noRadar) {
+        await host.getSafetyPlugin()?.manageSmartDevices?.({
+          action: "install_recommended",
+          kinds: ["radar_60g"],
+          includeAnchors: false,
+        });
+        host.getSafetyPlugin()?.overlay?.show?.();
+      } else {
+        await host.getSafetyPlugin()?.manageSmartDevices?.({
+          action: "remove_device",
+          kind: "radar_60g",
+        });
+      }
+      refreshRadarKpi();
+      syncAnchorToggleBtn();
+    } finally {
+      radarToggleBtn.disabled = false;
+    }
+  });
+  window.addEventListener("actiscape:smart-devices-changed", () => {
+    refreshRadarKpi();
+    syncAnchorToggleBtn();
+  });
   dock.querySelector("#tsd-radar-scan")?.addEventListener("click", async () => {
     await host.getSafetyPlugin()?.runAudit?.();
     refreshRadarKpi();
@@ -831,6 +934,8 @@ export function initTwinStageDock(host: TwinStageDockHost) {
       radarKpi.classList.remove("alert");
       radarHealBtn.hidden = true;
       lastScriptKey = "";
+      syncAnchorToggleBtn();
+      refreshRadarKpi();
       harmonyLiveEl.textContent = "华为全屋预调试就绪｜点击上方站点或开始试住触发实景联动";
       if (activeTab !== "radar") {
         host.getSafetyPlugin()?.overlay?.hide?.();

@@ -232,13 +232,18 @@ export class ThreeView {
     this.isIntegratedGpu = integrated || software;
     const params = new URLSearchParams(location.search);
     this.isDebugMode = params.has("debug");
-    const forceRealism = params.has("realism") || params.has("pathtrace");
+    const isCinema = params.has("cinema");
+    if (isCinema && typeof document !== "undefined") {
+      document.body.classList.add("cinema-mode");
+    }
+    const forceRealism = params.has("realism") || params.has("pathtrace") || isCinema;
     const useRealism = options.realism && (!software || forceRealism);
     this.softwareRendering = software && !useRealism;
     this.renderer.setPixelRatio(
-      software ? 1 : Math.min(devicePixelRatio, integrated ? 1.0 : useRealism ? 1.25 : 1.5),
+      software ? 1 : isCinema ? Math.min(devicePixelRatio, 1.5) : Math.min(devicePixelRatio, integrated ? 1.0 : useRealism ? 1.25 : 1.5),
     );
     (window as any).__actiscapeThreeView = this;
+    this.installCinemaApi();
     this.renderer.shadowMap.enabled = true;
     this.renderer.shadowMap.autoUpdate = false;
     this.renderer.shadowMap.needsUpdate = true;
@@ -367,8 +372,8 @@ export class ThreeView {
         this.camera,
         {
           alwaysUltra: wantUltra,
-          // Hardware GPUs automatically accumulate half-res GTAO + SMAA after camera settles (260ms)
-          enableSettledAO: wantUltra || !this.isIntegratedGpu,
+          // Hardware GPUs (and ?cinema=1 showcase mode) accumulate half-res GTAO + SMAA after camera settles
+          enableSettledAO: wantUltra || isCinema || !this.isIntegratedGpu,
         },
         () => this.invalidate(),
       );
@@ -1060,25 +1065,25 @@ export class ThreeView {
       this.scene.background = createStudioBackdropTexture(this.lightingMood);
     }
     if ("environmentIntensity" in this.scene) {
-      (this.scene as any).environmentIntensity = nightSleep ? 0.15 : evening ? 0.42 : 1.02;
+      (this.scene as any).environmentIntensity = nightSleep ? 0.08 : evening ? 0.36 : 1.02;
     }
     this.renderer.toneMappingExposure = this.realism
-      ? (nightSleep ? 0.74 : evening ? 0.92 : 1.08)
-      : (nightSleep ? 0.76 : evening ? 0.94 : 1.18);
-    this.sunLight.color.set(nightSleep ? "#4f6da8" : evening ? "#94b0e0" : "#fff1dc");
+      ? (nightSleep ? 0.78 : evening ? 0.94 : 1.09)
+      : (nightSleep ? 0.78 : evening ? 0.95 : 1.18);
+    this.sunLight.color.set(nightSleep ? "#3b568f" : evening ? "#8daae0" : "#ffeed4");
     this.sunLight.intensity = this.realism
-      ? (nightSleep ? 0.14 : evening ? 0.52 : 2.52)
-      : (nightSleep ? 0.18 : evening ? 0.62 : 2.62);
-    this.fillLight.color.set(nightSleep ? "#334b78" : evening ? "#6884b8" : "#dceaff");
-    this.fillLight.intensity = nightSleep ? 0.10 : evening ? 0.26 : (this.realism ? 0.64 : 0.34);
-    this.hemiLight.color.set(nightSleep ? "#3b558a" : evening ? "#6b88bd" : "#fffaf2");
-    this.hemiLight.groundColor.set(nightSleep ? "#5c4028" : evening ? "#7d5e40" : "#8f7f6e");
+      ? (nightSleep ? 0.07 : evening ? 0.48 : 2.74)
+      : (nightSleep ? 0.11 : evening ? 0.58 : 2.70);
+    this.fillLight.color.set(nightSleep ? "#283e68" : evening ? "#6280b8" : "#d6e6ff");
+    this.fillLight.intensity = nightSleep ? 0.06 : evening ? 0.24 : (this.realism ? 0.50 : 0.30);
+    this.hemiLight.color.set(nightSleep ? "#30497c" : evening ? "#6684bc" : "#fff9f0");
+    this.hemiLight.groundColor.set(nightSleep ? "#6b4826" : evening ? "#856240" : "#917e6a");
     this.hemiLight.intensity = this.realism
-      ? (nightSleep ? 0.16 : evening ? 0.38 : 0.66)
-      : (nightSleep ? 0.34 : evening ? 0.82 : 2.08);
+      ? (nightSleep ? 0.11 : evening ? 0.34 : 0.56)
+      : (nightSleep ? 0.28 : evening ? 0.78 : 1.98);
 
     for (const cm of this.coveMaterials) {
-      cm.emissiveIntensity = nightSleep ? 2.4 : evening ? 4.2 : 1.6;
+      cm.emissiveIntensity = nightSleep ? 3.8 : evening ? 4.6 : 1.7;
     }
     // Cap active interior PointLights to <=3 in evening to stay smooth on integrated GPUs;
     // in night_sleep mode, dim overhead interior lamps down so 2700K under-bed & floor guide lights lead the scene.
@@ -1101,7 +1106,7 @@ export class ThreeView {
         const mats = Array.isArray(obj.material) ? obj.material : [obj.material];
         for (const m of mats) {
           if (m instanceof THREE.MeshStandardMaterial && m.userData?.isAmbientLightStrip) {
-            m.emissiveIntensity = nightSleep ? 3.2 : evening ? 4.2 : 1.25;
+            m.emissiveIntensity = nightSleep ? 5.8 : evening ? 4.6 : 1.3;
           }
           if (m instanceof THREE.MeshBasicMaterial && m.userData?.isWindowDaylightGlow) {
             m.opacity = nightSleep ? 0.02 : evening ? 0.04 : 0.26;
@@ -1111,11 +1116,11 @@ export class ThreeView {
       }
     });
     lamps.sort((a, b) => b.base - a.base);
-    const maxActive = nightSleep ? 2 : evening ? 4 : 1;
-    const lampScale = nightSleep ? 0.12 : evening ? 2.65 : 0.85;
+    const maxActive = nightSleep ? 3 : evening ? 4 : 1;
+    const lampScale = nightSleep ? 0.56 : evening ? 2.95 : 0.88;
     const chosen: THREE.Vector3[] = [];
     for (const entry of lamps) {
-      entry.light.color.set(nightSleep ? "#ff9e3b" : evening ? "#ffdca8" : "#fff7eb");
+      entry.light.color.set(nightSleep ? "#ff9428" : evening ? "#ffd194" : "#fff7eb");
       const farEnough = chosen.every((p) => p.distanceTo(entry.pos) >= 1.6);
       if (entry.base > 0 && chosen.length < maxActive && farEnough) {
         entry.light.intensity = entry.base * lampScale;
@@ -4152,6 +4157,92 @@ export class ThreeView {
       label.visible = visible && !this.walking && this.cameraPreset !== "eyelevel";
     }
     this.invalidate();
+  }
+
+  private installCinemaApi(): void {
+    const self = this;
+    const computeSceneMetrics = () => {
+      const box = new THREE.Box3().setFromObject(self.root);
+      if (box.isEmpty()) {
+        return { center: self.controls.target.clone(), radius: 6.5 };
+      }
+      const center = box.getCenter(new THREE.Vector3());
+      const size = box.getSize(new THREE.Vector3());
+      center.y = Math.max(0.6, size.y * 0.32);
+      const radius = Math.max(4.8, Math.hypot(size.x, size.z) * 0.88 + size.y * 0.42);
+      return { center, radius };
+    };
+
+    const setSpherical = (center: THREE.Vector3, azDeg: number, polarDeg: number, dist: number) => {
+      const az = (azDeg * Math.PI) / 180;
+      const pol = (Math.max(12, Math.min(82, polarDeg)) * Math.PI) / 180;
+      const sinP = Math.sin(pol);
+      self.controls.target.copy(center);
+      self.camera.position.set(
+        center.x + dist * sinP * Math.sin(az),
+        center.y + dist * Math.cos(pol),
+        center.z + dist * sinP * Math.cos(az),
+      );
+      self.camera.lookAt(center);
+      self.controls.update();
+      self.updateWallCutaway();
+      self.invalidate();
+    };
+
+    (window as any).__actiscapeCinema = {
+      setCleanStage(on: boolean) {
+        if (typeof document !== "undefined") {
+          document.body.classList.toggle("cinema-clean", Boolean(on));
+        }
+        self.setLabelsVisible(!on);
+        window.dispatchEvent(new Event("resize"));
+        self.invalidate();
+      },
+      setLabels(on: boolean) {
+        self.setLabelsVisible(Boolean(on));
+      },
+      setMood(mood: LightingMood) {
+        self.setLightingMood(mood);
+      },
+      setCutaway(on: boolean) {
+        self.cutawayEnabled = Boolean(on);
+        self.updateWallCutaway();
+        self.invalidate();
+      },
+      snapOrbit(azDeg: number, polarDeg: number, radiusScale = 1.0) {
+        const { center, radius } = computeSceneMetrics();
+        setSpherical(center, azDeg, polarDeg, radius * radiusScale);
+      },
+      dollyOrbit(
+        startAzDeg: number,
+        endAzDeg: number,
+        startPolarDeg: number,
+        endPolarDeg: number,
+        startScale = 1.0,
+        endScale = 0.94,
+        durationMs = 5500,
+      ): Promise<void> {
+        const { center, radius } = computeSceneMetrics();
+        return new Promise((resolve) => {
+          const t0 = performance.now();
+          const step = (now: number) => {
+            const u = Math.max(0, Math.min(1, (now - t0) / Math.max(120, durationMs)));
+            // Smooth sine ease-in-out for cinema dolly motion
+            const e = 0.5 - 0.5 * Math.cos(Math.PI * u);
+            const az = startAzDeg + (endAzDeg - startAzDeg) * e;
+            const pol = startPolarDeg + (endPolarDeg - startPolarDeg) * e;
+            const sc = startScale + (endScale - startScale) * e;
+            setSpherical(center, az, pol, radius * sc);
+            if (u < 1) {
+              requestAnimationFrame(step);
+            } else {
+              resolve();
+            }
+          };
+          requestAnimationFrame(step);
+        });
+      },
+    };
   }
 
 }

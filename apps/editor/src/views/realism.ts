@@ -26,20 +26,20 @@ export function createStudioBackdropTexture(mood: LightingMood): THREE.CanvasTex
   const ctx = canvas.getContext("2d")!;
   const grad = ctx.createLinearGradient(0, 0, 0, 512);
   if (mood === "night_sleep") {
-    grad.addColorStop(0.0, "#080c15");
-    grad.addColorStop(0.42, "#0f1726");
-    grad.addColorStop(0.64, "#161f30");
-    grad.addColorStop(1.0, "#090d14");
+    grad.addColorStop(0.0, "#050811");
+    grad.addColorStop(0.42, "#0b1222");
+    grad.addColorStop(0.65, "#131c30");
+    grad.addColorStop(1.0, "#060911");
   } else if (mood === "evening") {
-    grad.addColorStop(0.0, "#121826");
-    grad.addColorStop(0.46, "#1f273a");
-    grad.addColorStop(0.62, "#2b2b3a");
-    grad.addColorStop(1.0, "#141821");
+    grad.addColorStop(0.0, "#101624");
+    grad.addColorStop(0.46, "#1d2538");
+    grad.addColorStop(0.62, "#2b2938");
+    grad.addColorStop(1.0, "#121620");
   } else {
-    grad.addColorStop(0.0, "#d7e0ea");
-    grad.addColorStop(0.44, "#ebeff3");
-    grad.addColorStop(0.60, "#f5f2eb");
-    grad.addColorStop(1.0, "#d7d2c8");
+    grad.addColorStop(0.0, "#d5dfe9");
+    grad.addColorStop(0.44, "#eceff2");
+    grad.addColorStop(0.60, "#f7f3ea");
+    grad.addColorStop(1.0, "#d9d1c4");
   }
   ctx.fillStyle = grad;
   ctx.fillRect(0, 0, 64, 512);
@@ -56,7 +56,7 @@ export class RealismPipeline {
   private gtao?: GTAOPass;
   private environmentTarget: THREE.WebGLRenderTarget;
   private alwaysUltra: boolean;
-  private targetBlend = 0.58;
+  private targetBlend = 0.65;
   private mood: LightingMood = "day";
 
   private lastW = 1;
@@ -161,7 +161,7 @@ export class RealismPipeline {
     this.scene.backgroundIntensity = 1.0;
     if ("environmentIntensity" in this.scene) {
       (this.scene as any).environmentIntensity =
-        mood === "night_sleep" ? 0.44 : mood === "evening" ? 0.22 : 1.05;
+        mood === "night_sleep" ? 0.10 : mood === "evening" ? 0.34 : 1.05;
     }
   }
 

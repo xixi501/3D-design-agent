@@ -5672,3 +5672,42 @@ html body.mode-harmony-hub footer {
   font-size: 15px !important;
   letter-spacing: 0.01em !important;
 }
+
+/* === V25 Cinema Recording Mode (Strictly scoped to ?cinema=1) === */
+body.cinema-mode,
+body.cinema-mode * {
+  scrollbar-width: none !important;
+}
+body.cinema-mode ::-webkit-scrollbar {
+  display: none !important;
+}
+body.cinema-clean #topbar,
+body.cinema-clean .topbar,
+body.cinema-clean .chat-drawer,
+body.cinema-clean #chat-drawer,
+body.cinema-clean .harmony-plc-drawer,
+body.cinema-clean #harmony-plc-drawer,
+body.cinema-clean #remy-banner,
+body.cinema-clean .remy-floating-bar,
+body.cinema-clean .stage-actions,
+body.cinema-clean .stage-footer,
+body.cinema-clean .twin-stage-dock,
+body.cinema-clean #twin-stage-dock,
+body.cinema-clean .floor-switcher,
+body.cinema-clean #save-toast,
+body.cinema-clean .status-toast,
+body.cinema-clean .onboarding-banner {
+  opacity: 0 !important;
+  pointer-events: none !important;
+  visibility: hidden !important;
+}
+body.cinema-clean #viewport {
+  position: fixed !important;
+  inset: 0 !important;
+  width: 100vw !important;
+  height: 100vh !important;
+  border: none !important;
+  border-radius: 0 !important;
+  box-shadow: none !important;
+  z-index: 40 !important;
+}

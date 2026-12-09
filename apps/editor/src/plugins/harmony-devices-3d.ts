@@ -207,6 +207,14 @@ export class HarmonyDevices3DController {
     this.group.add(this.plcLinesGroup);
   }
 
+  public syncFromPlanImmediate(plan: Plan) {
+    if (this.syncDeferTimer) {
+      window.clearTimeout(this.syncDeferTimer);
+      this.syncDeferTimer = null;
+    }
+    this._syncFromPlanNow(plan);
+  }
+
   public syncFromPlan(plan: Plan) {
     if (this.syncDeferTimer !== null) {
       window.clearTimeout(this.syncDeferTimer);

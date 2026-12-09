@@ -1756,7 +1756,7 @@ export function initSafetyTwinPlugin(host: SafetyTwinHostBridge) {
           }
         }
         await host.openProject(res.project);
-        harmony3d.syncFromPlan(res.project.plan);
+        harmony3d.syncFromPlanImmediate(res.project.plan);
         const auditPayload = {
           projectId: res.project.id,
           revision: res.project.revision,

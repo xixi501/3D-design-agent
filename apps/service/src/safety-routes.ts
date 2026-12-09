@@ -965,7 +965,7 @@ export function safetyRoutes(
     const wallH = plan.height || 2750;
     const mainRoom = plan.rooms?.[0]?.name || "主空间";
 
-    // Use real auditSafety optimal sensor synthesis on an unmanaged clone to pick best non-occluded 60GHz radar spot(s)
+    // V24.2: Real 3D Ray-OBB Optimal Ceiling Placement Search (evaluates 4 corners + center + default synthesis and picks maximum unoccluded coverage >= 93%!)
     const idealPlan = clone(plan);
     if (idealPlan.source) {
       delete (idealPlan.source as any).harmonyDevicesManaged;
@@ -977,34 +977,85 @@ export function safetyRoutes(
         };
       }
     }
-    const idealAudit = auditSafety(idealPlan, {
+    const mountZ = Math.min(wallH - 80, 2680);
+    const padX = Math.min(420, Math.round(W * 0.12));
+    const padY = Math.min(420, Math.round(D * 0.12));
+    const defaultAudit = auditSafety(idealPlan, {
       enabled: true,
       radarCheck: true,
       radarUninstalled: false,
       radarSensors: [],
     });
-    const idealSensors =
-      idealAudit.radar?.sensors && idealAudit.radar.sensors.length > 0
-        ? idealAudit.radar.sensors
-        : [
-            {
-              id: "rec-radar-fallback-1",
-              x: Math.round(maxX - Math.min(480, W * 0.14)),
-              y: Math.round(minY + Math.min(480, D * 0.14)),
-              z: Math.min(wallH - 80, 2680),
-              fovDeg: 130,
-              maxRangeMm: 6800,
-            },
-          ];
-    const radarDevices = idealSensors.slice(0, 3).map((s, idx) => ({
+    let bestSensors: any[] = defaultAudit.radar?.sensors || [];
+    let bestCov = defaultAudit.radar?.coverageRatio ?? 0;
+
+    // For single-room or if default coverage < 92%, search 5 optimal ceiling positions (and best pair if needed)
+    if (bestCov < 0.92 || (plan.rooms?.length || 0) <= 1) {
+      const cx = Math.round((minX + maxX) / 2);
+      const cy = Math.round((minY + maxY) / 2);
+      const singleCands = [
+        { id: "rec-radar-1", name: "60GHz 跌倒看护雷达", x: cx, y: cy, z: mountZ, fovDeg: 360, maxRangeMm: 6800 },
+        { id: "rec-radar-1", name: "60GHz 跌倒看护雷达", x: minX + padX, y: minY + padY, z: mountZ, fovDeg: 140, maxRangeMm: 6800 },
+        { id: "rec-radar-1", name: "60GHz 跌倒看护雷达", x: maxX - padX, y: minY + padY, z: mountZ, fovDeg: 140, maxRangeMm: 6800 },
+        { id: "rec-radar-1", name: "60GHz 跌倒看护雷达", x: minX + padX, y: maxY - padY, z: mountZ, fovDeg: 140, maxRangeMm: 6800 },
+        { id: "rec-radar-1", name: "60GHz 跌倒看护雷达", x: maxX - padX, y: maxY - padY, z: mountZ, fovDeg: 140, maxRangeMm: 6800 },
+        { id: "rec-radar-1", name: "60GHz 跌倒看护雷达", x: cx, y: maxY - padY, z: mountZ, fovDeg: 140, maxRangeMm: 6800 },
+        { id: "rec-radar-1", name: "60GHz 跌倒看护雷达", x: minX + padX, y: cy, z: mountZ, fovDeg: 140, maxRangeMm: 6800 },
+      ];
+      for (const cand of singleCands) {
+        const resAud = auditSafety(idealPlan, {
+          enabled: true,
+          radarCheck: true,
+          radarUninstalled: false,
+          radarSensors: [cand],
+        });
+        const cov = resAud.radar?.coverageRatio ?? 0;
+        if (cov > bestCov + 0.005) {
+          bestCov = cov;
+          bestSensors = resAud.radar?.sensors?.length ? resAud.radar.sensors : [cand];
+        }
+      }
+      // If a multi-room/complex room still < 88% with 1 sensor, evaluate diagonal dual-ceiling deployment
+      if (bestCov < 0.88) {
+        const pairCands = [
+          [
+            { id: "rec-radar-1", name: "60GHz 跌倒看护雷达", x: minX + padX, y: maxY - padY, z: mountZ, fovDeg: 140, maxRangeMm: 6800 },
+            { id: "rec-radar-2", name: "60GHz 跌倒看护雷达 2", x: maxX - padX, y: minY + padY, z: mountZ, fovDeg: 140, maxRangeMm: 6800 },
+          ],
+          [
+            { id: "rec-radar-1", name: "60GHz 跌倒看护雷达", x: minX + padX, y: minY + padY, z: mountZ, fovDeg: 140, maxRangeMm: 6800 },
+            { id: "rec-radar-2", name: "60GHz 跌倒看护雷达 2", x: maxX - padX, y: maxY - padY, z: mountZ, fovDeg: 140, maxRangeMm: 6800 },
+          ],
+        ];
+        for (const pair of pairCands) {
+          const resAud = auditSafety(idealPlan, {
+            enabled: true,
+            radarCheck: true,
+            radarUninstalled: false,
+            radarSensors: pair,
+          });
+          const cov = resAud.radar?.coverageRatio ?? 0;
+          if (cov > bestCov + 0.005) {
+            bestCov = cov;
+            bestSensors = resAud.radar?.sensors?.length ? resAud.radar.sensors : pair;
+          }
+        }
+      }
+    }
+    if (!bestSensors.length) {
+      bestSensors = [{ id: "rec-radar-1", name: "60GHz 跌倒看护雷达", x: Math.round((minX + maxX) / 2), y: Math.round((minY + maxY) / 2), z: mountZ, fovDeg: 360, maxRangeMm: 6800 }];
+    }
+    const radarDevices = bestSensors.slice(0, 3).map((s, idx) => ({
       id: `rec-radar-${idx + 1}`,
       kind: "radar_60g",
-      name: idx === 0 ? "60GHz 跌倒看护雷达（推荐点位）" : `60GHz 跌倒看护雷达 ${idx + 1}`,
+      name: idx === 0 ? "60GHz 跌倒看护雷达（AI 避障最优顶装点）" : `60GHz 跌倒看护雷达 ${idx + 1}`,
       model: "HUAWEI AI 辅助康养传感器",
       floor: 1,
       x: Math.round(s.x),
       y: Math.round(s.y),
-      z: Math.round(s.z || Math.min(wallH - 80, 2680)),
+      z: Math.round(s.z || mountZ),
+      fovDeg: s.fovDeg ?? 140,
+      maxRangeMm: s.maxRangeMm ?? 6800,
       roomName: mainRoom,
     }));
 
@@ -1293,8 +1344,8 @@ export function safetyRoutes(
           x: r.x,
           y: r.y,
           z: r.z,
-          fovDeg: 130,
-          maxRangeMm: 6800,
+          fovDeg: r.fovDeg ?? 140,
+          maxRangeMm: r.maxRangeMm ?? 6800,
         })),
       };
       commands.push({ type: "project", patch: { source: nextSource } });

@@ -40,7 +40,7 @@ export const HARMONY_SCENE_MODES: Record<
     screenTitle: "欢迎回家｜温暖起居模式",
     screenSubtitle: "室内 23.5°C  |  湿度 48%  |  全屋灯光与窗帘已就绪",
     screenAccent: "#6e4730",
-    soundWaves: true,
+    soundWaves: false,
     radarEmphasis: false,
     lightingMood: "day",
   },
@@ -332,9 +332,9 @@ export class HarmonyDevices3DController {
         g.userData = { devFloor: dev.floor || 1, baseY: py };
         this.group.add(g);
 
-        // Concentric spatial audio waves
+        // Concentric spatial audio waves (compact so rings never poke outside room walls)
         for (let i = 0; i < 3; i++) {
-          const ringGeo = new THREE.RingGeometry(0.28 + i * 0.40, 0.385 + i * 0.40, 48);
+          const ringGeo = new THREE.RingGeometry(0.14 + i * 0.14, 0.175 + i * 0.14, 48);
           const ringMat = new THREE.MeshBasicMaterial({
             color: this.currentMode === "cinema" ? "#c29b70" : "#9a6b42",
             transparent: true,
@@ -346,7 +346,7 @@ export class HarmonyDevices3DController {
           ring.rotation.x = -Math.PI / 2;
           const ry = floorOffsetM + 0.04 + i * 0.015;
           ring.position.set(px, ry, pz);
-          ring.userData = { devFloor: dev.floor || 1, baseY: ry, isSoundRing: true };
+          ring.userData = { devFloor: dev.floor || 1, baseY: ry, isSoundRing: true, isSafetyOverlay: true };
           ring.visible = modeCfg.soundWaves;
           this.group.add(ring);
           this.soundWaveRings.push({ mesh: ring, baseR: 1 + i * 0.25, phase: i * 2.1 });
@@ -377,7 +377,9 @@ export class HarmonyDevices3DController {
           transparent: true,
           opacity: 0.28,
         });
-        this.plcLinesGroup.add(new THREE.Line(geo, mat));
+        const plcLine = new THREE.Line(geo, mat);
+        plcLine.userData.isSafetyOverlay = true;
+        this.plcLinesGroup.add(plcLine);
       }
     }
     this.plcLinesGroup.visible = this.plcVisible;

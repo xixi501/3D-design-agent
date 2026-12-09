@@ -868,24 +868,71 @@ export function initAiRenderPlugin(opts: AiRenderPluginOptions) {
   }
 
   function syncHistoryToIdleShots() {
+    const curRev = opts.getProject()?.revision;
     const newestFirst = [...history].reverse();
+    const norm = (raw?: string) =>
+      String(raw || "")
+        .replace(/\s*m²/gi, "㎡")
+        .replace(/[\s·｜|（）()]+/g, "")
+        .trim()
+        .toLowerCase();
+
+    const eligible = newestFirst.filter(
+      (h) =>
+        !/b8be522b2d81fc|73e93d140969c1/.test(String(h.renderId || "") + String(h.afterUrl || "")) &&
+        isRenderValidForCurrentRevision(h) &&
+        (typeof curRev !== "number" ||
+          typeof h.revision !== "number" ||
+          h.revision === curRev ||
+          String(h.afterUrl || "").includes("/showcase-renders/")) &&
+        ((h.stylePreset === selectedPreset && h.lightingMood === selectedMood) ||
+          (Boolean(h.cached) && String(h.afterUrl || "").includes("/showcase-renders/"))),
+    );
+
+    const usedRenderIds = new Set<string>();
+    for (const shot of albumShots) {
+      if (shot.status === "done" && shot.render?.renderId) {
+        usedRenderIds.add(shot.render.renderId);
+      }
+    }
+
+    const pick = (pred: (h: AiRenderRecord) => boolean): AiRenderRecord | undefined => {
+      const hit = eligible.find((h) => !usedRenderIds.has(h.renderId) && pred(h));
+      if (hit) usedRenderIds.add(hit.renderId);
+      return hit;
+    };
+
+    // Pass 1: Strict exact roomId + exact cameraMode match
     for (const shot of albumShots) {
       if (shot.isCustomPose || shot.status === "done") continue;
-      const match = newestFirst.find(
-        (h) =>
-          !/b8be522b2d81fc|73e93d140969c1/.test(String(h.renderId || "") + String(h.afterUrl || "")) &&
-          isRenderValidForCurrentRevision(h) &&
-          ((h.stylePreset === selectedPreset && h.lightingMood === selectedMood) || Boolean(h.cached)) &&
-          ((shot.roomId && h.roomId === shot.roomId) ||
-            (shot.roomName && h.roomName && (
-              shot.roomName.replace(/\s*m²/gi, "㎡").includes(h.roomName.replace(/\s*m²/gi, "㎡")) ||
-              h.roomName.replace(/\s*m²/gi, "㎡").includes(shot.roomName.replace(/\s*m²/gi, "㎡"))
-            )) ||
-            (!shot.roomId && !shot.roomName && h.cameraMode === "overview_dollhouse")),
-      );
-      if (match) {
-        shot.render = match;
-        shot.status = "done";
+      if (shot.cameraMode === "room_interior" && shot.roomId) {
+        const m = pick((h) => h.cameraMode === "room_interior" && Boolean(h.roomId) && h.roomId === shot.roomId);
+        if (m) {
+          shot.render = m;
+          shot.status = "done";
+        }
+      }
+    }
+
+    // Pass 2: Strict exact normalized roomName + exact cameraMode match (NO sloppy substring .includes()!)
+    for (const shot of albumShots) {
+      if (shot.isCustomPose || shot.status === "done") continue;
+      if (shot.cameraMode === "room_interior" && shot.roomName) {
+        const targetNorm = norm(shot.roomName);
+        if (!targetNorm) continue;
+        const m = pick(
+          (h) => h.cameraMode === "room_interior" && Boolean(h.roomName) && norm(h.roomName) === targetNorm,
+        );
+        if (m) {
+          shot.render = m;
+          shot.status = "done";
+        }
+      } else if (shot.cameraMode === "overview_dollhouse") {
+        const m = pick((h) => h.cameraMode === "overview_dollhouse");
+        if (m) {
+          shot.render = m;
+          shot.status = "done";
+        }
       }
     }
   }

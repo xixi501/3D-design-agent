@@ -8,6 +8,7 @@ import {
   checkScene,
   clone,
   collections,
+  createFurniture,
   exportPlanToMujocoXml,
   SceneError,
   type Command,
@@ -260,6 +261,162 @@ export function safetyRoutes(
         }
       }
     }
+    // V23.2 Remy 3DGS Renovation Polish: flush-align tall cabinets, re-anchor Sound X off bed onto table, and dress room with warm 0-error soft furnishings!
+    if (postBlocking === 0 && (repaired.plan.source as any)?.kind === "remy-3dgs" && repaired.plan.nodes?.length) {
+      try {
+        const xs = repaired.plan.nodes.map((n) => n.x);
+        const ys = repaired.plan.nodes.map((n) => n.y);
+        const minX = Math.min(...xs);
+        const maxX = Math.max(...xs);
+        const minY = Math.min(...ys);
+        const maxY = Math.max(...ys);
+        const W = maxX - minX;
+        const D = maxY - minY;
+        const wallPad = 145;
+
+        const isCleanNow = (pl: Plan) => {
+          const gErr = checkScene(pl).issues.filter((i) => i.level === "error").length;
+          if (gErr > 0) return false;
+          if (includeSafety) {
+            const sErr = auditSafety(pl).issues.filter((i) => i.level === "error").length;
+            if (sErr > 0) return false;
+          }
+          return true;
+        };
+
+        const upsertFurCmd = (fid: string, patch: Record<string, any>) => {
+          const upd = repaired.commands.find((c: any) => c.type === "update" && c.collection === "furniture" && c.id === fid) as any;
+          if (upd) upd.patch = { ...(upd.patch || {}), ...patch };
+          else repaired.commands.push({ type: "update", collection: "furniture", id: fid, patch } as any);
+        };
+
+        // 1. Align tall wardrobe/bookshelf neatly flush against a solid wall (never sticking sideways into room center)
+        for (const f of repaired.plan.furniture || []) {
+          if (!["wardrobe", "bookshelf"].includes(f.key)) continue;
+          const orig = { x: f.x, y: f.y, rot: f.rot };
+          const halfW = Math.round(f.w / 2);
+          const halfD = Math.round(f.d / 2);
+          const wallCands: Array<{ x: number; y: number; rot: number }> = [
+            { x: maxX - wallPad - halfD, y: minY + Math.max(halfW + 260, Math.round(D * 0.56)), rot: 90 },
+            { x: maxX - wallPad - halfD, y: minY + halfW + 240, rot: 90 },
+            { x: maxX - halfW - 280, y: minY + wallPad + halfD, rot: 0 },
+            { x: minX + halfW + 280, y: minY + wallPad + halfD, rot: 0 },
+            { x: minX + wallPad + halfD, y: maxY - halfW - 260, rot: 270 },
+          ];
+          let snapped = false;
+          for (const c of wallCands) {
+            f.x = c.x;
+            f.y = c.y;
+            f.rot = c.rot;
+            f.opt = { ...(f.opt || {}), wallAnchored: true };
+            if (isCleanNow(repaired.plan)) {
+              upsertFurCmd(f.id, { x: f.x, y: f.y, rot: f.rot, opt: f.opt });
+              snapped = true;
+              break;
+            }
+          }
+          if (!snapped) {
+            f.x = orig.x;
+            f.y = orig.y;
+            f.rot = orig.rot;
+          }
+        }
+
+        // 2. Harmonize dark industrial chair/cabinet finishes to warm Nordic oak & linen palette
+        for (const f of repaired.plan.furniture || []) {
+          if (f.key === "armchair" || f.key === "chair") {
+            f.color = "#d4c4ae";
+            upsertFurCmd(f.id, { color: f.color });
+          } else if (f.key === "wardrobe" || f.key === "bookshelf") {
+            f.color = "#c8b298";
+            upsertFurCmd(f.id, { color: f.color });
+          }
+        }
+
+        // 3. Dress healed Remy room with warm 0-error soft furnishings (rug, linen window curtain, headboard wallArt)
+        const hasKey = (k: string) => (repaired.plan.furniture || []).some((x) => x.key === k);
+        const tryAddDecor = (obj: any) => {
+          repaired.plan.furniture.push(obj);
+          if (isCleanNow(repaired.plan)) {
+            repaired.commands.push({ type: "add", collection: "furniture", object: obj } as any);
+          } else {
+            repaired.plan.furniture.pop();
+          }
+        };
+
+        if (!hasKey("rug")) {
+          const anchor = (repaired.plan.furniture || []).find((x) => x.key.startsWith("bed") || x.key === "sofa");
+          const rx = anchor ? Math.max(minX + 1250, Math.min(maxX - 1250, anchor.x)) : Math.round((minX + maxX) / 2);
+          const ry = anchor ? Math.max(minY + 1000, Math.min(maxY - 1000, anchor.y + 180)) : Math.round((minY + maxY) / 2);
+          tryAddDecor(
+            createFurniture("rug", rx, ry, {
+              name: "暖米色防滑编织地毯",
+              w: Math.min(2300, Math.round(W * 0.48)),
+              d: Math.min(1650, Math.round(D * 0.42)),
+              h: 12,
+              rot: 0,
+              color: "#e8dfd0",
+            }),
+          );
+        }
+
+        if (!hasKey("curtain")) {
+          const win = (repaired.plan.openings || []).find((o) => o.type === "window");
+          const cw = win ? Math.min(W - 600, Math.round((win.width || 1800) + 360)) : Math.min(2400, Math.round(W * 0.48));
+          tryAddDecor(
+            createFurniture("curtain", Math.round((minX + maxX) / 2), maxY - 190, {
+              name: "暖白亚麻双层遮光窗帘",
+              w: cw,
+              d: 120,
+              h: Math.min(2550, (repaired.plan.height || 2750) - 180),
+              rot: 180,
+              color: "#f2ece1",
+            }),
+          );
+        }
+
+        if (!hasKey("wallArt")) {
+          const bedOrSofa = (repaired.plan.furniture || []).find((x) => x.key.startsWith("bed") || x.key === "sofa");
+          const ax = bedOrSofa ? Math.max(minX + 850, Math.min(maxX - 850, bedOrSofa.x)) : Math.round((minX + maxX) / 2);
+          tryAddDecor(
+            createFurniture("wallArt", ax, minY + 150, {
+              name: "暖棕肌理装饰挂画",
+              w: 1120,
+              d: 36,
+              h: 720,
+              z: 1420,
+              rot: 0,
+              color: "#c7ad8d",
+            }),
+          );
+        }
+
+        // 4. Re-sync HUAWEI Sound X onto healed nightstand/table so it NEVER floats on top of the bed!
+        const srcMut = clone(repaired.plan.source || project.plan.source) as any;
+        if (srcMut && Array.isArray(srcMut.harmonyDevices)) {
+          const tableHost =
+            (repaired.plan.furniture || []).find((x) => ["nightstand", "sideTable", "coffeeTable", "desk"].includes(x.key)) ||
+            (repaired.plan.furniture || []).find((x) => x.key === "wardrobe");
+          if (tableHost) {
+            for (const dev of srcMut.harmonyDevices) {
+              if (dev.kind === "sound_x") {
+                dev.x = Math.round(tableHost.x);
+                dev.y = Math.round(tableHost.y);
+                dev.z = Math.round(tableHost.h || 520);
+              }
+            }
+            repaired.plan.source = srcMut;
+            const existingProj = repaired.commands.find((c) => c.type === "project") as any;
+            if (existingProj) {
+              existingProj.patch = { ...(existingProj.patch || {}), source: { ...(existingProj.patch?.source || {}), ...srcMut } };
+            } else {
+              repaired.commands.push({ type: "project", patch: { source: srcMut } } as any);
+            }
+          }
+        }
+      } catch {}
+    }
+
     if (capturedBeforeSummary) {
       repaired.plan.source = {
         ...(repaired.plan.source || project.plan.source || { kind: "safety-profile" }),

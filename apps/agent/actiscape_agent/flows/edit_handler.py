@@ -81,8 +81,20 @@ class EditTaskHandler(LayoutTaskHandler):
                 task, state["project"], conversation, history, skill_candidates
             )
         if intent["status"] == "ready":
+            raw_sel = dict(intent.get("skillSelection") or {})
+            valid_primaries = [c["id"] for c in (skill_candidates.get("primary") or [])]
+            valid_mods = {c["id"] for c in (skill_candidates.get("modifiers") or [])}
+            if raw_sel.get("primarySkillId") not in valid_primaries:
+                raw_sel["primarySkillId"] = None
+            clean_mods = [m for m in (raw_sel.get("modifierSkillIds") or []) if m in valid_mods][:2]
+            if not raw_sel.get("primarySkillId") and clean_mods:
+                if valid_primaries:
+                    raw_sel["primarySkillId"] = valid_primaries[0]
+                else:
+                    clean_mods = []
+            raw_sel["modifierSkillIds"] = clean_mods
             selection = registry.validate_selection(
-                intent.get("skillSelection", {}),
+                raw_sel,
                 skill_candidates,
                 mode="edit",
                 allow_no_primary=True,

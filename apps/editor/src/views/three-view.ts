@@ -1298,7 +1298,7 @@ export class ThreeView {
     const hiddenHelpers: Array<{ obj: THREE.Object3D; vis: boolean }> = [];
 
     this.scene.traverse((obj) => {
-      if (obj.userData?.isSafetyOverlay || obj.name === "actiscape-safety-overlay" || obj.name === "safety-overlays" || obj.name === "actiscape-xau-activity-overlay" || obj instanceof THREE.Sprite) {
+      if (obj.userData?.isSafetyOverlay || obj.userData?.isSoundRing || obj.name === "actiscape-safety-overlay" || obj.name === "safety-overlays" || obj.name === "actiscape-xau-activity-overlay" || obj.name.startsWith("remy-") || obj instanceof THREE.Sprite) {
         hiddenSafety.push({ obj, vis: obj.visible });
         obj.visible = false;
       } else if (obj instanceof THREE.BoxHelper || obj.userData?.isSelectionOutline) {
@@ -1701,6 +1701,24 @@ export class ThreeView {
             const dist = Math.hypot(fx - cand.x, fz - cand.z);
             const dirX = (fx - cand.x) / (dist || 1);
             const dirZ = (fz - cand.z) / (dist || 1);
+            // Check if a tall cabinet (>1.15m) sits directly on the sightline between camera and room focus!
+            let sightlineBlocked = false;
+            for (const tf of tallFurn) {
+              const rotRad = ((tf.rot || 0) * Math.PI) / 180;
+              const cosR = Math.abs(Math.cos(rotRad));
+              const sinR = Math.abs(Math.sin(rotRad));
+              const hx = ((tf.w || 600) / 2000) * cosR + ((tf.d || 600) / 2000) * sinR + 0.12;
+              const hz = ((tf.w || 600) / 2000) * sinR + ((tf.d || 600) / 2000) * cosR + 0.12;
+              for (const t of [0.22, 0.40, 0.58, 0.76]) {
+                const px = cand.x + (fx - cand.x) * t;
+                const pz = cand.z + (fz - cand.z) * t;
+                if (Math.abs(px - tf.x / 1000) < hx && Math.abs(pz - tf.y / 1000) < hz) {
+                  sightlineBlocked = true;
+                  break;
+                }
+              }
+              if (sightlineBlocked) break;
+            }
             let inFrontCount = 0;
             for (const f of roomFurn) {
               const vx = f.x / 1000 - cand.x;
@@ -1712,6 +1730,7 @@ export class ThreeView {
             const score =
               (insideSolid ? -85 : 0) +
               (blockedByTall ? -55 : 0) +
+              (sightlineBlocked ? -110 : 0) +
               dist * 2.4 +
               inFrontCount * 1.8 +
               Math.min(minTallDist, 2.5);

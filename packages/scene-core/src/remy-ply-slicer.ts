@@ -737,8 +737,15 @@ export function reconstructStructuredRoomFromRemyPly(
 
   // Place ceiling 60GHz radar near East/North-East so unanchored tall cabinet creates a realistic blind spot before healing!
   const ward = furnitureList.find((f) => f.key === "wardrobe" || f.key === "bookshelf");
-  const radarX = ward ? Math.min(W - 220, Math.max(260, ward.x + 180)) : Math.round(W * 0.88);
-  const radarY = ward ? Math.max(240, ward.y - 820) : 320;
+  const radarX = ward ? Math.min(W - 260, Math.max(260, ward.x + 180)) : Math.round(W * 0.88);
+  const radarY = ward ? Math.max(260, ward.y - 820) : 320;
+  // Anchor HUAWEI Sound X onto actual reconstructed table/nightstand so it NEVER floats on top of the bed!
+  const soundHost = furnitureList.find((f) =>
+    ["nightstand", "coffeeTable", "sideTable", "desk"].includes(f.key),
+  );
+  const soundX = soundHost ? Math.round(soundHost.x) : Math.round(W - 420);
+  const soundY = soundHost ? Math.round(soundHost.y) : 420;
+  const soundZ = soundHost ? Math.round(soundHost.h || 520) : 520;
 
   const plan: Plan = {
     version: 2,
@@ -818,9 +825,9 @@ export function reconstructStructuredRoomFromRemyPly(
           kind: "sound_x",
           name: isStudyRoom ? "书房华为 Sound X 音箱" : "床头呼叫与语音音箱",
           model: "HUAWEI Sound X",
-          x: Math.round(W * 0.22),
-          y: 520,
-          z: 560,
+          x: soundX,
+          y: soundY,
+          z: soundZ,
           roomName: roomDisplayName,
         },
       ],

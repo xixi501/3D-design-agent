@@ -1,0 +1,410 @@
+[
+  {
+    "input_sha256": "76cd9957fa80b60bcfe3bb7bb48e19a05177ba7d998d24da4abaddbe0f825f8e",
+    "slug": "eames-lcw-chair",
+    "name": "伊姆斯经典胡桃木胶合板休闲椅",
+    "englishName": "Eames LCW Plywood Lounge Chair",
+    "sourceCredit": "Wikimedia Commons / DPLA Museum Archive",
+    "category": "chair",
+    "placementType": "floor",
+    "provider": "remote-gpu-multiview",
+    "pipeline": "Hunyuan3D-2mv + Hunyuan3D-Paint-v2-0-turbo",
+    "is_real_generation": true,
+    "multiview_count": 4,
+    "size_mm": {
+      "w": 544.0,
+      "d": 544.0,
+      "h": 680.0
+    },
+    "glb_sha256": "f31feb3e78f9f028e9091a9e2ff0556ff1bc35b6ab1f029a28c34a505d45a620",
+    "glbUrl": "/hero-assets/multiview/eames-lcw-chair.glb",
+    "previewViews": {
+      "front": "/demo-samples/multiview/eames-lcw-chair/front.jpg",
+      "back": "/demo-samples/multiview/eames-lcw-chair/back.jpg",
+      "left": "/demo-samples/multiview/eames-lcw-chair/left.jpg",
+      "right": "/demo-samples/multiview/eames-lcw-chair/right.jpg"
+    },
+    "stats": {
+      "vertices": 27376,
+      "faces": 45000,
+      "fileSizeBytes": 3073616,
+      "aspectRatio": {
+        "width": 0.7812095284461975,
+        "depth": 0.7947221398353577,
+        "height": 1.0
+      }
+    },
+    "generation": {
+      "mode": "hunyuan",
+      "is_real_generation": true,
+      "model": "/workspace/actiscape-data/models/Hunyuan3D-2",
+      "shape_model": "/workspace/actiscape-data/models/Hunyuan3D-2mv",
+      "shape_subfolder": "hunyuan3d-dit-v2-mv",
+      "texture_subfolder": "hunyuan3d-paint-v2-0-turbo",
+      "code_version": "f8db63096c8282cb27354314d896feba5ba6ff8a",
+      "low_vram": false,
+      "reference_count": 4,
+      "geometry_conditioning": "multiview",
+      "geometry_views": [
+        "front",
+        "back",
+        "left",
+        "right"
+      ],
+      "reference_views": [
+        "front",
+        "back",
+        "left",
+        "right"
+      ],
+      "texture_conditioning": "multiple_reference_images",
+      "max_faces": 45000
+    },
+    "elapsedSec": 340.92,
+    "glbSizeKB": 3001.6,
+    "scale_calibrated": true,
+    "scale_source": "user_confirmed",
+    "created_at": "2026-12-09T01:50:24.482Z",
+    "updated_at": "2026-12-09T01:50:24.482Z"
+  },
+  {
+    "input_sha256": "4cd9ec0c8c4f8db1523f46018e774e869871233b44374a3f8dc1793cd4428ed2",
+    "slug": "ming-roundback-chair",
+    "name": "明式黄花梨禅意圈椅",
+    "englishName": "Ming Huanghuali Roundback Armchair",
+    "sourceCredit": "Cleveland Museum of Art CC0 (132965)",
+    "category": "chair",
+    "placementType": "floor",
+    "provider": "remote-gpu-multiview",
+    "pipeline": "Hunyuan3D-2mv + Hunyuan3D-Paint-v2-0-turbo",
+    "is_real_generation": true,
+    "multiview_count": 4,
+    "size_mm": {
+      "w": 683.2,
+      "d": 683.2,
+      "h": 854.0
+    },
+    "glb_sha256": "abb3b17b5cafd46e8a13d7e2c78098aef07f76234acb33a6c26c44e2b99c75a4",
+    "glbUrl": "/hero-assets/multiview/ming-roundback-chair.glb",
+    "previewViews": {
+      "front": "/demo-samples/multiview/ming-roundback-chair/front.jpg",
+      "back": "/demo-samples/multiview/ming-roundback-chair/back.jpg",
+      "left": "/demo-samples/multiview/ming-roundback-chair/left.jpg",
+      "right": "/demo-samples/multiview/ming-roundback-chair/right.jpg"
+    },
+    "stats": {
+      "vertices": 26957,
+      "faces": 45000,
+      "fileSizeBytes": 2580016,
+      "aspectRatio": {
+        "width": 0.7825698852539062,
+        "depth": 0.6360781788825989,
+        "height": 1.0
+      }
+    },
+    "generation": {
+      "mode": "hunyuan",
+      "is_real_generation": true,
+      "model": "/workspace/actiscape-data/models/Hunyuan3D-2",
+      "shape_model": "/workspace/actiscape-data/models/Hunyuan3D-2mv",
+      "shape_subfolder": "hunyuan3d-dit-v2-mv",
+      "texture_subfolder": "hunyuan3d-paint-v2-0-turbo",
+      "code_version": "f8db63096c8282cb27354314d896feba5ba6ff8a",
+      "low_vram": false,
+      "reference_count": 4,
+      "geometry_conditioning": "multiview",
+      "geometry_views": [
+        "front",
+        "back",
+        "left",
+        "right"
+      ],
+      "reference_views": [
+        "front",
+        "back",
+        "left",
+        "right"
+      ],
+      "texture_conditioning": "multiple_reference_images",
+      "max_faces": 45000
+    },
+    "elapsedSec": 172.08,
+    "glbSizeKB": 2519.5,
+    "scale_calibrated": true,
+    "scale_source": "user_confirmed",
+    "created_at": "2026-12-09T01:53:17.272Z",
+    "updated_at": "2026-12-09T01:53:17.272Z"
+  },
+  {
+    "input_sha256": "30f21b64d9ebec235e56aaf0582da68fb2a0b5bf95b6bcda9a5b9628ec3bd10d",
+    "slug": "song-celadon-vase",
+    "name": "宋韵青瓷牡丹刻花梅瓶",
+    "englishName": "Song Celadon Incised Peony Prunus Vase",
+    "sourceCredit": "Cleveland Museum of Art CC0 (103702)",
+    "category": "vase",
+    "placementType": "surface",
+    "provider": "remote-gpu-multiview",
+    "pipeline": "Hunyuan3D-2mv + Hunyuan3D-Paint-v2-0-turbo",
+    "is_real_generation": true,
+    "multiview_count": 4,
+    "size_mm": {
+      "w": 252.0,
+      "d": 252.0,
+      "h": 315.0
+    },
+    "glb_sha256": "87c2e6c6df4ff8344d1960f46cb14d238a2617f87a1abd89487b110482a0c587",
+    "glbUrl": "/hero-assets/multiview/song-celadon-vase.glb",
+    "previewViews": {
+      "front": "/demo-samples/multiview/song-celadon-vase/front.jpg",
+      "back": "/demo-samples/multiview/song-celadon-vase/back.jpg",
+      "left": "/demo-samples/multiview/song-celadon-vase/left.jpg",
+      "right": "/demo-samples/multiview/song-celadon-vase/right.jpg"
+    },
+    "stats": {
+      "vertices": 22427,
+      "faces": 40000,
+      "fileSizeBytes": 3666980,
+      "aspectRatio": {
+        "width": 0.5898276567459106,
+        "depth": 0.5947036743164062,
+        "height": 1.0
+      }
+    },
+    "generation": {
+      "mode": "hunyuan",
+      "is_real_generation": true,
+      "model": "/workspace/actiscape-data/models/Hunyuan3D-2",
+      "shape_model": "/workspace/actiscape-data/models/Hunyuan3D-2mv",
+      "shape_subfolder": "hunyuan3d-dit-v2-mv",
+      "texture_subfolder": "hunyuan3d-paint-v2-0-turbo",
+      "code_version": "f8db63096c8282cb27354314d896feba5ba6ff8a",
+      "low_vram": false,
+      "reference_count": 4,
+      "geometry_conditioning": "multiview",
+      "geometry_views": [
+        "front",
+        "back",
+        "left",
+        "right"
+      ],
+      "reference_views": [
+        "front",
+        "back",
+        "left",
+        "right"
+      ],
+      "texture_conditioning": "multiple_reference_images",
+      "max_faces": 40000
+    },
+    "elapsedSec": 174.9,
+    "glbSizeKB": 3581.0,
+    "scale_calibrated": true,
+    "scale_source": "user_confirmed",
+    "created_at": "2026-12-09T01:56:13.137Z",
+    "updated_at": "2026-12-09T01:56:13.137Z"
+  },
+  {
+    "input_sha256": "9aa3ab137b04ec7f2a4d26e92dc5c6e722946d856575388e5ddaceaf4b7bd06b",
+    "slug": "tiffany-peacock-lamp",
+    "name": "蒂芙尼孔雀彩绘玻璃台灯",
+    "englishName": "Tiffany Peacock Stained-Glass Table Lamp",
+    "sourceCredit": "Cleveland Museum of Art CC0 (93149)",
+    "category": "lamp",
+    "placementType": "surface",
+    "provider": "remote-gpu-multiview",
+    "pipeline": "Hunyuan3D-2mv + Hunyuan3D-Paint-v2-0-turbo",
+    "is_real_generation": true,
+    "multiview_count": 4,
+    "size_mm": {
+      "w": 368.0,
+      "d": 368.0,
+      "h": 460.0
+    },
+    "glb_sha256": "ae1c17c8fb561bd1c427ccf79ee28c4fa533c0da0a2cc1614a09be20be59b4ad",
+    "glbUrl": "/hero-assets/multiview/tiffany-peacock-lamp.glb",
+    "previewViews": {
+      "front": "/demo-samples/multiview/tiffany-peacock-lamp/front.jpg",
+      "back": "/demo-samples/multiview/tiffany-peacock-lamp/back.jpg",
+      "left": "/demo-samples/multiview/tiffany-peacock-lamp/left.jpg",
+      "right": "/demo-samples/multiview/tiffany-peacock-lamp/right.jpg"
+    },
+    "stats": {
+      "vertices": 27699,
+      "faces": 45000,
+      "fileSizeBytes": 4009496,
+      "aspectRatio": {
+        "width": 0.7471480965614319,
+        "depth": 0.7343129515647888,
+        "height": 1.0
+      }
+    },
+    "generation": {
+      "mode": "hunyuan",
+      "is_real_generation": true,
+      "model": "/workspace/actiscape-data/models/Hunyuan3D-2",
+      "shape_model": "/workspace/actiscape-data/models/Hunyuan3D-2mv",
+      "shape_subfolder": "hunyuan3d-dit-v2-mv",
+      "texture_subfolder": "hunyuan3d-paint-v2-0-turbo",
+      "code_version": "f8db63096c8282cb27354314d896feba5ba6ff8a",
+      "low_vram": false,
+      "reference_count": 4,
+      "geometry_conditioning": "multiview",
+      "geometry_views": [
+        "front",
+        "back",
+        "left",
+        "right"
+      ],
+      "reference_views": [
+        "front",
+        "back",
+        "left",
+        "right"
+      ],
+      "texture_conditioning": "multiple_reference_images",
+      "max_faces": 45000
+    },
+    "elapsedSec": 175.29,
+    "glbSizeKB": 3915.5,
+    "scale_calibrated": true,
+    "scale_source": "user_confirmed",
+    "created_at": "2026-12-09T01:59:09.697Z",
+    "updated_at": "2026-12-09T01:59:09.697Z"
+  },
+  {
+    "input_sha256": "a0612278e52cc7e94042af0ecb8bee9d835e5bb3abc4f7e92b9f60ba5a9258f8",
+    "slug": "bugatti-tea-table",
+    "name": "布加迪雕塑实木茶艺边几",
+    "englishName": "Carlo Bugatti Sculptural Wood Tea Table",
+    "sourceCredit": "Cleveland Museum of Art CC0 (156112)",
+    "category": "table",
+    "placementType": "floor",
+    "provider": "remote-gpu-multiview",
+    "pipeline": "Hunyuan3D-2mv + Hunyuan3D-Paint-v2-0-turbo",
+    "is_real_generation": true,
+    "multiview_count": 4,
+    "size_mm": {
+      "w": 572.0,
+      "d": 572.0,
+      "h": 715.0
+    },
+    "glb_sha256": "58dabe0ad927a8f3432c1d91a69d9f4c6b21c7b09967966664dae67312ad019c",
+    "glbUrl": "/hero-assets/multiview/bugatti-tea-table.glb",
+    "previewViews": {
+      "front": "/demo-samples/multiview/bugatti-tea-table/front.jpg",
+      "back": "/demo-samples/multiview/bugatti-tea-table/back.jpg",
+      "left": "/demo-samples/multiview/bugatti-tea-table/left.jpg",
+      "right": "/demo-samples/multiview/bugatti-tea-table/right.jpg"
+    },
+    "stats": {
+      "vertices": 39137,
+      "faces": 48000,
+      "fileSizeBytes": 3204664,
+      "aspectRatio": {
+        "width": 0.8387880325317383,
+        "depth": 0.48756033182144165,
+        "height": 1.0
+      }
+    },
+    "generation": {
+      "mode": "hunyuan",
+      "is_real_generation": true,
+      "model": "/workspace/actiscape-data/models/Hunyuan3D-2",
+      "shape_model": "/workspace/actiscape-data/models/Hunyuan3D-2mv",
+      "shape_subfolder": "hunyuan3d-dit-v2-mv",
+      "texture_subfolder": "hunyuan3d-paint-v2-0-turbo",
+      "code_version": "f8db63096c8282cb27354314d896feba5ba6ff8a",
+      "low_vram": false,
+      "reference_count": 4,
+      "geometry_conditioning": "multiview",
+      "geometry_views": [
+        "front",
+        "back",
+        "left",
+        "right"
+      ],
+      "reference_views": [
+        "front",
+        "back",
+        "left",
+        "right"
+      ],
+      "texture_conditioning": "multiple_reference_images",
+      "max_faces": 48000
+    },
+    "elapsedSec": 197.22,
+    "glbSizeKB": 3129.6,
+    "scale_calibrated": true,
+    "scale_source": "user_confirmed",
+    "created_at": "2026-12-09T02:02:27.757Z",
+    "updated_at": "2026-12-09T02:02:27.757Z"
+  },
+  {
+    "input_sha256": "22897ecf5d81c4a2f67ece9d4b46bbb7d5a47b4ee0e9dad7267884bf7fd6ab71",
+    "slug": "acoustic-smart-speaker",
+    "name": "极简午夜蓝声学全屋智能音箱",
+    "englishName": "Minimalist Acoustic Mesh Smart Speaker",
+    "sourceCredit": "Wikimedia Commons Studio Photo (HomePod 2024)",
+    "category": "decor",
+    "placementType": "surface",
+    "provider": "remote-gpu-multiview",
+    "pipeline": "Hunyuan3D-2mv + Hunyuan3D-Paint-v2-0-turbo",
+    "is_real_generation": true,
+    "multiview_count": 4,
+    "size_mm": {
+      "w": 137.6,
+      "d": 137.6,
+      "h": 172.0
+    },
+    "glb_sha256": "b717385212383b0a5161954577ca3f3b8e0456778ee68f9675028a7931288ec6",
+    "glbUrl": "/hero-assets/multiview/acoustic-smart-speaker.glb",
+    "previewViews": {
+      "front": "/demo-samples/multiview/acoustic-smart-speaker/front.jpg",
+      "back": "/demo-samples/multiview/acoustic-smart-speaker/back.jpg",
+      "left": "/demo-samples/multiview/acoustic-smart-speaker/left.jpg",
+      "right": "/demo-samples/multiview/acoustic-smart-speaker/right.jpg"
+    },
+    "stats": {
+      "vertices": 18816,
+      "faces": 36000,
+      "fileSizeBytes": 6056348,
+      "aspectRatio": {
+        "width": 0.9206925630569458,
+        "depth": 0.9082531929016113,
+        "height": 1.0
+      }
+    },
+    "generation": {
+      "mode": "hunyuan",
+      "is_real_generation": true,
+      "model": "/workspace/actiscape-data/models/Hunyuan3D-2",
+      "shape_model": "/workspace/actiscape-data/models/Hunyuan3D-2mv",
+      "shape_subfolder": "hunyuan3d-dit-v2-mv",
+      "texture_subfolder": "hunyuan3d-paint-v2-0-turbo",
+      "code_version": "f8db63096c8282cb27354314d896feba5ba6ff8a",
+      "low_vram": false,
+      "reference_count": 4,
+      "geometry_conditioning": "multiview",
+      "geometry_views": [
+        "front",
+        "back",
+        "left",
+        "right"
+      ],
+      "reference_views": [
+        "front",
+        "back",
+        "left",
+        "right"
+      ],
+      "texture_conditioning": "multiple_reference_images",
+      "max_faces": 36000
+    },
+    "elapsedSec": 186.27,
+    "glbSizeKB": 5914.4,
+    "scale_calibrated": true,
+    "scale_source": "user_confirmed",
+    "created_at": "2026-12-09T02:05:35.102Z",
+    "updated_at": "2026-12-09T02:05:35.102Z"
+  }
+]

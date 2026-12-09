@@ -15,6 +15,7 @@ import {
 } from "../../../packages/scene-core/src/index.js";
 import { assignCoherentHeroAssets } from "./hero-selector.js";
 import { V15_FLAGSHIP_TEMPLATES } from "./v15-flagship-templates.js";
+import { V23_FLAGSHIP_TEMPLATES } from "./v23-flagship-templates.js";
 
 export interface StyleThemePack {
   id: string;
@@ -573,6 +574,7 @@ export interface ShowcaseTemplateMeta {
 
 export const SHOWCASE_TEMPLATES: ShowcaseTemplateMeta[] = [
   ...(V15_FLAGSHIP_TEMPLATES as ShowcaseTemplateMeta[]),
+  ...(V23_FLAGSHIP_TEMPLATES as ShowcaseTemplateMeta[]),
   {
     id: "edu-science-hub",
     name: "三区连通理化生综合实验中心",
@@ -2017,6 +2019,7 @@ export function buildTemplatePlan(
     h: number,
     rot = 0,
     color = "#e5ddd0",
+    heroId?: string,
   ) => {
     const spec = (catalog as any)[key];
     if (!spec) return;
@@ -2049,7 +2052,7 @@ export function buildTemplatePlan(
       color: spec.color || color,
       placement: "surface",
       parentObjectId: host.id,
-      opt: { surface: true },
+      opt: { surface: true, ...(heroId ? { heroId, lockHeroId: true } : {}) },
     } as any;
     targetPlan.furniture.push(candidate);
     const errs = checkScene(targetPlan).issues.filter(
@@ -2057,6 +2060,14 @@ export function buildTemplatePlan(
     );
     if (errs.length > 0) {
       targetPlan.furniture.pop();
+    }
+  };
+
+  const lockMvHero = (targetPlan: Plan, nameSub: string, heroId: string) => {
+    for (const f of targetPlan.furniture || []) {
+      if (String(f.name || "").includes(nameSub)) {
+        f.opt = { ...(f.opt || {}), heroId, lockHeroId: true } as any;
+      }
     }
   };
 
@@ -2082,6 +2093,25 @@ export function buildTemplatePlan(
     addSurfaceProp(plan, "com-s4", "远程协作会议长桌", "laptop", "无线投屏会议本 A", -450, 0, 340, 230, 220);
     addSurfaceProp(plan, "com-s5", "远程协作会议长桌", "laptop", "无线投屏会议本 B", 450, 0, 340, 230, 220, 180);
     addSurfaceProp(plan, "com-s6", "智慧研发工位 1", "dualMonitorSetup", "PLC 研发双联屏 1", 0, -80, 720, 220, 400);
+  } else if (templateId === "chinese-song-3bhk") {
+    lockMvHero(plan, "明式黄花梨禅意圈椅", "mv-ming-roundback-chair");
+    lockMvHero(plan, "长辈窗边明式圈椅", "mv-ming-roundback-chair");
+    addSurfaceProp(plan, "song-mv1", "宋韵胡桃木品茗茶台", "tableVase", "宋韵青瓷牡丹刻花梅瓶", 0, 0, 220, 220, 315, 0, "#a8c0b8", "mv-song-celadon-vase");
+    addSurfaceProp(plan, "song-mv2", "宋韵长方实木主茶几", "tableVase", "客厅宋韵青瓷花器", 0, 0, 210, 210, 300, 0, "#a8c0b8", "mv-song-celadon-vase");
+    addSurfaceProp(plan, "song-mv3", "宋韵低矮胡桃木电视柜", "studioSpeaker", "客厅声学智能音箱", -640, 0, 170, 170, 172, 0, "#2b3242", "mv-acoustic-smart-speaker");
+  } else if (templateId === "french-cream-2bhk") {
+    lockMvHero(plan, "伊姆斯胡桃木休闲单椅", "mv-eames-lcw-chair");
+    addSurfaceProp(plan, "fr-mv1", "主卧奶油床头柜北", "deskLamp", "蒂芙尼孔雀彩绘玻璃台灯", 0, 0, 300, 300, 460, 0, "#c8a96e", "mv-tiffany-peacock-lamp");
+    addSurfaceProp(plan, "fr-mv2", "法式奶油悬空电视柜", "studioSpeaker", "极简声学全屋智能音箱", -520, 0, 170, 170, 172, 0, "#2b3242", "mv-acoustic-smart-speaker");
+    addSurfaceProp(plan, "fr-mv3", "云朵奶油矮茶几", "tableVase", "茶几青瓷牡丹梅瓶", -200, 0, 200, 200, 290, 0, "#a8c0b8", "mv-song-celadon-vase");
+  } else if (templateId === "bespoke-asset-gallery") {
+    lockMvHero(plan, "伊姆斯胡桃木胶合板休闲椅", "mv-eames-lcw-chair");
+    lockMvHero(plan, "明式黄花梨禅意圈椅", "mv-ming-roundback-chair");
+    lockMvHero(plan, "布加迪雕塑实木茶艺边几", "mv-bugatti-tea-table");
+    addSurfaceProp(plan, "gal-mv3", "东方雅集胡桃木茶艺主桌", "tableVase", "宋韵青瓷牡丹刻花梅瓶", 0, 0, 220, 220, 315, 0, "#a8c0b8", "mv-song-celadon-vase");
+    addSurfaceProp(plan, "gal-mv3b", "展厅胡桃木低矮主茶几", "tableVase", "主展厅青瓷梅瓶", -220, 0, 210, 210, 305, 0, "#a8c0b8", "mv-song-celadon-vase");
+    addSurfaceProp(plan, "gal-mv4", "沙发西侧灯饰展示边几", "deskLamp", "蒂芙尼孔雀彩绘玻璃台灯", 0, 0, 340, 340, 460, 0, "#c8a96e", "mv-tiffany-peacock-lamp");
+    addSurfaceProp(plan, "gal-mv6", "展厅岩板主电视柜", "studioSpeaker", "极简声学全屋智能音箱", -680, 0, 170, 170, 172, 0, "#2b3242", "mv-acoustic-smart-speaker");
   }
 
   if (meta.upperSpec) {

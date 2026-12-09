@@ -13,7 +13,7 @@ import { assignCoherentHeroAssets } from "./hero-selector.js";
 import type { ProjectStore } from "./store.js";
 
 interface RemySampleDef {
-  id: "elderly-bedroom" | "old-study";
+  id: "elderly-bedroom" | "old-study" | "old-living";
   fileName: string;
   title: string;
   roomName: string;
@@ -40,6 +40,15 @@ const REMY_BUILTIN_SAMPLES: RemySampleDef[] = [
     projectName: "14.8 m² 旧书房重排改造方案",
     areaLabel: "4.2m × 3.5m（14.8 m²）",
     summary: "杂物矮几堵在门口与书桌通道之间、高大旧书柜未靠墙防倒固定并遮挡顶装人体感应视角。",
+  },
+  {
+    id: "old-living",
+    fileName: "old-living-remy.ply",
+    title: "老旧客厅适老智家焕新（23.5 m² 实拍样板）",
+    roomName: "老旧客厅改造间",
+    projectName: "23.5 m² 老旧客厅适老智家焕新方案",
+    areaLabel: "5.6m × 4.2m（23.5 m²）",
+    summary: "旧茶几占据中心通道挤占 1.5 米轮椅回转区，东侧高柜逼近入户门扇且未做防倾倒靠墙固定，伴随手机扫描散点噪声。",
   },
 ];
 

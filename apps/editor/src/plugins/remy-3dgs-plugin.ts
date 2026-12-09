@@ -92,7 +92,7 @@ const REMY_CSS = `
   padding: 12px 15px; font-size: 12.5px; line-height: 1.65; color: #4a4843;
 }
 .remy-grid {
-  display: grid; grid-template-columns: repeat(3, 1fr); gap: 14px;
+  display: grid; grid-template-columns: repeat(2, 1fr); gap: 14px;
 }
 @media (max-width: 900px) { .remy-grid { grid-template-columns: 1fr; } }
 .remy-card {
@@ -299,6 +299,19 @@ export function initRemy3dgsPlugin(opts: RemyPluginOptions) {
               <li>一键重排腾出舒朗过道并固定高柜</li>
             </ul>
             <button type="button" class="remy-btn primary" id="remy-run-builtin-study">导入旧书房转为三维房间 →</button>
+          </div>
+          <div class="remy-card featured">
+            <div class="remy-badge-row">
+              <span class="remy-tag">内置实拍样板 03</span>
+              <span class="remy-tag">客厅适老焕新</span>
+            </div>
+            <h3>老旧客厅适老智家焕新（23.5 m²）</h3>
+            <p>还原 5.6m × 4.2m 存量老客厅（含 2% 实拍浮噪点云）：旧茶几堵住中心轮椅回转区、高柜侵占入户门扇且未靠墙固定。</p>
+            <ul class="remy-spec-list">
+              <li>自适应密度去噪自动过滤浮噪，精准提取沙发 / 茶几 / 电视柜 / 高柜</li>
+              <li>一键摆顺腾出无障碍客厅通道并补全顶装感应覆盖</li>
+            </ul>
+            <button type="button" class="remy-btn primary" id="remy-run-builtin-living">导入老客厅转为三维房间 →</button>
           </div>
           <div class="remy-card">
             <div class="remy-badge-row">
@@ -576,16 +589,21 @@ export function initRemy3dgsPlugin(opts: RemyPluginOptions) {
     busy = true;
     const btnBuiltin = backdrop.querySelector<HTMLButtonElement>("#remy-run-builtin")!;
     const btnStudy = backdrop.querySelector<HTMLButtonElement>("#remy-run-builtin-study");
+    const btnLiving = backdrop.querySelector<HTMLButtonElement>("#remy-run-builtin-living");
     const btnUpload = backdrop.querySelector<HTMLButtonElement>("#remy-run-upload")!;
     const oldText = btnBuiltin.textContent;
     const oldStudyText = btnStudy?.textContent || "";
+    const oldLivingText = btnLiving?.textContent || "";
     if (payload.sampleId === "old-study" && btnStudy) {
       btnStudy.textContent = "正在提取旧书房墙线与家具…";
+    } else if (payload.sampleId === "old-living" && btnLiving) {
+      btnLiving.textContent = "正在自适应去噪并重建老客厅…";
     } else {
       btnBuiltin.textContent = "正在提取墙线并生成三维房间…";
     }
     btnBuiltin.disabled = true;
     if (btnStudy) btnStudy.disabled = true;
+    if (btnLiving) btnLiving.disabled = true;
     btnUpload.disabled = true;
 
     try {
@@ -634,6 +652,10 @@ export function initRemy3dgsPlugin(opts: RemyPluginOptions) {
         btnStudy.textContent = oldStudyText;
         btnStudy.disabled = false;
       }
+      if (btnLiving) {
+        btnLiving.textContent = oldLivingText;
+        btnLiving.disabled = false;
+      }
       btnUpload.disabled = !pendingPlyBase64;
     }
   }
@@ -681,6 +703,9 @@ export function initRemy3dgsPlugin(opts: RemyPluginOptions) {
   backdrop.querySelector("#remy-run-builtin-study")?.addEventListener("click", () => {
     void executeReconstruction({ useBuiltinSample: true, sampleId: "old-study" });
   });
+  backdrop.querySelector("#remy-run-builtin-living")?.addEventListener("click", () => {
+    void executeReconstruction({ useBuiltinSample: true, sampleId: "old-living" });
+  });
   btnUpload.addEventListener("click", () => {
     if (!pendingPlyBase64) return;
     const rName = (backdrop.querySelector<HTMLInputElement>("#remy-custom-name")?.value || "").trim();
@@ -722,7 +747,7 @@ export function initRemy3dgsPlugin(opts: RemyPluginOptions) {
     openModal: () => {
       backdrop.hidden = false;
     },
-    launchBuiltinQuickDemo: (sampleId?: "elderly-bedroom" | "old-study") =>
+    launchBuiltinQuickDemo: (sampleId?: "elderly-bedroom" | "old-study" | "old-living") =>
       executeReconstruction({ useBuiltinSample: true, sampleId: sampleId || "elderly-bedroom" }),
     setStage: applyStage,
     onProjectOpened: (proj?: Project) => restoreNormal3DIfLeftProject(proj?.id),

@@ -432,8 +432,10 @@ export function reconstructStructuredRoomFromRemyPly(
     roomName?: string;
     projectName?: string;
     vlmHints?: Array<{ categoryKey: string; label?: string }>;
+    enableDenoise?: boolean;
   },
 ): RemyRoomReconstructionResult {
+  const enableDenoise = opts?.enableDenoise !== false;
   const slice = sliceChestHeightWalls(splats, 1.2, 2.1);
   const W = slice.roomWidthMm;
   const D = slice.roomDepthMm;
@@ -451,13 +453,14 @@ export function reconstructStructuredRoomFromRemyPly(
       p.opacity >= 0.3,
   );
 
-  // 2D occupancy grid clustering (cell = 0.16m)
+  // 2D occupancy grid clustering (cell = 0.16m) with optional Adaptive Background-Floor SOR denoising
   const cellM = 0.16;
   const cols = Math.max(8, Math.ceil((W / 1000) / cellM));
   const rows = Math.max(8, Math.ceil((D / 1000) / cellM));
   interface CellStat {
     pts: RemyGaussianSplat[];
     maxZ: number;
+    effZ: number;
   }
   const grid = new Map<number, CellStat>();
   for (const p of interior) {
@@ -466,26 +469,69 @@ export function reconstructStructuredRoomFromRemyPly(
     const key = gy * cols + gx;
     let st = grid.get(key);
     if (!st) {
-      st = { pts: [], maxZ: 0 };
+      st = { pts: [], maxZ: 0, effZ: 0 };
       grid.set(key, st);
     }
     st.pts.push(p);
     if (p.z > st.maxZ) st.maxZ = p.z;
   }
 
+  // Estimate ambient interior noise floor across all room grid cells (70th percentile cell count)
+  let minCellPts = 3;
+  let noiseFloor = 0;
+  if (enableDenoise) {
+    const totalCells = cols * rows;
+    const allCounts = new Uint16Array(totalCells);
+    for (const [k, st] of grid.entries()) {
+      if (k >= 0 && k < totalCells) allCounts[k] = Math.min(65535, st.pts.length);
+      // Robust 90th-percentile height prevents single floating outlier splats from corrupting height class
+      const zs = st.pts.map((pt) => pt.z).sort((a, b) => a - b);
+      st.effZ = zs[Math.min(zs.length - 1, Math.floor(zs.length * 0.9))];
+    }
+    allCounts.sort();
+    noiseFloor = allCounts[Math.min(totalCells - 1, Math.floor(totalCells * 0.72))];
+    minCellPts = noiseFloor >= 1 ? Math.max(4, Math.ceil(noiseFloor * 2.6 + 2)) : 3;
+  } else {
+    for (const st of grid.values()) {
+      st.effZ = st.maxZ;
+    }
+  }
+
+  // Filter active cells: when ambient noise is elevated, require local 4-neighbor density support
+  const activeKeys = new Set<number>();
+  for (const [k, st] of grid.entries()) {
+    if (st.pts.length < minCellPts) continue;
+    if (enableDenoise && noiseFloor >= 1 && st.pts.length < minCellPts + 3) {
+      const cx = k % cols;
+      const cy = Math.floor(k / cols);
+      let supportedNeighbors = 0;
+      for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) {
+        const nx = cx + dx;
+        const ny = cy + dy;
+        if (nx < 0 || nx >= cols || ny < 0 || ny >= rows) continue;
+        const nCell = grid.get(ny * cols + nx);
+        if (nCell && nCell.pts.length >= minCellPts) supportedNeighbors++;
+      }
+      if (supportedNeighbors < 1) continue;
+    }
+    activeKeys.add(k);
+  }
+
   const visited = new Set<number>();
   const rawClusters: Array<{ pts: RemyGaussianSplat[]; minX: number; maxX: number; minY: number; maxY: number; maxZ: number }> = [];
 
-  for (const [startKey, startCell] of grid.entries()) {
-    if (visited.has(startKey) || startCell.pts.length < 3) continue;
+  for (const startKey of activeKeys) {
+    if (visited.has(startKey)) continue;
     const queue = [startKey];
     visited.add(startKey);
     const pts: RemyGaussianSplat[] = [];
+    const cellEffZs: number[] = [];
     let minX = Infinity, maxX = -Infinity, minY = Infinity, maxY = -Infinity, maxZ = 0;
 
     while (queue.length) {
       const k = queue.pop()!;
       const cell = grid.get(k)!;
+      cellEffZs.push(cell.effZ);
       for (const pt of cell.pts) {
         pts.push(pt);
         const lx = pt.x - slice.xMinM;
@@ -503,18 +549,23 @@ export function reconstructStructuredRoomFromRemyPly(
         const ny = cy + dy;
         if (nx < 0 || nx >= cols || ny < 0 || ny >= rows) continue;
         const nk = ny * cols + nx;
-        const nCell = grid.get(nk);
-        if (!nCell || visited.has(nk) || nCell.pts.length < 3) continue;
-        // Avoid merging tall cabinet (maxZ > 1.7m) with low bed/nightstand (maxZ < 1.05m)
-        if (Math.abs(nCell.maxZ - cell.maxZ) > 0.65) continue;
+        if (!activeKeys.has(nk) || visited.has(nk)) continue;
+        const nCell = grid.get(nk)!;
+        // Avoid merging tall cabinet (effZ > 1.7m) with low bed/nightstand (effZ < 1.05m)
+        if (Math.abs(nCell.effZ - cell.effZ) > 0.65) continue;
         visited.add(nk);
         queue.push(nk);
       }
     }
 
+    if (enableDenoise && cellEffZs.length) {
+      cellEffZs.sort((a, b) => a - b);
+      maxZ = cellEffZs[Math.min(cellEffZs.length - 1, Math.floor(cellEffZs.length * 0.9))];
+    }
     const wMm = (maxX - minX) * 1000;
     const dMm = (maxY - minY) * 1000;
-    if (pts.length >= 28 && wMm >= 340 && dMm >= 320) {
+    const minClusterPts = enableDenoise && noiseFloor >= 1 ? Math.max(36, minCellPts * 6) : 28;
+    if (pts.length >= minClusterPts && wMm >= 340 && dMm >= 320) {
       rawClusters.push({ pts, minX, maxX, minY, maxY, maxZ });
     }
   }
@@ -522,7 +573,9 @@ export function reconstructStructuredRoomFromRemyPly(
   rawClusters.sort((a, b) => b.pts.length - a.pts.length);
 
   const roomDisplayName = opts?.roomName || "父母旧卧室";
-  const isStudyRoom = /书房|办公|工作|study/i.test(`${roomDisplayName} ${opts?.projectName || ""}`);
+  const ctxText = `${roomDisplayName} ${opts?.projectName || ""}`;
+  const isStudyRoom = /书房|办公|工作|study/i.test(ctxText);
+  const isLivingRoom = /客厅|起居|会客|living|lounge/i.test(ctxText);
 
   const detectedObbs: RemyDetectedObjectObb[] = [];
   const furnitureList: Furniture[] = [];
@@ -549,19 +602,35 @@ export function reconstructStructuredRoomFromRemyPly(
     let hazardHint: string | undefined;
 
     if (hMm >= 1680) {
-      key = isStudyRoom ? "bookshelf" : "wardrobe";
-      label = isStudyRoom ? "旧实木高书柜" : "旧双门高衣柜";
+      key = isStudyRoom ? "bookshelf" : isLivingRoom ? "wardrobe" : "wardrobe";
+      label = isStudyRoom ? "旧实木高书柜" : isLivingRoom ? "旧客厅高餐边收纳柜" : "旧双门高衣柜";
       const nearNorth = cyMm < D * 0.35;
       const nearEast = cxMm > W * 0.68;
       const nearWest = cxMm < W * 0.32;
       rot = nearNorth ? 0 : nearEast ? 90 : nearWest ? 270 : 180;
       targetW = Math.max(1100, Math.min(1800, Math.max(wMm, dMm)));
-      targetD = isStudyRoom ? 420 : 580;
+      targetD = isStudyRoom ? 420 : 560;
       targetH = Math.max(2050, Math.min(2250, hMm));
       hazardHint = isStudyRoom
         ? "旧书柜未做靠墙防倒固定｜靠近顶装感应器易形成盲区"
-        : "未做靠墙防倒固定｜开门易碰家具｜挡住顶装感应器";
-    } else if (footprint >= 1850000 && hMm <= 1250 && !isStudyRoom) {
+        : isLivingRoom
+          ? "高柜未锚固且横亘在顶装 60GHz 雷达视野前，易造成起居盲区"
+          : "未做靠墙防倒固定｜开门易碰家具｜挡住顶装感应器";
+    } else if (isLivingRoom && Math.max(wMm, dMm) >= 1650 && hMm >= 620 && hMm <= 1150) {
+      key = "sofa";
+      label = "老旧布艺三人沙发";
+      rot = cyMm > D * 0.55 ? 180 : 0;
+      targetW = Math.max(1850, Math.min(2300, Math.max(wMm, dMm)));
+      targetD = 880;
+      targetH = 820;
+    } else if (isLivingRoom && Math.max(wMm, dMm) >= 1350 && Math.min(wMm, dMm) <= 560 && hMm <= 680) {
+      key = "tvCabinet";
+      label = "旧实木电视长柜";
+      rot = cyMm < D * 0.45 ? 0 : 180;
+      targetW = Math.max(1500, Math.min(1900, Math.max(wMm, dMm)));
+      targetD = 420;
+      targetH = 480;
+    } else if (footprint >= 1850000 && hMm <= 1250 && !isStudyRoom && !isLivingRoom) {
       key = "bed15";
       label = "实木双人床";
       rot = cyMm < D * 0.5 ? 0 : 180;
@@ -570,14 +639,16 @@ export function reconstructStructuredRoomFromRemyPly(
       targetH = 960;
     } else if (hMm <= 560 && Math.max(wMm, dMm) >= 820) {
       key = "coffeeTable";
-      label = isStudyRoom ? "旧实木矮茶几" : "旧实木茶几";
+      label = isStudyRoom ? "旧实木矮茶几" : isLivingRoom ? "旧笨重客厅大茶几" : "旧实木茶几";
       rot = wMm >= dMm ? 0 : 90;
       targetW = Math.max(960, Math.min(1300, Math.max(wMm, dMm)));
       targetD = Math.max(560, Math.min(760, Math.min(wMm, dMm)));
       targetH = 450;
       hazardHint = isStudyRoom
         ? "挡在书房中间走道位置，影响步入书桌与阅读椅拉椅空间"
-        : "挡在床边起夜走道中间，轮椅转不开身（不足 1.5 米）";
+        : isLivingRoom
+          ? "大茶几挤压客厅中部通行区，导致轮椅无法完成 Ø1500mm 原地回转"
+          : "挡在床边起夜走道中间，轮椅转不开身（不足 1.5 米）";
     } else if (Math.max(wMm, dMm) <= 680 && hMm <= 720) {
       key = "nightstand";
       label = isStudyRoom ? "旧木质文件边柜" : "实木床头柜";

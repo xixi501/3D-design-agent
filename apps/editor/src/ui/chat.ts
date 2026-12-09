@@ -854,7 +854,13 @@ export class ChatPanel {
     sampleFp2Btn.innerHTML = `${svgIcon("sparkle")}样例 02：78 m² 精致两室一厅小户型图`;
     sampleFp2Btn.onclick = () =>
       void this.loadSampleFloorplan("/demo-samples/sample-2bhk-floorplan.png", "78㎡精致两室一厅户型图.png");
-    this.floorplanGroup.append(this.floorplanUpload, sampleFpBtn, sampleFp2Btn, this.floorplanDraftUpload);
+    const sampleFp3Btn = node("button", undefined, "chat-fp-secondary");
+    sampleFp3Btn.type = "button";
+    sampleFp3Btn.dataset.testid = "sample-floorplan-french-2bhk-btn";
+    sampleFp3Btn.innerHTML = `${svgIcon("sparkle")}样例 03：88 m² 法式奶油亲子两居户型图`;
+    sampleFp3Btn.onclick = () =>
+      void this.loadSampleFloorplan("/demo-samples/sample-french-2bhk-floorplan.png", "88㎡法式奶油亲子两居户型图.png");
+    this.floorplanGroup.append(this.floorplanUpload, sampleFpBtn, sampleFp2Btn, sampleFp3Btn, this.floorplanDraftUpload);
 
     this.photoUpload.type = "button";
     this.photoUpload.innerHTML = `${svgIcon("camera")}实物照片转 3D 单品入场`;

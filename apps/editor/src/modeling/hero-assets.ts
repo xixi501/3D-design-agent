@@ -100,14 +100,40 @@ export function heroPreviewUrlFor(key: string): string | undefined {
 async function loadManifest() {
   if (manifest) return manifest;
   if (!manifestTask) {
-    manifestTask = fetch("/hero-assets/manifest.json?v=v7-59b", {})
-      .then((response) => {
+    manifestTask = Promise.all([
+      fetch("/hero-assets/manifest.json?v=v23-mv", {}).then((response) => {
         if (!response.ok) throw new Error("英雄资产清单不可用");
         return response.json();
-      })
-      .then((data) => {
-        manifest = data.assets;
-        return manifest!;
+      }),
+      fetch("/hero-assets/multiview/curated-multiview-registry.json?v=v23-mv", {})
+        .then((r) => (r.ok ? r.json() : null))
+        .catch(() => null),
+    ])
+      .then(([data, mvData]) => {
+        const base: HeroManifestEntry[] = Array.isArray(data?.assets) ? [...data.assets] : [];
+        const mvArr = Array.isArray(mvData) ? mvData : Array.isArray(mvData?.assets) ? mvData.assets : [];
+        for (const item of mvArr) {
+          if (!item?.slug) continue;
+          const sz = item.size_mm || item.sizeMm || { w: 500, d: 500, h: 500 };
+          base.push({
+            id: `mv-${item.slug}`,
+            source: "actiscape://hunyuan3d-v2/multiview",
+            license: "CC0",
+            file: item.glbUrl || `/hero-assets/multiview/${item.slug}.glb`,
+            bytes: item.stats?.fileSizeBytes || item.bytes || 0,
+            catalogKeys: [`mv_${String(item.slug).replace(/-/g, "_")}`],
+            styles: ["modern", "chinese", "cream", "luxury", "nordic", "japanese"],
+            preserveNativeColors: true,
+            preferredDefault: false,
+            maxAspectDrift: 1.5,
+            nativeSizeMm: [Math.round(sz.w || 500), Math.round(sz.d || 500), Math.round(sz.h || 500)],
+            aestheticScore: 9.6,
+            materialFamily: "bespoke_multiview",
+            visualSummary: item.name || item.title || item.slug,
+          });
+        }
+        manifest = base;
+        return manifest;
       })
       .finally(() => (manifestTask = undefined));
   }
@@ -391,8 +417,10 @@ function entryFor(furniture: Furniture) {
     const explicit = manifest.find((item) => item.id === explicitId);
     if (
       explicit &&
-      (explicit.catalogKeys.includes(furniture.key) || explicit.catalogKeys.includes(furniture.type)) &&
-      fitsAspectBudget(explicit, furniture, true)
+      ((furniture.opt as any)?.lockHeroId ||
+        explicit.id.startsWith("mv-") ||
+        ((explicit.catalogKeys.includes(furniture.key) || explicit.catalogKeys.includes(furniture.type)) &&
+          fitsAspectBudget(explicit, furniture, true)))
     ) {
       return explicit;
     }

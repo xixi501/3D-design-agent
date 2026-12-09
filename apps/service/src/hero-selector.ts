@@ -231,8 +231,15 @@ export function assignCoherentHeroAssets(plan: Plan, fallbackStyleId = "modern")
       }
     }
     const styleId = (f.opt?.style as string | undefined) || fallbackStyleId;
-    const chosen = selectHeroIdForFurniture(f, styleId, floorMat);
     const nextOpt = { ...(f.opt || {}) };
+    if (
+      (nextOpt as any).lockHeroId ||
+      String(nextOpt.heroId || "").startsWith("mv-")
+    ) {
+      f.opt = nextOpt;
+      continue;
+    }
+    const chosen = selectHeroIdForFurniture(f, styleId, floorMat);
     if (chosen) {
       nextOpt.heroId = chosen;
     } else if (nextOpt.heroId && !validIds.has(String(nextOpt.heroId))) {

@@ -1,0 +1,62 @@
+[
+  {
+    "slug": "eames-lcw-chair",
+    "name": "伊姆斯经典胡桃木胶合板休闲椅",
+    "englishName": "Eames LCW Plywood Lounge Chair",
+    "sourceCredit": "Wikimedia Commons / DPLA Museum Archive",
+    "category": "chair",
+    "placementType": "floor",
+    "targetHeightMm": 680,
+    "maxFaces": 45000
+  },
+  {
+    "slug": "ming-roundback-chair",
+    "name": "明式黄花梨禅意圈椅",
+    "englishName": "Ming Huanghuali Roundback Armchair",
+    "sourceCredit": "Cleveland Museum of Art CC0 (132965)",
+    "category": "chair",
+    "placementType": "floor",
+    "targetHeightMm": 854,
+    "maxFaces": 45000
+  },
+  {
+    "slug": "song-celadon-vase",
+    "name": "宋韵青瓷牡丹刻花梅瓶",
+    "englishName": "Song Celadon Incised Peony Prunus Vase",
+    "sourceCredit": "Cleveland Museum of Art CC0 (103702)",
+    "category": "vase",
+    "placementType": "surface",
+    "targetHeightMm": 315,
+    "maxFaces": 40000
+  },
+  {
+    "slug": "tiffany-peacock-lamp",
+    "name": "蒂芙尼孔雀彩绘玻璃台灯",
+    "englishName": "Tiffany Peacock Stained-Glass Table Lamp",
+    "sourceCredit": "Cleveland Museum of Art CC0 (93149)",
+    "category": "lamp",
+    "placementType": "surface",
+    "targetHeightMm": 460,
+    "maxFaces": 45000
+  },
+  {
+    "slug": "bugatti-tea-table",
+    "name": "布加迪雕塑实木茶艺边几",
+    "englishName": "Carlo Bugatti Sculptural Wood Tea Table",
+    "sourceCredit": "Cleveland Museum of Art CC0 (156112)",
+    "category": "table",
+    "placementType": "floor",
+    "targetHeightMm": 715,
+    "maxFaces": 48000
+  },
+  {
+    "slug": "acoustic-smart-speaker",
+    "name": "极简午夜蓝声学全屋智能音箱",
+    "englishName": "Minimalist Acoustic Mesh Smart Speaker",
+    "sourceCredit": "Wikimedia Commons Studio Photo (HomePod 2024)",
+    "category": "decor",
+    "placementType": "surface",
+    "targetHeightMm": 172,
+    "maxFaces": 36000
+  }
+]

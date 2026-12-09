@@ -488,6 +488,9 @@ export function initSceneGalleryPlugin(host: SceneGalleryHostBridge) {
       "med-rehab-care-center": "/showcase-thumbs/med-rehab-care-center.jpg?v=v15",
       "edu-ai-embodied-center": "/showcase-thumbs/edu-ai-embodied-center.jpg?v=v15",
       "commercial-harmony-flagship": "/showcase-thumbs/commercial-harmony-flagship.jpg?v=v15",
+      "chinese-song-3bhk": "/showcase-thumbs/chinese-song-3bhk.jpg?v=v23",
+      "french-cream-2bhk": "/showcase-thumbs/french-cream-2bhk.jpg?v=v23",
+      "bespoke-asset-gallery": "/showcase-thumbs/bespoke-asset-gallery.jpg?v=v23",
       "modern-3bhk-fullhome": "/showcase-thumbs/luxury-home.jpg?v=v11",
       "modern-esports-studio": "/showcase-thumbs/esports.jpg?v=v11",
       "elderly-master-suite": "/showcase-thumbs/elderly-suite.jpg?v=v11",
@@ -505,6 +508,9 @@ export function initSceneGalleryPlugin(host: SceneGalleryHostBridge) {
     };
     const GOLD_MASTER_IDS = [
       "duplex-harmony-villa",
+      "chinese-song-3bhk",
+      "french-cream-2bhk",
+      "bespoke-asset-gallery",
       "modern-3bhk-fullhome",
       "elderly-care-hazard",
       "duplex-chinese-courtyard",
@@ -535,7 +541,7 @@ export function initSceneGalleryPlugin(host: SceneGalleryHostBridge) {
     };
     const tiers: Array<[string, string]> = [
       ["all", `全部空间 (${templates.length})`],
-      ["flagship", "五大王牌样板 (5)"],
+      ["flagship", `八大王牌样板 (${GOLD_MASTER_IDS.length})`],
       ["duplex", "双层别墅与合院"],
       ["full_home", "多居室全屋"],
       ["suite", "舒适套间"],
@@ -584,7 +590,7 @@ export function initSceneGalleryPlugin(host: SceneGalleryHostBridge) {
       activeTier === "all" && goldList.length > 0 && otherList.length > 0
         ? `
           <div class="sg-section-head">
-            <h3>五大王牌精修样板间</h3>
+            <h3>八大王牌精修样板间（覆盖文生 3D / 户型图 / 多视角图生 3D 全路径）</h3>
             <span>均已实测 A* 避障试住、华为全屋空间预调试与实景效果图册</span>
           </div>
           <div class="sg-grid" style="margin-bottom:20px;">${goldList.map(renderCard).join("")}</div>
@@ -602,7 +608,7 @@ export function initSceneGalleryPlugin(host: SceneGalleryHostBridge) {
           <div>
             <div class="sg-kicker" style="text-transform:none;letter-spacing:0.06em;font-weight:500;">精选三维空间样板库</div>
             <h2>空间样板与风格换装</h2>
-            <p class="sg-sub">涵盖双层挑空别墅、中式庭院合院、三室两厅全屋、父母适老卧室及茶室书房等 20 套真实尺寸空间，打开即可自由调整布局并导出设计方案册。</p>
+            <p class="sg-sub">涵盖双层挑空别墅、宋韵新中式三居、法式奶油亲子两居、多视角软装定制展厅与适老卧室等 ${templates.length} 套真实尺寸空间，打开即可自由调整布局并导出设计方案册。</p>
           </div>
           <div class="sg-head-actions" style="display:flex;align-items:center;gap:8px;flex-shrink:0;"><button type="button" class="sg-close" aria-label="关闭">×</button></div>
         </div>

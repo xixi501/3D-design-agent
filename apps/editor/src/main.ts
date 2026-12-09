@@ -2196,81 +2196,285 @@ async function openPhotoAssetHub() {
   const dialog = $<HTMLDialogElement>("#dialog"),
     body = $("#dialog-body");
   if (dialog.open) dialog.close();
-  body.innerHTML = `<h2>${svgIcon("camera", 17)}实物照片转 3D 与单品入场</h2>
-    <p class="muted">上传一张家具或摆件照片经 Hunyuan3D-2 重建并标定真实尺寸，或直接体验下方两套精选已标定样例（桌面摆件与地面单椅）。</p>
-    <div class="photo-hub-upload" style="display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-bottom:12px;">
-      <button id="hub-upload-photo" class="primary">＋ 上传本地照片重建 3D（Hunyuan3D-2）</button>
-      <span class="muted">支持 PNG / JPG / WebP，自动去背并标定真实毫米尺寸</span>
+  body.innerHTML = `<style>
+      .mv-hub-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; margin: 10px 0 16px; }
+      @media (max-width: 860px) { .mv-hub-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+      @media (max-width: 560px) { .mv-hub-grid { grid-template-columns: 1fr; } }
+      .mv-card { border: 1px solid #dfd8ca; border-radius: 12px; background: #faf9f5; overflow: hidden; display: flex; flex-direction: column; transition: border-color 0.16s ease, box-shadow 0.16s ease; }
+      .mv-card:hover { border-color: #8c5a3c; box-shadow: 0 10px 24px rgba(24,24,27,0.09); }
+      .mv-media { background: #ffffff; padding: 10px; border-bottom: 1px solid #ebe5d9; display: flex; flex-direction: column; gap: 7px; }
+      .mv-main-img { width: 100%; aspect-ratio: 4 / 3; object-fit: contain; border-radius: 8px; background: #f8f6f1; display: block; }
+      .mv-views { display: grid; grid-template-columns: repeat(3, 1fr); gap: 5px; }
+      .mv-views img { width: 100%; aspect-ratio: 1 / 1; object-fit: contain; border-radius: 6px; border: 1px solid #ebe5d9; background: #ffffff; }
+      .mv-info { padding: 10px 12px 12px; display: flex; flex-direction: column; gap: 6px; flex: 1; }
+      .mv-badges { display: flex; flex-wrap: wrap; gap: 5px; }
+      .mv-badge { font-size: 10px; padding: 2px 7px; border-radius: 999px; background: #f3ece5; color: #6e4730; border: 1px solid #e2d5c6; font-weight: 600; }
+      .mv-badge.floor { background: #ecf2ee; color: #3f624d; border-color: #cfe0d4; }
+      .mv-card h4 { margin: 0; font-size: 13.5px; color: #18181b; line-height: 1.35; }
+      .mv-meta { font-size: 11px; color: #6e6a62; }
+      .mv-desc { font-size: 11.5px; color: #57554f; line-height: 1.48; flex: 1; margin: 0; }
+    </style>
+    <h2>${svgIcon("camera", 17)}多视角实物图转 3D 资产中心</h2>
+    <p class="muted">基于 V100 实测部署的 <b>Hunyuan3D-2mv 多视角几何重建 + Multi-Reference PBR 贴图烘焙</b>管线：支持上传本地实物照片重建并校准真实毫米尺寸，或直接点选下方 6 件精选博物馆 / 设计经典多视角实测精模一键入场。</p>
+    <div class="photo-hub-upload" style="display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-bottom:10px;">
+      <button id="hub-upload-photo" class="primary">＋ 上传本地照片重建 3D（Hunyuan3D-2mv）</button>
+      <span class="muted">支持 PNG / JPG / WebP，自动 U2Net 去背并标定真实毫米尺度</span>
     </div>
-    <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:14px;">
-      <div style="border:1px solid #dfd8ca;border-radius:10px;padding:11px 12px;background:#faf9f5;display:flex;flex-direction:column;gap:6px;">
-        <div style="font-size:11px;color:#8c5a3c;font-weight:600;">精选样例 01 ｜ 桌面摆件自动落位</div>
-        <strong style="font-size:13.5px;color:#18181b;">新中式青瓷莲瓣花瓶（高 280mm）</strong>
-        <span style="font-size:11.5px;color:#57554f;line-height:1.5;flex:1;">自动识别茶几或餐桌可用台面，完成防悬空与零碰撞校验后一键摆放。</span>
-        <button id="hub-sample-photo" type="button" class="primary" style="margin-top:auto;">一键体验花瓶桌面落位 →</button>
-      </div>
-      <div style="border:1px solid #dfd8ca;border-radius:10px;padding:11px 12px;background:#faf9f5;display:flex;flex-direction:column;gap:6px;">
-        <div style="font-size:11px;color:#3f624d;font-weight:600;">精选样例 02 ｜ 地面大件空位入场</div>
-        <strong style="font-size:13.5px;color:#18181b;">北欧宝蓝丝绒休闲单椅（高 783mm）</strong>
-        <span style="font-size:11.5px;color:#57554f;line-height:1.5;flex:1;">已标定五视图写实 GLB 模型，默认落位地面空位并实时预览尺寸。</span>
-        <button id="hub-sample-chair" type="button" class="primary" style="margin-top:auto;">一键体验单椅地面入场 →</button>
-      </div>
-    </div>
-    <h3 class="gallery-heading">${svgIcon("cube")}已标定三维模型库</h3>
+    <h3 class="gallery-heading">${svgIcon("sparkle")}精选多视角实测 3D 软装精品库（6 件）</h3>
+    <div id="hub-multiview-grid" class="mv-hub-grid"><p class="muted">正在载入多视角 3D 精品库…</p></div>
+    <h3 class="gallery-heading">${svgIcon("cube")}当前服务已标定三维模型库</h3>
     <div id="hub-asset-list" class="photo-hub-list"><p class="muted">正在读取资产库…</p></div>`;
+  dialog.style.maxWidth = "960px";
+  dialog.style.width = "min(92vw, 960px)";
   dialog.showModal();
   $("#hub-upload-photo").onclick = () => {
     dialog.close();
     $<HTMLInputElement>("#photo-file").click();
   };
+
   let cachedList: AssetRecord[] = [];
-  const samplePhotoBtn = document.getElementById("hub-sample-photo");
-  if (samplePhotoBtn) {
-    samplePhotoBtn.onclick = async () => {
-      const vaseHit = cachedList.find((a) => /vase|花瓶|陶瓷|青瓷/i.test(String(a.name || "")));
-      if (vaseHit) {
-        showPhotoPreview(vaseHit, { id: "", status: "succeeded", provider: "real-cache", name: "新中式青瓷莲瓣花瓶" }, target, undefined, "surface");
-        return;
-      }
-      try {
-        dialog.close();
-        message("正在载入青瓷花瓶示例照片并提交 Hunyuan3D-2 重建…");
-        const resp = await fetch("/demo-samples/sample-item-photo.png");
+  type CuratedMvItem = {
+    slug: string;
+    title: string;
+    placement: "floor" | "surface";
+    styleTag?: string;
+    description?: string;
+    glbUrl: string;
+    frontImageUrl: string;
+    viewUrls?: Record<string, string>;
+    faces?: number;
+    bytes?: number;
+    sizeMm?: { w: number; d: number; h: number };
+    targetHeightMm?: number;
+  };
+
+  const FALLBACK_CURATED_MV: CuratedMvItem[] = [
+    {
+      slug: "eames-lcw-chair",
+      title: "伊姆斯胡桃木胶合板休闲椅",
+      placement: "floor",
+      styleTag: "现代经典",
+      description: "4 视角博物馆实拍多视图重建，贴合现代/法式会客休闲区地面落位。",
+      glbUrl: "/hero-assets/multiview/eames-lcw-chair.glb",
+      frontImageUrl: "/demo-samples/multiview/eames-lcw-chair/front.jpg",
+      viewUrls: {
+        back: "/demo-samples/multiview/eames-lcw-chair/back.jpg",
+        left: "/demo-samples/multiview/eames-lcw-chair/left.jpg",
+        right: "/demo-samples/multiview/eames-lcw-chair/right.jpg",
+      },
+      faces: 45000,
+      targetHeightMm: 680,
+    },
+    {
+      slug: "ming-roundback-chair",
+      title: "明式黄花梨禅意圈椅",
+      placement: "floor",
+      styleTag: "宋韵新中式",
+      description: "克利夫兰艺术博物馆 CC0 正交四视图实测，还原弧形扶手与靠背纹理。",
+      glbUrl: "/hero-assets/multiview/ming-roundback-chair.glb",
+      frontImageUrl: "/demo-samples/multiview/ming-roundback-chair/front.jpg",
+      viewUrls: {
+        back: "/demo-samples/multiview/ming-roundback-chair/back.jpg",
+        left: "/demo-samples/multiview/ming-roundback-chair/left.jpg",
+        right: "/demo-samples/multiview/ming-roundback-chair/right.jpg",
+      },
+      faces: 45000,
+      targetHeightMm: 854,
+    },
+    {
+      slug: "song-celadon-vase",
+      title: "宋韵青瓷牡丹刻花梅瓶",
+      placement: "surface",
+      styleTag: "东方雅韵",
+      description: "4×90° 馆藏青瓷多视角实测，自动匹配茶几 / 餐桌 / 玄关柜台面零碰撞落位。",
+      glbUrl: "/hero-assets/multiview/song-celadon-vase.glb",
+      frontImageUrl: "/demo-samples/multiview/song-celadon-vase/front.jpg",
+      viewUrls: {
+        back: "/demo-samples/multiview/song-celadon-vase/back.jpg",
+        left: "/demo-samples/multiview/song-celadon-vase/left.jpg",
+        right: "/demo-samples/multiview/song-celadon-vase/right.jpg",
+      },
+      faces: 40000,
+      targetHeightMm: 315,
+    },
+    {
+      slug: "tiffany-peacock-lamp",
+      title: "蒂芙尼孔雀彩绘玻璃台灯",
+      placement: "surface",
+      styleTag: "复古艺术灯饰",
+      description: "多视角精细重建彩绘灯罩与铜雕底座，适合床头柜与边几氛围点睛。",
+      glbUrl: "/hero-assets/multiview/tiffany-peacock-lamp.glb",
+      frontImageUrl: "/demo-samples/multiview/tiffany-peacock-lamp/front.jpg",
+      viewUrls: {
+        back: "/demo-samples/multiview/tiffany-peacock-lamp/back.jpg",
+        left: "/demo-samples/multiview/tiffany-peacock-lamp/left.jpg",
+        right: "/demo-samples/multiview/tiffany-peacock-lamp/right.jpg",
+      },
+      faces: 45000,
+      targetHeightMm: 460,
+    },
+    {
+      slug: "bugatti-tea-table",
+      title: "布加迪雕塑实木茶艺边几",
+      placement: "floor",
+      styleTag: "艺术雕塑家具",
+      description: "多层拱门雕花结构正交多视角实测，呈现高精度实木几何细节。",
+      glbUrl: "/hero-assets/multiview/bugatti-tea-table.glb",
+      frontImageUrl: "/demo-samples/multiview/bugatti-tea-table/front.jpg",
+      viewUrls: {
+        back: "/demo-samples/multiview/bugatti-tea-table/back.jpg",
+        left: "/demo-samples/multiview/bugatti-tea-table/left.jpg",
+        right: "/demo-samples/multiview/bugatti-tea-table/right.jpg",
+      },
+      faces: 48000,
+      targetHeightMm: 715,
+    },
+    {
+      slug: "acoustic-smart-speaker",
+      title: "极简声学全屋智能音箱",
+      placement: "surface",
+      styleTag: "鸿蒙全屋智家",
+      description: "织物网面圆柱体多视角对称重建，自动吸附电视柜或书桌台面入场。",
+      glbUrl: "/hero-assets/multiview/acoustic-smart-speaker.glb",
+      frontImageUrl: "/demo-samples/multiview/acoustic-smart-speaker/front.jpg",
+      viewUrls: {
+        back: "/demo-samples/multiview/acoustic-smart-speaker/back.jpg",
+        left: "/demo-samples/multiview/acoustic-smart-speaker/left.jpg",
+        right: "/demo-samples/multiview/acoustic-smart-speaker/right.jpg",
+      },
+      faces: 36000,
+      targetHeightMm: 172,
+    },
+  ];
+
+  const openCuratedMvAsset = async (item: CuratedMvItem, triggerBtn: HTMLButtonElement) => {
+    const prevTxt = triggerBtn.textContent;
+    triggerBtn.disabled = true;
+    triggerBtn.textContent = "正在载入精模…";
+    try {
+      let matched = cachedList.find(
+        (a) =>
+          String(a.name || "").includes(item.slug) ||
+          String(a.name || "").includes(item.title),
+      );
+      if (!matched) {
+        const resp = await fetch(item.glbUrl);
+        if (!resp.ok) throw new Error(`模型文件暂未就绪（HTTP ${resp.status}）`);
         const blob = await resp.blob();
-        const file = new File([blob], "新中式青瓷莲瓣花瓶.png", { type: blob.type || "image/png" });
-        await importPhotoAsset(file);
-      } catch (e) {
-        fail(e);
+        const file = new File([blob], `${item.title} (${item.slug}).glb`, { type: "model/gltf-binary" });
+        const uploaded = await upload(file, `${item.title}.glb`);
+        const targetH = Math.round(item.sizeMm?.h || item.targetHeightMm || uploaded.h || 500);
+        matched = (
+          await post<{ asset: AssetRecord }>(
+            `/assets/${encodeURIComponent(uploaded.id)}/calibrate`,
+            { targetHeightMm: targetH },
+          )
+        ).asset;
+        cachedList.unshift(matched);
       }
-    };
-  }
-  const sampleChairBtn = document.getElementById("hub-sample-chair");
-  if (sampleChairBtn) {
-    sampleChairBtn.onclick = async () => {
-      const chairHit =
-        cachedList.find((a) => /blue-armchair|armchair|单椅|丝绒|chair/i.test(String(a.name || ""))) ||
-        cachedList.find((a) => Number(a.h || 0) >= 650);
-      if (chairHit) {
-        showPhotoPreview(chairHit, { id: "", status: "succeeded", provider: "real-cache", name: "北欧宝蓝丝绒休闲单椅" }, target, undefined, "floor");
-        return;
-      }
-      const fallback = cachedList[0];
-      if (fallback) {
-        showPhotoPreview(fallback, { id: "", status: "succeeded", provider: "real-cache", name: fallback.name }, target, undefined, "floor");
-      } else {
-        dialog.close();
-        $<HTMLInputElement>("#photo-file").click();
-      }
-    };
-  }
+      showPhotoPreview(
+        matched,
+        { id: "", status: "succeeded", provider: "real-cache", name: item.title },
+        target,
+        undefined,
+        item.placement,
+        item.frontImageUrl,
+      );
+    } catch (e) {
+      fail(e);
+    } finally {
+      triggerBtn.disabled = false;
+      triggerBtn.textContent = prevTxt;
+    }
+  };
+
+  const renderCuratedGrid = (items: CuratedMvItem[]) => {
+    const grid = document.querySelector("#hub-multiview-grid");
+    if (!grid) return;
+    grid.innerHTML = items
+      .map((item) => {
+        const hMm = Math.round(item.sizeMm?.h || item.targetHeightMm || 0);
+        const dimTxt = item.sizeMm
+          ? `${Math.round(item.sizeMm.w)}×${Math.round(item.sizeMm.d)}×${hMm} mm`
+          : `校准高度 ${hMm} mm`;
+        const faceTxt = item.faces ? `${Math.round(item.faces / 1000)}K 面` : "多视角精模";
+        const mbTxt = item.bytes ? ` ｜ ${(item.bytes / (1024 * 1024)).toFixed(2)} MB` : "";
+        const sideUrls = [item.viewUrls?.back, item.viewUrls?.left, item.viewUrls?.right].filter(Boolean) as string[];
+        return `<article class="mv-card" data-mv-slug="${esc(item.slug)}">
+          <div class="mv-media">
+            <img class="mv-main-img" src="${esc(item.frontImageUrl)}" alt="${esc(item.title)}" loading="eager" />
+            ${
+              sideUrls.length
+                ? `<div class="mv-views">${sideUrls
+                    .map((u, idx) => `<img src="${esc(u)}" alt="${esc(item.title)} 视角 ${idx + 2}" loading="lazy" />`)
+                    .join("")}</div>`
+                : ""
+            }
+          </div>
+          <div class="mv-info">
+            <div class="mv-badges">
+              <span class="mv-badge">Hunyuan3D-2mv 4视角</span>
+              <span class="mv-badge ${item.placement === "floor" ? "floor" : ""}">${
+                item.placement === "floor" ? "地面入场" : "台面落位"
+              }</span>
+            </div>
+            <h4>${esc(item.title)}</h4>
+            <div class="mv-meta">${esc(dimTxt)} ｜ ${esc(faceTxt)}${esc(mbTxt)}</div>
+            <p class="mv-desc">${esc(item.description || "")}</p>
+            <button type="button" class="primary" data-mv-launch="${esc(item.slug)}" style="margin-top:auto;">校准并一键 3D 入场 →</button>
+          </div>
+        </article>`;
+      })
+      .join("");
+    grid.querySelectorAll<HTMLButtonElement>("[data-mv-launch]").forEach((btn) => {
+      btn.onclick = () => {
+        const item = items.find((x) => x.slug === btn.dataset.mvLaunch);
+        if (item) void openCuratedMvAsset(item, btn);
+      };
+    });
+  };
+
   try {
-    const raw = await api<any>("/assets");
+    const [raw, mvReg] = await Promise.all([
+      api<any>("/assets"),
+      fetch("/hero-assets/multiview/curated-multiview-registry.json?v=v23")
+        .then((r) => (r.ok ? r.json() : null))
+        .catch(() => null),
+    ]);
     const rawList: AssetRecord[] = Array.isArray(raw) ? raw : raw?.assets || [];
     const list = rawList.filter((a) => !/幂等|恢复后GPU|尺度归一|复验|微信图片|资产验收|forge:|test|qa/i.test(String(a.name || "")));
     cachedList = list.length ? list : rawList;
+
+    const rawMvArr = Array.isArray(mvReg) ? mvReg : Array.isArray(mvReg?.assets) ? mvReg.assets : [];
+    const mvItems: CuratedMvItem[] = rawMvArr.length
+      ? rawMvArr.map((entry: any) => {
+          const fb = FALLBACK_CURATED_MV.find((x) => x.slug === entry.slug);
+          const pv = entry.previewViews || entry.viewUrls || {};
+          return {
+            slug: entry.slug,
+            title: entry.title || entry.name || fb?.title || entry.slug,
+            placement: (entry.placement || entry.placementType) === "surface" ? "surface" : "floor",
+            styleTag: entry.styleTag || fb?.styleTag,
+            description: entry.description || fb?.description,
+            glbUrl: entry.glbUrl || fb?.glbUrl || `/hero-assets/multiview/${entry.slug}.glb`,
+            frontImageUrl: entry.frontImageUrl || pv.front || fb?.frontImageUrl || `/demo-samples/multiview/${entry.slug}/front.jpg`,
+            viewUrls: {
+              back: pv.back || fb?.viewUrls?.back || "",
+              left: pv.left || fb?.viewUrls?.left || "",
+              right: pv.right || fb?.viewUrls?.right || "",
+            },
+            faces: entry.faces || entry.stats?.faces || fb?.faces,
+            bytes: entry.bytes || entry.stats?.fileSizeBytes,
+            sizeMm: entry.sizeMm || entry.size_mm,
+            targetHeightMm: entry.targetHeightMm || entry.size_mm?.h || fb?.targetHeightMm,
+          };
+        })
+      : FALLBACK_CURATED_MV;
+    renderCuratedGrid(mvItems);
+
     const container = $("#hub-asset-list");
     if (!list.length) {
-      container.innerHTML = `<p class="muted">暂无额外自定义上传模型，可直接点选上方两套精选样例或上传本地照片生成。</p>`;
+      container.innerHTML = `<p class="muted">暂无额外自定义上传模型，可直接点选上方 6 件多视角实测精品或上传本地照片生成。</p>`;
       return;
     }
     const sorted = [...list].reverse().slice(0, 12);
@@ -2318,6 +2522,7 @@ async function openPhotoAssetHub() {
       };
     });
   } catch (err) {
+    renderCuratedGrid(FALLBACK_CURATED_MV);
     const container = document.querySelector("#hub-asset-list");
     if (container) container.innerHTML = `<p class="muted">读取资产库失败：${esc((err as Error).message)}</p>`;
   }
@@ -2329,12 +2534,13 @@ function showPhotoPreview(
   target: Project,
   file?: File,
   defaultPlacement?: "surface" | "floor",
+  previewImageUrl?: string,
 ) {
   const body = $("#dialog-body"),
     dialog = $<HTMLDialogElement>("#dialog"),
     provider =
       job.provider === "real-cache"
-        ? "已标定三维模型库"
+        ? "Hunyuan3D-2mv 多视角精模库"
         : job.provider === "remote-gpu"
           ? "Hunyuan3D-2 实时重建"
           : "内置演示模型",
@@ -2353,13 +2559,14 @@ function showPhotoPreview(
           fitting.some((host) => host.id === selection!.id)
         ? selection!.id
         : "__auto__",
-    url = file ? URL.createObjectURL(file) : "";
+    url = file ? URL.createObjectURL(file) : "",
+    previewSrc = url || previewImageUrl || "";
   if (url) setTimeout(() => URL.revokeObjectURL(url), 60000);
   const assetBytes = (asset as any).size ?? (asset as any).byteLength ?? 0;
   const mb = assetBytes ? ` ｜ ${(assetBytes / (1024 * 1024)).toFixed(2)} MB` : "";
   body.innerHTML = `<h2>照片 3D 资产校准与一键入场</h2>
     <p class="muted">${esc(job.name || asset.name)} ｜ ${esc(provider)}${mb}${job.fallback ? " ｜ 已使用内置演示模型" : ""}</p>
-    <div class="photo-preview">${url ? `<img src="${url}" alt="物品照片预览">` : `<div class="photo-preview-placeholder" style="background:#f5f0e8;border:1px solid #dfd6c7;color:#6e4730;"><span>${svgIcon("cube", 28)}</span><small style="margin-top:6px;color:#57554f;">${preferFloor ? "地面家具" : "桌面摆件"} ｜ ${Math.round(asset.h)}mm</small></div>`}<div>
+    <div class="photo-preview">${previewSrc ? `<img src="${esc(previewSrc)}" alt="物品照片预览" style="object-fit:contain;background:#f8f6f1;">` : `<div class="photo-preview-placeholder" style="background:#f5f0e8;border:1px solid #dfd6c7;color:#6e4730;"><span>${svgIcon("cube", 28)}</span><small style="margin-top:6px;color:#57554f;">${preferFloor ? "地面家具" : "桌面摆件"} ｜ ${Math.round(asset.h)}mm</small></div>`}<div>
       <p>当前模型尺寸：<b>${Math.round(asset.w)} × ${Math.round(asset.d)} × ${Math.round(asset.h)} mm</b></p>
       <label>确认真实高度（mm）<input id="photo-height" type="number" min="10" max="5000" step="10" value="${Math.round(asset.h)}"></label>
       <label>放置位置<select id="photo-host">

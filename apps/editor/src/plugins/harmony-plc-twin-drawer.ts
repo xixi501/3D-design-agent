@@ -1119,7 +1119,7 @@ export function initHarmonyPlcTwinDrawer(opts: HarmonyPlcTwinDrawerOptions) {
         if (!hasRadarDev || covNum === 0) curRiskScore += 35;
         else if (covNum < 85) curRiskScore += 22;
         if (unanchoredCabs.length > 0) curRiskScore += Math.min(35, unanchoredCabs.length * 20);
-        if (!hasNightKit || !hasRadarDev) curRiskScore += 20;
+        if (!hasNightKit) curRiskScore += 20;
         if (snap.blockedUnitCount > 0) curRiskScore += Math.min(25, snap.blockedUnitCount * 15);
         curRiskScore = Math.min(100, curRiskScore);
         const riskTag = curRiskScore >= 50 ? "高风险" : curRiskScore >= 20 ? "中风险" : "安全达标";
@@ -1160,7 +1160,7 @@ export function initHarmonyPlcTwinDrawer(opts: HarmonyPlcTwinDrawerOptions) {
           smart_screen_v5: "华为智慧屏 V5",
         };
         return `
-      <div class="hpd-health-strip">
+      <div class="hpd-health-strip" style="max-height:46vh;overflow-y:auto;">
         <div class="hpd-kpi-row">
           <div class="hpd-kpi-card">
             <span>综合安全风险</span>

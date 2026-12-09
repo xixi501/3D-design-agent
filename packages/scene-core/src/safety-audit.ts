@@ -853,11 +853,13 @@ export function auditSafety(
 
   // --- Pillar 3: Huawei HarmonyOS AI mmWave Radar Occlusion Audit ---
   const radarExplicitlyRemoved =
-    Boolean((profile as any).radarUninstalled) ||
-    (Boolean((plan.source as any)?.harmonyDevicesManaged) &&
-      Array.isArray((plan.source as any)?.harmonyDevices) &&
-      !(plan.source as any).harmonyDevices.some((d: any) => d.kind === "radar_60g") &&
-      profile.radarSensors.length === 0);
+    overrideProfile?.radarUninstalled === false
+      ? false
+      : Boolean((profile as any).radarUninstalled) ||
+        (Boolean((plan.source as any)?.harmonyDevicesManaged) &&
+          Array.isArray((plan.source as any)?.harmonyDevices) &&
+          !(plan.source as any).harmonyDevices.some((d: any) => d.kind === "radar_60g") &&
+          profile.radarSensors.length === 0);
   const rawSensors = radarExplicitlyRemoved
     ? []
     : profile.radarSensors.length

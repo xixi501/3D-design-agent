@@ -965,14 +965,37 @@ export function safetyRoutes(
     const wallH = plan.height || 2750;
     const mainRoom = plan.rooms?.[0]?.name || "主空间";
 
-    // Use real auditSafety optimal sensor synthesis to pick best non-occluded 60GHz radar spot(s)
-    const idealAudit = auditSafety(plan, {
+    // Use real auditSafety optimal sensor synthesis on an unmanaged clone to pick best non-occluded 60GHz radar spot(s)
+    const idealPlan = clone(plan);
+    if (idealPlan.source) {
+      delete (idealPlan.source as any).harmonyDevicesManaged;
+      if ((idealPlan.source as any).safetyProfile) {
+        (idealPlan.source as any).safetyProfile = {
+          ...(idealPlan.source as any).safetyProfile,
+          radarUninstalled: false,
+          radarSensors: [],
+        };
+      }
+    }
+    const idealAudit = auditSafety(idealPlan, {
       enabled: true,
       radarCheck: true,
       radarUninstalled: false,
       radarSensors: [],
     });
-    const idealSensors = idealAudit.radar?.sensors || [];
+    const idealSensors =
+      idealAudit.radar?.sensors && idealAudit.radar.sensors.length > 0
+        ? idealAudit.radar.sensors
+        : [
+            {
+              id: "rec-radar-fallback-1",
+              x: Math.round(maxX - Math.min(480, W * 0.14)),
+              y: Math.round(minY + Math.min(480, D * 0.14)),
+              z: Math.min(wallH - 80, 2680),
+              fovDeg: 130,
+              maxRangeMm: 6800,
+            },
+          ];
     const radarDevices = idealSensors.slice(0, 3).map((s, idx) => ({
       id: `rec-radar-${idx + 1}`,
       kind: "radar_60g",
@@ -1075,7 +1098,8 @@ export function safetyRoutes(
     const hasSoundOrLight = isManaged
       ? devs.some((d) => d.kind === "sound_x" || d.kind === "magnetic_track_light")
       : true;
-    const hasNightLinkage = hasRadar && hasPanelOrPlc && hasSoundOrLight;
+    const hasNightLinkage = hasPanelOrPlc && hasSoundOrLight;
+    const auBlocked = compileUniversalAuXau(plan).summary.blockedUnitCount;
     const geoBlocking = checkScene(plan).issues.filter((i: any) => i.level === "error").length;
     const safetyBlocking = (safetyAud.issues || []).filter((i: any) => i.level === "error" && i.blocking !== false).length;
 
@@ -1084,7 +1108,7 @@ export function safetyRoutes(
     else if (radarCoveragePct < 85) riskScore += 22;
     if (unanchoredTall.length > 0) riskScore += Math.min(35, unanchoredTall.length * 20);
     if (!hasNightLinkage) riskScore += 20;
-    if (geoBlocking > 0) riskScore += Math.min(25, geoBlocking * 15);
+    if (auBlocked > 0) riskScore += Math.min(25, auBlocked * 15);
     riskScore = Math.min(100, Math.round(riskScore));
 
     const riskLevel = riskScore >= 50 ? "高风险" : riskScore >= 20 ? "中风险" : "安全达标";

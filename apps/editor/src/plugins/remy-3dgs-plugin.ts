@@ -104,7 +104,7 @@ const REMY_CSS = `
 }
 .remy-badge-row { display: flex; gap: 6px; flex-wrap: wrap; }
 .remy-tag {
-  font-size: 11px; font-weight: 500; padding: 2px 9px; border-radius: 999px;
+  font-size: 11px; font-weight: 500; padding: 2px 9px; border-radius: 16px;
   background: #f3ece5; color: #6e4730; border: 1px solid #e2d5c6;
 }
 .remy-card h3 {
@@ -157,7 +157,7 @@ const REMY_CSS = `
   flex-wrap: wrap;
   max-width: calc(100% - 24px);
   padding: 7px 13px;
-  border-radius: 999px;
+  border-radius: 16px;
   background: rgba(250, 249, 245, 0.95);
   backdrop-filter: blur(16px);
   border: 1px solid rgba(24, 24, 27, 0.11);
@@ -176,7 +176,7 @@ body.is-landing-hero #remy-stage-bar,
 .remy-sb-step {
   appearance: none; border: 1px solid #ddd8cd;
   background: #ffffff; color: #3f3f46;
-  padding: 4px 11px; border-radius: 999px; font-size: 11.5px; font-weight: 500;
+  padding: 4px 11px; border-radius: 16px; font-size: 11.5px; font-weight: 500;
   cursor: pointer; white-space: nowrap; transition: all 0.15s ease;
 }
 .remy-sb-step:hover {
@@ -189,7 +189,7 @@ body.is-landing-hero #remy-stage-bar,
 .remy-sb-act {
   appearance: none; border: 1px solid #a63a2b;
   background: #a63a2b; color: #faf9f5;
-  padding: 4px 12px; border-radius: 999px; font-size: 11.5px; font-weight: 500;
+  padding: 4px 12px; border-radius: 16px; font-size: 11.5px; font-weight: 500;
   cursor: pointer; white-space: nowrap;
 }
 .remy-sb-act.dossier {

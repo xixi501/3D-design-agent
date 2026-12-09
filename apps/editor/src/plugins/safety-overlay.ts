@@ -290,6 +290,8 @@ export class SafetyTwinOverlay {
 
   private startPulse() {
     if (this.pulseRaf || (!this.pulseRings.length && !this.sweepCones.length)) return;
+    // On multi-room villas (>= 4 radar zones), keep radar cones crisp & static so 3D rotation stays 60fps with 0% idle GPU burn!
+    if (this.sweepCones.length >= 4) return;
     let lastTick = 0;
     const tick = (now: number) => {
       if (!this.pulseRings.length && !this.sweepCones.length) {

@@ -5454,10 +5454,12 @@ html body:not(.is-landing-hero) .landing-only-link {
   overflow: hidden !important;
   gap: 6px !important;
 }
-#project-name {
+#project-name,
+.project-block input {
+  width: 136px !important;
   min-width: 48px !important;
-  max-width: 132px !important;
-  flex: 1 1 auto !important;
+  max-width: 148px !important;
+  flex: 0 1 142px !important;
   overflow: hidden !important;
   text-overflow: ellipsis !important;
   white-space: nowrap !important;

@@ -395,7 +395,7 @@ function synthesizeDefaultRadarSensors(
     const aimDeg = (Math.atan2(cy - sy, cx - sx) * 180) / Math.PI;
     return {
       id: `harmony-radar-${label?.id || idx + 1}`,
-      name: `${roomName}·鸿蒙毫米波看护雷达`,
+      name: `${roomName} 鸿蒙毫米波看护雷达`,
       x: Math.round(sx),
       y: Math.round(sy),
       z: mountZ,

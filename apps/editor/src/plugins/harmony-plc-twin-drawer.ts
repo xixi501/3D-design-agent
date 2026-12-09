@@ -159,8 +159,18 @@ export function matchIndustryTrackForPlan(plan?: Plan): IndustryRoiSpec["key"] {
   return "residential";
 }
 
+const _hubAuCache = new WeakMap<Plan, { sig: string; compiled: ReturnType<typeof compileUniversalAuXau> }>();
+function getCachedUniversalAuXau(plan: Plan): ReturnType<typeof compileUniversalAuXau> {
+  const sig = `${plan.furniture?.length || 0}:${plan.rooms?.length || 0}:${(plan.source as any)?.harmonyDevices?.length || 0}:${(plan.source as any)?.safetyProfile?.radarSensors?.length || 0}`;
+  const hit = _hubAuCache.get(plan);
+  if (hit && hit.sig === sig) return hit.compiled;
+  const compiled = getCachedUniversalAuXau(plan);
+  _hubAuCache.set(plan, { sig, compiled });
+  return compiled;
+}
+
 export function computeSmartHomeHubSnapshot(plan: Plan, lastAudit?: any): SmartHomeHubSnapshot {
-  const compiled = compileUniversalAuXau(plan);
+  const compiled = getCachedUniversalAuXau(plan);
   const planDevs1F = ((plan.source as any)?.harmonyDevices || []) as any[];
   const lv2Plan = ((plan.source as any)?.multiFloor?.levels || []).find((l: any) => l.level === 2)?.plan;
   const planDevs2F = ((lv2Plan?.source as any)?.harmonyDevices || []) as any[];
@@ -189,7 +199,7 @@ export function computeSmartHomeHubSnapshot(plan: Plan, lastAudit?: any): SmartH
       : typeof lastAudit?.safetyAudit?.radar?.coverageRatio === "number"
         ? lastAudit.safetyAudit.radar.coverageRatio
         : null;
-  if (ratio === null && ((plan.source as any)?.safetyProfile?.enabled || isManaged)) {
+  if (ratio === null && ((plan.source as any)?.safetyProfile?.enabled || isManaged) && (plan.furniture?.length || 0) <= 24) {
     try {
       const localAud = auditSafety(plan, (plan.source as any).safetyProfile);
       if (typeof localAud?.radar?.coverageRatio === "number") {
@@ -240,7 +250,7 @@ export function computeSmartHomeHubSnapshot(plan: Plan, lastAudit?: any): SmartH
 
 export function buildHarmonyPlcConfigBundle(proj: Project) {
   const plan = proj.plan;
-  const compiled = compileUniversalAuXau(plan);
+  const compiled = getCachedUniversalAuXau(plan);
   const ctrl = (window as any).__actiscapeHarmonyDevices;
   const devices = (ctrl?.getDevices?.() || (plan.source as any)?.harmonyDevices || []) as any[];
   return {
@@ -1543,7 +1553,7 @@ export function initHarmonyPlcTwinDrawer(opts: HarmonyPlcTwinDrawerOptions) {
         (window as any).__actiscapeHarmonyDevices?.triggerPlcSignalPulse?.(isAlert ? "#a63a2b" : "#8c5a3c", isAlert);
 
         const curProj = opts.getProject();
-        const comp = curProj?.plan ? compileUniversalAuXau(curProj.plan) : null;
+        const comp = curProj?.plan ? getCachedUniversalAuXau(curProj.plan) : null;
         const matchedUnit =
           (isAlert
             ? comp?.units?.find((u) => /卫|浴|助浴/.test(`${u.roomName || ""} ${u.title || ""} ${u.au?.title || ""}`))
@@ -1576,38 +1586,46 @@ export function initHarmonyPlcTwinDrawer(opts: HarmonyPlcTwinDrawerOptions) {
       });
     });
 
-    // V24: Interactive Clear / Remove / Recommended-Install Risk Demo Controls
-    drawer.querySelector("#hpd-strip-all")?.addEventListener("click", async (e) => {
-      const btn = e.currentTarget as HTMLButtonElement;
+    // V24.3: Interactive Clear / Remove / Recommended-Install Risk Demo Controls (instant feedback + error handling)
+    const runSmartAction = async (
+      btn: HTMLButtonElement,
+      busyText: string,
+      fn: () => Promise<void>,
+    ) => {
+      const origText = btn.textContent || "";
       btn.disabled = true;
+      btn.textContent = busyText;
       try {
-        await opts.getSafetyPlugin?.()?.manageSmartDevices?.({ action: "clear_all" });
-        radarVisible = true;
+        await fn();
         render();
+      } catch (err: any) {
+        opts.notifyMessage(`操作失败：${err?.message || "网络超时，请重试"}`);
+        btn.textContent = origText;
       } finally {
         btn.disabled = false;
       }
+    };
+
+    drawer.querySelector<HTMLButtonElement>("#hpd-strip-all")?.addEventListener("click", (e) => {
+      void runSmartAction(e.currentTarget as HTMLButtonElement, "正在拆除设备…", async () => {
+        await opts.getSafetyPlugin?.()?.manageSmartDevices?.({ action: "clear_all" });
+        radarVisible = true;
+      });
     });
-    drawer.querySelector("#hpd-install-all")?.addEventListener("click", async (e) => {
-      const btn = e.currentTarget as HTMLButtonElement;
-      btn.disabled = true;
-      try {
+    drawer.querySelector<HTMLButtonElement>("#hpd-install-all")?.addEventListener("click", (e) => {
+      void runSmartAction(e.currentTarget as HTMLButtonElement, "正在计算最优布点并安装…", async () => {
         await opts.getSafetyPlugin?.()?.manageSmartDevices?.({
           action: "install_recommended",
           includeAnchors: true,
         });
         radarVisible = true;
         opts.getSafetyPlugin?.()?.overlay?.show?.();
-        render();
-      } finally {
-        btn.disabled = false;
-      }
+      });
     });
     drawer.querySelectorAll<HTMLButtonElement>("[data-hpd-rec-act]").forEach((b) => {
-      b.addEventListener("click", async () => {
+      b.addEventListener("click", () => {
         const act = b.dataset.hpdRecAct;
-        b.disabled = true;
-        try {
+        void runSmartAction(b, "安装中…", async () => {
           if (act === "install_radar") {
             await opts.getSafetyPlugin?.()?.manageSmartDevices?.({
               action: "install_recommended",
@@ -1628,30 +1646,23 @@ export function initHarmonyPlcTwinDrawer(opts: HarmonyPlcTwinDrawerOptions) {
               includeAnchors: false,
             });
           }
-          render();
-        } finally {
-          b.disabled = false;
-        }
+        });
       });
     });
     drawer.querySelectorAll<HTMLButtonElement>("[data-hpd-remove-dev]").forEach((b) => {
-      b.addEventListener("click", async () => {
+      b.addEventListener("click", () => {
         const devId = b.dataset.hpdRemoveDev || "";
         const devKind = b.dataset.hpdRemoveKind || "";
-        b.disabled = true;
-        try {
+        void runSmartAction(b, "拆除中…", async () => {
           await opts.getSafetyPlugin?.()?.manageSmartDevices?.({
             action: "remove_device",
             ...(devId ? { deviceId: devId } : {}),
             ...(devKind ? { kind: devKind } : {}),
           });
-          render();
-        } finally {
-          b.disabled = false;
-        }
+        });
       });
     });
-    drawer.querySelector("#hpd-toggle-anchors-btn")?.addEventListener("click", async (e) => {
+    drawer.querySelector<HTMLButtonElement>("#hpd-toggle-anchors-btn")?.addEventListener("click", (e) => {
       const btn = e.currentTarget as HTMLButtonElement;
       const curProj = opts.getProject();
       const anyUnanchored = (curProj?.plan?.furniture || []).some(
@@ -1660,16 +1671,12 @@ export function initHarmonyPlcTwinDrawer(opts: HarmonyPlcTwinDrawerOptions) {
           Number(f.h || 0) / Math.max(1, Math.min(Number(f.w || 500), Number(f.d || 500))) >= 2.0 &&
           !(f.opt as any)?.wallAnchored,
       );
-      btn.disabled = true;
-      try {
+      void runSmartAction(btn, anyUnanchored ? "加固中…" : "拆除中…", async () => {
         await opts.getSafetyPlugin?.()?.manageSmartDevices?.({
           action: "toggle_anchors",
           anchored: anyUnanchored,
         });
-        render();
-      } finally {
-        btn.disabled = false;
-      }
+      });
     });
 
     // Tab 2: Radar & Seismic controls consolidated cleanly into S2 Hub
@@ -1794,7 +1801,7 @@ export function initHarmonyPlcTwinDrawer(opts: HarmonyPlcTwinDrawerOptions) {
       activeFloorFilter = 0;
       const proj = opts.getProject();
       if (proj?.plan) {
-        const comp = compileUniversalAuXau(proj.plan);
+        const comp = getCachedUniversalAuXau(proj.plan);
         const firstStep = comp.scriptSteps[0];
         if (firstStep) {
           liveScriptBanner = {

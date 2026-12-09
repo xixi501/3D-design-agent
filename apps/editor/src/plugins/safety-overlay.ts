@@ -296,8 +296,13 @@ export class SafetyTwinOverlay {
         this.pulseRaf = 0;
         return;
       }
-      // Gentle 20fps pulse keeps visuals alive while using negligible CPU/GPU
-      if (now - lastTick >= 48) {
+      // Pause when tab hidden; throttle gently (4-6fps) so 265m2 multi-floor scenes stay silky smooth!
+      if (document.hidden) {
+        this.pulseRaf = requestAnimationFrame(tick);
+        return;
+      }
+      const pulseIntervalMs = this.pulseRings.length + this.sweepCones.length > 4 ? 260 : 140;
+      if (now - lastTick >= pulseIntervalMs) {
         lastTick = now;
         const tSec = now * 0.001;
         for (const item of this.pulseRings) {

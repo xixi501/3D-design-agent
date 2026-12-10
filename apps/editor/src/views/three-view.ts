@@ -4189,25 +4189,174 @@ export class ThreeView {
       self.invalidate();
     };
 
+    let savedDpr: number | null = null;
+    const renderCinemaFrameNow = (settled = false) => {
+      if (typeof document !== "undefined" && document.body.classList.contains("cinema-clean")) {
+        self.setLabelsVisible(false);
+        setMultiFloorClean(true);
+        self.scene.traverse((obj) => {
+          if ((obj as any).isSprite && !obj.userData?.isEveningGlowHalo) {
+            obj.visible = false;
+          }
+        });
+      }
+      if (settled) {
+        self.renderSettledNow();
+        return;
+      }
+      const stylized = ["diorama", "colorplan"].includes(self.plan?.look?.style);
+      self.dirty = false;
+      self.settled = false;
+      self.updateAdaptiveSprites();
+      if (!stylized && self.realism) {
+        self.realism.renderInteractive();
+      } else {
+        self.ensureEnv();
+      }
+      self.renderer.render(self.scene, self.camera);
+    };
+
+    const setMultiFloorClean = (clean: boolean) => {
+      const mfRoot = self.scene.getObjectByName("multi-floor-3d-root");
+      if (mfRoot) {
+        mfRoot.traverse((obj) => {
+          if (obj.userData?.is2FRoomLabel || (obj as any).isSprite) {
+            obj.visible = !clean;
+          }
+        });
+      }
+    };
+
     (window as any).__actiscapeCinema = {
       setCleanStage(on: boolean) {
+        const clean = Boolean(on);
         if (typeof document !== "undefined") {
-          document.body.classList.toggle("cinema-clean", Boolean(on));
+          document.body.classList.toggle("cinema-clean", clean);
         }
-        self.setLabelsVisible(!on);
+        self.setLabelsVisible(!clean);
+        setMultiFloorClean(clean);
         window.dispatchEvent(new Event("resize"));
         self.invalidate();
       },
       setLabels(on: boolean) {
         self.setLabelsVisible(Boolean(on));
+        setMultiFloorClean(!on);
       },
       setMood(mood: LightingMood) {
         self.setLightingMood(mood);
+        renderCinemaFrameNow(false);
       },
       setCutaway(on: boolean) {
         self.cutawayEnabled = Boolean(on);
         self.updateWallCutaway();
         self.invalidate();
+      },
+      setInteriorMode(on: boolean, showCeil = true) {
+        const active = Boolean(on);
+        self.cutawayEnabled = !active;
+        self.walkCeiling.visible = active && Boolean(showCeil);
+        const mfRoot = self.scene.getObjectByName("multi-floor-3d-root");
+        if (mfRoot) {
+          mfRoot.traverse((obj) => {
+            if (obj.userData?.is2FCeiling) obj.visible = active && Boolean(showCeil);
+          });
+        }
+        self.updateWallCutaway();
+        self.invalidate();
+      },
+      setForcePixelRatio(dpr: number | null) {
+        if (dpr === null || dpr <= 0) {
+          if (savedDpr !== null) {
+            self.renderer.setPixelRatio(savedDpr);
+            savedDpr = null;
+            self.resize();
+          }
+          return;
+        }
+        if (savedDpr === null) savedDpr = self.renderer.getPixelRatio();
+        self.qualityMode = "high";
+        self.renderer.setPixelRatio(dpr);
+        self.resize();
+      },
+      getMetrics() {
+        const box = new THREE.Box3().setFromObject(self.root);
+        const min = box.isEmpty() ? new THREE.Vector3() : box.min.clone();
+        const max = box.isEmpty() ? new THREE.Vector3() : box.max.clone();
+        const center = box.isEmpty() ? self.controls.target.clone() : box.getCenter(new THREE.Vector3());
+        const size = box.isEmpty() ? new THREE.Vector3(6, 3, 6) : box.getSize(new THREE.Vector3());
+        const radius = Math.max(4.8, Math.hypot(size.x, size.z) * 0.88 + size.y * 0.42);
+        return {
+          min: [min.x, min.y, min.z],
+          max: [max.x, max.y, max.z],
+          center: [center.x, center.y, center.z],
+          size: [size.x, size.y, size.z],
+          radius,
+          fov: self.camera instanceof THREE.PerspectiveCamera ? self.camera.fov : 45,
+        };
+      },
+      setCameraPose(
+        pos: [number, number, number],
+        target: [number, number, number],
+        opts?: { fov?: number; cutaway?: boolean; walkCeiling?: boolean; settled?: boolean },
+      ) {
+        if (opts?.fov && self.camera instanceof THREE.PerspectiveCamera) {
+          self.camera.fov = opts.fov;
+          self.camera.updateProjectionMatrix();
+        }
+        if (opts?.cutaway !== undefined) self.cutawayEnabled = Boolean(opts.cutaway);
+        if (opts?.walkCeiling !== undefined) self.walkCeiling.visible = Boolean(opts.walkCeiling);
+        self.camera.position.set(pos[0], pos[1], pos[2]);
+        self.controls.target.set(target[0], target[1], target[2]);
+        self.camera.lookAt(target[0], target[1], target[2]);
+        self.controls.update();
+        self.updateWallCutaway();
+        renderCinemaFrameNow(Boolean(opts?.settled));
+      },
+      setSphericalPose(
+        azDeg: number,
+        polarDeg: number,
+        radiusScale = 1.0,
+        opts?: { fov?: number; cutaway?: boolean; walkCeiling?: boolean; settled?: boolean; yOffset?: number },
+      ) {
+        if (opts?.fov && self.camera instanceof THREE.PerspectiveCamera) {
+          self.camera.fov = opts.fov;
+          self.camera.updateProjectionMatrix();
+        }
+        if (opts?.cutaway !== undefined) self.cutawayEnabled = Boolean(opts.cutaway);
+        if (opts?.walkCeiling !== undefined) self.walkCeiling.visible = Boolean(opts.walkCeiling);
+        const { center, radius } = computeSceneMetrics();
+        if (opts?.yOffset) center.y += opts.yOffset;
+        setSpherical(center, azDeg, polarDeg, radius * radiusScale);
+        renderCinemaFrameNow(Boolean(opts?.settled));
+      },
+      getFurnitureRevealCount() {
+        const fids = new Set<string>();
+        self.scene.traverse((obj) => {
+          const fid = obj.userData?.fid;
+          if (typeof fid === "string" && fid.length > 0 && !obj.userData?.isOverlay) fids.add(fid);
+        });
+        return fids.size;
+      },
+      setFurnitureRevealCount(visibleCount: number) {
+        const groups = new Map<string, THREE.Object3D[]>();
+        self.scene.traverse((obj) => {
+          const fid = obj.userData?.fid;
+          if (typeof fid === "string" && fid.length > 0 && !obj.userData?.isOverlay) {
+            let list = groups.get(fid);
+            if (!list) { list = []; groups.set(fid, list); }
+            list.push(obj);
+          }
+        });
+        const keys = Array.from(groups.keys());
+        for (let i = 0; i < keys.length; i++) {
+          const vis = visibleCount < 0 ? true : i < visibleCount;
+          for (const obj of groups.get(keys[i])!) obj.visible = vis;
+        }
+        renderCinemaFrameNow(false);
+        return keys.length;
+      },
+      renderFrameNow(settled = false) {
+        renderCinemaFrameNow(Boolean(settled));
       },
       snapOrbit(azDeg: number, polarDeg: number, radiusScale = 1.0) {
         const { center, radius } = computeSceneMetrics();
@@ -4227,7 +4376,6 @@ export class ThreeView {
           const t0 = performance.now();
           const step = (now: number) => {
             const u = Math.max(0, Math.min(1, (now - t0) / Math.max(120, durationMs)));
-            // Smooth sine ease-in-out for cinema dolly motion
             const e = 0.5 - 0.5 * Math.cos(Math.PI * u);
             const az = startAzDeg + (endAzDeg - startAzDeg) * e;
             const pol = startPolarDeg + (endPolarDeg - startPolarDeg) * e;

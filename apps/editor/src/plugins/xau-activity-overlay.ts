@@ -1163,6 +1163,28 @@ export class XauActivityOverlayController {
     if (this.avatarRig.lidarSpinner) this.avatarRig.lidarSpinner.rotation.y = (nowMs * 0.0045) % (Math.PI * 2);
 
     this.updateLiveProximityActuation(sample.pos, sample.floor);
+    if (typeof window !== "undefined") {
+      const curStep = this.activeStepIndex >= 0 && this.activeStepIndex < this.compiledScriptSteps.length
+        ? this.compiledScriptSteps[this.activeStepIndex]
+        : this.compiledScriptSteps[0];
+      (window as any).__actiscapeCinemaAvatar = {
+        x: sample.pos.x,
+        y: sample.pos.y,
+        z: sample.pos.z,
+        dx: sample.dir.x,
+        dz: sample.dir.z,
+        floor: sample.floor,
+        playing: this.patrolPlaying,
+        followCamera: this.patrolFollowCam,
+        progress: this.patrolTotalLen > 0.01 ? Math.min(1, Math.max(0, this.patrolDist / this.patrolTotalLen)) : 0,
+        stepTitle: curStep?.title || "",
+        setSpeedScale: (v: number) => { (this as any)._cinemaSpeedScale = Math.max(0.15, Math.min(2, Number(v) || 1)); },
+        setProgress: (frac: number) => {
+          this.patrolDist = Math.max(0, Math.min(this.patrolTotalLen, this.patrolTotalLen * Math.max(0, Math.min(1, frac))));
+          this.applyAvatarPoseAtCurrentDist(performance.now(), false);
+        },
+      };
+    }
 
     if (this.patrolFollowCam) {
       const eyeH = this.avatarRig.roleKind === "wheelchair" ? 1.18 : 1.52;
@@ -1241,7 +1263,7 @@ export class XauActivityOverlayController {
           this.patrolDwellLookAt = undefined;
         }
 
-        const baseSpeedMps = Math.max(2.1, Math.min(3.8, (this.patrolTotalLen || 22) / 12.0)) * this.patrolSpeed;
+        const baseSpeedMps = Math.max(2.1, Math.min(3.8, (this.patrolTotalLen || 22) / 12.0)) * this.patrolSpeed * Number((this as any)._cinemaSpeedScale || 1);
         this.patrolDist = Math.min(this.patrolTotalLen, this.patrolDist + baseSpeedMps * dt);
         const sample = this.samplePatrolAt(this.patrolDist);
 

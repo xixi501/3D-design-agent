@@ -1221,6 +1221,118 @@ export function checkScene(plan: Plan) {
         }
       }
     }
+  // System-wide seating orientation contract:
+  // 1) SEAT_FACING_WALL: no backrest chair may face straight into a solid wall (<220mm front legroom)
+  //    unless a functional table/desk/island/vanity sits between the seat and that wall.
+  // 2) SEAT_MISORIENTED: a dining/office/bar chair tucked right next to its paired table/desk/island
+  //    (edge gap <= 420mm) must face toward that anchor rather than away from it.
+  const seatRe = /chair|armchair|barstool|recliner|readingchair|singlesofa|扶手椅|餐椅|办公椅|电脑椅|工学椅|书桌椅|电竞椅|休闲椅|单椅|圈椅|吧台凳|高脚凳/i;
+  const seatExcludeRe = /wheelchair|shower|ottoman|pouf|bench|淋浴|轮椅|脚墩/i;
+  const wallBufferAnchorRe = /desk|table|island|barcounter|vanity|dressing|console|书桌|餐桌|茶几|茶台|岛台|吧台|梳妆|洗手台/i;
+  for (const { f, z } of boxes) {
+    const tag = `${f.key || ""} ${f.type || ""} ${f.name || ""}`;
+    if (!seatRe.test(tag) || seatExcludeRe.test(tag)) continue;
+    const rad = ((f.rot || 0) * Math.PI) / 180;
+    const fx = -Math.sin(rad);
+    const fy = Math.cos(rad);
+    const seatFrontHalf = (f.d || 560) / 2;
+    const fFloor = z >= 2400 ? 2 : 1;
+
+    // 1) Check ray ahead against same-floor active walls
+    let minWallClear = Infinity;
+    for (const w of geo.active) {
+      const wFloor = Number((w.w as any)?.floor || 1);
+      if (wFloor !== fFloor) continue;
+      const sx = w.b.x - w.a.x;
+      const sy = w.b.y - w.a.y;
+      const det = fx * -sy - fy * -sx;
+      if (Math.abs(det) < 1e-6) continue;
+      const rhsX = w.a.x - f.x;
+      const rhsY = w.a.y - f.y;
+      const t = (rhsX * -sy - rhsY * -sx) / det;
+      const u = (fx * rhsY - fy * rhsX) / det;
+      if (t > 20 && u >= 0 && u <= 1) {
+        const clear = t - seatFrontHalf - (w.ht || 100);
+        if (clear < minWallClear) minWallClear = clear;
+      }
+    }
+    if (minWallClear < 260) {
+      // Check if a desk/table/island/vanity sits directly ahead between seat and wall
+      const hasFrontTable = boxes.some((other) => {
+        if (other.f.id === f.id || Math.abs(other.z - z) > 1200) return false;
+        const otag = `${other.f.key || ""} ${other.f.type || ""} ${other.f.name || ""}`;
+        if (!wallBufferAnchorRe.test(otag)) return false;
+        const dx = other.f.x - f.x;
+        const dy = other.f.y - f.y;
+        const proj = dx * fx + dy * fy;
+        const lat = Math.abs(dx * -fy + dy * fx);
+        return proj > 80 && proj < 1300 && lat < Math.max(other.f.w, other.f.d) / 2 + 260;
+      });
+      if (!hasFrontTable) {
+        issues.push({
+          code: "SEAT_FACING_WALL",
+          objectIds: [f.id],
+          message: `${f.name} 正前方紧贴墙面（净空仅 ${Math.max(0, Math.round(minWallClear))} mm），座椅朝向疑似反转（面壁）`,
+          level: minWallClear < 220 ? "error" : "warning",
+          metric: Math.max(0, Math.round(minWallClear)),
+          category: "furniture",
+          fixableByFurniture: true,
+          owner: "furniture",
+        });
+      }
+    }
+
+    // 2) Check paired functional seating tucked right beside desk / diningTable / kitchenIsland
+    const isOffice = /officechair|deskchair|ergonomicchair|gamingchair|studychair|办公椅|电脑椅|工学椅|书桌椅|电竞椅/i.test(tag);
+    const isBar = /barstool|高脚凳|吧台凳|吧凳|吧椅/i.test(tag);
+    const isDining = !isOffice && !isBar && !/armchair|readingchair|singlesofa|lounge|recliner|扶手椅|休闲椅|单人沙发/i.test(tag);
+    const anchorRe = isOffice
+      ? /desk|书桌|办公桌|写字台/i
+      : isBar
+        ? /kitchenisland|barcounter|bartable|岛台|吧台/i
+        : isDining
+          ? /diningtable|roundtable|longtable|teatable|餐桌|茶台|茶桌/i
+          : null;
+    if (anchorRe) {
+      const fBox = rotatedAabb(f);
+      let bestAnchor: Furniture | undefined;
+      let bestGap = 420;
+      for (const other of boxes) {
+        if (other.f.id === f.id || Math.abs(other.z - z) > 1200) continue;
+        const otag = `${other.f.key || ""} ${other.f.type || ""} ${other.f.name || ""}`;
+        if (!anchorRe.test(otag)) continue;
+        const ob = rotatedAabb(other.f);
+        const gx = Math.max(0, Math.max(fBox.x0 - ob.x1, ob.x0 - fBox.x1));
+        const gy = Math.max(0, Math.max(fBox.y0 - ob.y1, ob.y0 - fBox.y1));
+        const gap = Math.hypot(gx, gy);
+        if (gap < bestGap) {
+          bestGap = gap;
+          bestAnchor = other.f;
+        }
+      }
+      if (bestAnchor) {
+        const dx = bestAnchor.x - f.x;
+        const dy = bestAnchor.y - f.y;
+        const dist = Math.max(1, Math.hypot(dx, dy));
+        const dot = (dx * fx + dy * fy) / dist;
+        if (dot < 0.25) {
+          issues.push({
+            code: "SEAT_MISORIENTED",
+            objectIds: [f.id, bestAnchor.id],
+            message:
+              dot < -0.25
+                ? `${f.name} 背对紧邻的 ${bestAnchor.name}，座椅朝向相反`
+                : `${f.name} 未正对紧邻的 ${bestAnchor.name}，建议调整座椅朝向`,
+            level: dot < -0.25 ? "error" : "warning",
+            metric: Math.round((1 - dot) * 1000),
+            category: "furniture",
+            fixableByFurniture: true,
+            owner: "furniture",
+          });
+        }
+      }
+    }
+  }
   if ((plan.source as any)?.safetyProfile?.enabled === true) {
     const safetyReport = auditSafety(plan);
     for (const si of safetyReport.issues) {
@@ -1265,6 +1377,7 @@ export function checkScene(plan: Plan) {
       "柜门/抽屉前 450–600 mm 开启包络（OPENABLE_FRONT_BLOCKED）",
       "门扇扫掠区与柜门包络冲突（DOOR_CABINET_CONFLICT）",
       "台面宿主 z = host.z + host.h、越界与同台面碰撞",
+      "座椅朝向校验（防面壁 SEAT_FACING_WALL 与桌椅正对 SEAT_MISORIENTED）",
     ],
     limitations: [
       "不等同于精确网格碰撞检测；GLB 使用矩形占地",

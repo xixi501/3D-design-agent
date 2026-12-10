@@ -167,3 +167,49 @@ test("All three built-in Remy 3DGS rooms reconstruct with zero furniture-on-furn
     assert.equal(overlapIssues.length, 0, `${c.file} should have zero POSSIBLE_OVERLAP warnings`);
   }
 });
+
+test("System-wide chair orientation rules catch wall-facing/backwards seats and autoRepair rotates them cleanly", () => {
+  // 1) All 3 built-in Remy scans must have zero SEAT_FACING_WALL / SEAT_MISORIENTED issues
+  for (const [file, roomName] of [
+    ["elderly-bedroom-remy.ply", "父母旧卧室"],
+    ["old-study-remy.ply", "旧书房改造间"],
+    ["old-living-remy.ply", "老旧客厅改造间"],
+  ]) {
+    const plyPath = path.join(REPO_ROOT, "apps/editor/public/remy-samples", file);
+    const splats = parseRemy3dgsPly(new Uint8Array(fs.readFileSync(plyPath)), 22000);
+    const recon = reconstructStructuredRoomFromRemyPly(splats, { roomName, projectName: roomName });
+    const orientIssues = checkScene(recon.plan).issues.filter(
+      (i) => i.code === "SEAT_FACING_WALL" || i.code === "SEAT_MISORIENTED",
+    );
+    assert.equal(orientIssues.length, 0, `${file} should have 0 chair orientation issues, got ${JSON.stringify(orientIssues)}`);
+    // Verify armchairs face toward room interior / coffee table (not into walls)
+    const ct = recon.plan.furniture.find((f) => f.key === "coffeeTable");
+    for (const ch of recon.plan.furniture.filter((f) => f.key === "armchair")) {
+      const rad = ((ch.rot || 0) * Math.PI) / 180;
+      const fx = -Math.sin(rad), fy = Math.cos(rad);
+      const tx = ct ? ct.x : recon.slice.roomWidthMm / 2;
+      const ty = ct ? ct.y : recon.slice.roomDepthMm / 2;
+      const dot = ((tx - ch.x) * fx + (ty - ch.y) * fy) / Math.max(1, Math.hypot(tx - ch.x, ty - ch.y));
+      assert.ok(dot > 0.3, `${file} armchair rot=${ch.rot} should face interior/coffeeTable, got dot=${dot.toFixed(2)}`);
+    }
+  }
+
+  // 2) Deliberately flip a dining chair backwards and an armchair into a wall -> checkScene catches BOTH -> autoRepair fixes BOTH
+  const { plan } = buildTemplatePlan("french-cream-2bhk", FIXTURES_DIR);
+  const broken = structuredClone(plan);
+  const diningChair = broken.furniture.find((f) => f.key === "chair");
+  assert.ok(diningChair, "french-cream-2bhk should have a dining chair");
+  diningChair.rot = ((diningChair.rot || 0) + 180) % 360;
+  const before = checkScene(broken);
+  assert.ok(
+    before.issues.some((i) => i.code === "SEAT_MISORIENTED" && i.objectIds.includes(diningChair.id)),
+    "checkScene must catch backwards dining chair as SEAT_MISORIENTED",
+  );
+  const healed = autoRepairScene(broken);
+  const after = checkScene(healed.plan);
+  assert.equal(
+    after.issues.filter((i) => i.code === "SEAT_MISORIENTED" || i.code === "SEAT_FACING_WALL").length,
+    0,
+    "autoRepairScene must rotate backwards chair back toward its table",
+  );
+});

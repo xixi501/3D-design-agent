@@ -701,7 +701,7 @@ export function reconstructStructuredRoomFromRemyPly(
     } else {
       key = "armchair";
       label = "布艺单人扶手椅";
-      rot = cxMm < W * 0.5 ? 90 : 270;
+      rot = cxMm < W * 0.5 ? 270 : 90;
       targetW = 740;
       targetD = 720;
       targetH = 820;
@@ -782,6 +782,59 @@ export function reconstructStructuredRoomFromRemyPly(
       colorHex: hex,
       hazardHint,
     });
+  }
+
+  // Semantic chair orientation pass: orient every reconstructed chair/armchair toward its
+  // primary conversation/usage anchor (coffeeTable -> desk -> sofa/bed -> room center)
+  // while strictly avoiding facing into a nearby room wall.
+  for (let i = 0; i < furnitureList.length; i++) {
+    const f = furnitureList[i];
+    if (f.key !== "armchair" && f.key !== "chair" && f.key !== "officeChair") continue;
+    const findAnchor = (keys: string[], maxDist: number) => {
+      let best: Furniture | undefined;
+      let bestD = maxDist;
+      for (const other of furnitureList) {
+        if (other.id === f.id || !keys.includes(other.key)) continue;
+        const dist = Math.hypot(other.x - f.x, other.y - f.y);
+        if (dist < bestD) {
+          bestD = dist;
+          best = other;
+        }
+      }
+      return best;
+    };
+    const anchor =
+      findAnchor(["coffeeTable"], 2600) ||
+      findAnchor(["desk"], 2200) ||
+      findAnchor(["sofa", "bed15"], 3400);
+    const tx = anchor ? anchor.x : W / 2;
+    const ty = anchor ? anchor.y : D / 2;
+    const dx = tx - f.x;
+    const dy = ty - f.y;
+    const dist = Math.max(1, Math.hypot(dx, dy));
+    let bestRot = f.rot;
+    let bestScore = -Infinity;
+    for (const r of [0, 90, 180, 270]) {
+      const fx = r === 90 ? -1 : r === 270 ? 1 : 0;
+      const fy = r === 0 ? 1 : r === 180 ? -1 : 0;
+      const dot = (dx * fx + dy * fy) / dist;
+      const halfFwd = f.d / 2;
+      const wallClear =
+        r === 0 ? D - (f.y + halfFwd)
+        : r === 180 ? (f.y - halfFwd)
+        : r === 90 ? (f.x - halfFwd)
+        : W - (f.x + halfFwd);
+      const wallPen = wallClear < 550 ? -4.0 : 0;
+      const score = dot + wallPen;
+      if (score > bestScore) {
+        bestScore = score;
+        bestRot = r;
+      }
+    }
+    f.rot = bestRot;
+    if (detectedObbs[i] && detectedObbs[i].id === f.id) {
+      detectedObbs[i].rotDeg = bestRot;
+    }
   }
 
   // Build parametric single-room Plan from Manhattan-fitted wall bounds

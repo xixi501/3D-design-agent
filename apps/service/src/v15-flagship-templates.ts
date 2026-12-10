@@ -297,7 +297,7 @@ export const V15_FLAGSHIP_TEMPLATES: V15FlagshipTemplateExt[] = [
         { key: "coffeeTable", name: "客厅奢石主茶几", at: [3200, 2850], rot: 0, w: 1350, d: 700, h: 390 },
         { key: "fourSofa", name: "意式模块羽绒主沙发", at: [3200, 4450], rot: 180, w: 3000, d: 1020, h: 820 },
         { key: "armchair", name: "西侧扶手单椅", at: [1150, 2900], rot: 270 },
-        { key: "armchair", name: "东侧扶手单椅", at: [5050, 1650], rot: 90 },
+        { key: "armchair", name: "东侧扶手单椅", at: [5050, 1650], rot: 45 },
         { key: "sideTable", name: "沙发东侧边几", at: [5050, 4450], rot: 0 },
         { key: "floorLamp", name: "客厅艺术亚麻落地灯", at: [1150, 4650], rot: 0 },
         { key: "chandelier", name: "挑空水晶艺术主吊灯", at: [3200, 2850], z: 2450, rot: 0, w: 1200, d: 1200, h: 650, placement: "ceiling" },

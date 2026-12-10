@@ -75,6 +75,8 @@ export function isAutoRepairableIssue(issue: any): boolean {
     issue.code === "POSSIBLE_OVERLAP" ||
     issue.category === "overlap" ||
     issue.level === "error" ||
+    issue.code === "SEAT_FACING_WALL" ||
+    issue.code === "SEAT_MISORIENTED" ||
     String(issue.code || "").startsWith("SEISMIC_") ||
     issue.code === "WHEELCHAIR_TURNING_BLOCKED" ||
     issue.code === "SENSOR_BLIND_SPOT"
@@ -119,6 +121,7 @@ function issueSeverityRank(issue: any): number {
   if (code === "DOORWAY_BLOCKED" || code === "DOOR_CABINET_CONFLICT") return 3;
   if (code === "OPENABLE_FRONT_BLOCKED") return 4;
   if (code === "POSSIBLE_OVERLAP") return 5;
+  if (code === "SEAT_FACING_WALL" || code === "SEAT_MISORIENTED") return 5.5;
   if (code === "WIN-01" || code === "CUR-01") return 6;
   if (code === "CIR-02") return 7;
   if (code === "SENSOR_BLIND_SPOT") return 7.5;
@@ -134,6 +137,8 @@ type FurnitureRole =
   | "tvCabinet"
   | "diningTable"
   | "diningChair"
+  | "barCounter"
+  | "barStool"
   | "bed"
   | "nightstand"
   | "wardrobe"
@@ -146,18 +151,22 @@ type FurnitureRole =
 function furnitureRole(f: Furniture): FurnitureRole {
   const k = `${f.key || ""} ${f.type || ""} ${f.name || ""}`.toLowerCase();
   if (/tvcab|cabtv|tvstand|mediaconsole|电视柜/.test(k)) return "tvCabinet";
+  if (/kitchenisland|barcounter|bartable|岛台|吧台/.test(k)) return "barCounter";
   if (/coffeetable|roundcoffee|ovalcoffee|nesttables|teatable|茶几|茶台/.test(k))
     return "coffeeTable";
-  if (/diningtable|roundtable|餐桌/.test(k)) return "diningTable";
-  if (/officechair|deskchair|办公椅|电脑椅/.test(k)) return "officeChair";
-  if (/armchair|lounge|recliner|accentchair|单人沙发|休闲椅/.test(k))
+  if (/diningtable|roundtable|longtable|餐桌/.test(k)) return "diningTable";
+  if (/barstool|高脚凳|吧台凳|吧凳|吧椅/.test(k)) return "barStool";
+  if (/officechair|deskchair|ergonomicchair|gamingchair|studychair|办公椅|电脑椅|工学椅|书桌椅|电竞椅/.test(k))
+    return "officeChair";
+  if (/armchair|readingchair|singlesofa|lounge|recliner|accentchair|单人沙发|休闲椅|扶手椅|单椅|圈椅/.test(k))
     return "armchair";
   if (/sofa|loveseat|sectional|couch|沙发/.test(k)) return "sofa";
   if (/nightstand|bedside|床头柜/.test(k)) return "nightstand";
   if (/bed|luohan|床/.test(k)) return "bed";
   if (/wardrobe|cabslide|cabwardrobe|衣柜/.test(k)) return "wardrobe";
   if (/desk|书桌|写字台|办公桌/.test(k)) return "desk";
-  if (/chair|stool|餐椅|椅|凳/.test(k)) return "diningChair";
+  if (/chair|stool|餐椅|椅|凳/.test(k) && !/wheelchair|shower|淋浴|轮椅/.test(k))
+    return "diningChair";
   if (/lamp|plant|pouf|ottoman|灯|绿植|盆栽/.test(k)) return "decorCorner";
   if (/cabinet|cabtall|cabbase|book|shelf|sideboard|display|file|wine|shoe|hall|fridge|freezer|dresser|console|piano|柜|书架|冰箱/.test(k))
     return "wallCabinet";
@@ -460,6 +469,7 @@ function itemSemanticPenalty(
   const ct = nearest(byRole("coffeeTable"));
   const sofa = nearest(byRole("sofa"));
   const dTable = nearest(byRole("diningTable"));
+  const barCnt = nearest(byRole("barCounter"));
   const bed = nearest(byRole("bed"));
   const desk = nearest(byRole("desk"));
 
@@ -578,6 +588,38 @@ function itemSemanticPenalty(
       if (boxEdgeGap(box, rotatedAabb(cab)) < 450) pen += 950;
     }
     if (inTvSofaCorridor(box, tv, sofa)) pen += 2200;
+  } else if (role === "armchair") {
+    const fd = frontWallDistance(f, region);
+    if (fd < 550) pen += 2800;
+    const anchor = ct || sofa || tv || desk || bed;
+    if (anchor) {
+      const vx = anchor.x - f.x;
+      const vy = anchor.y - f.y;
+      const len = Math.max(1, Math.hypot(vx, vy));
+      const dot = (vx * fwd.dx + vy * fwd.dy) / len;
+      if (dot < 0.25) pen += 1900;
+      if (ct && boxEdgeGap(box, rotatedAabb(ct)) > 1400) {
+        pen += Math.min(900, (boxEdgeGap(box, rotatedAabb(ct)) - 1400) * 0.4);
+      }
+    } else if (region) {
+      const rx = region.bb.x + region.bb.w / 2 - f.x;
+      const ry = region.bb.y + region.bb.h / 2 - f.y;
+      const len = Math.max(1, Math.hypot(rx, ry));
+      if ((rx * fwd.dx + ry * fwd.dy) / len < 0.2) pen += 1400;
+    }
+  } else if (role === "barStool") {
+    if (barCnt) {
+      const bcb = rotatedAabb(barCnt);
+      const gap = boxEdgeGap(box, bcb);
+      const vx = barCnt.x - f.x;
+      const vy = barCnt.y - f.y;
+      const len = Math.max(1, Math.hypot(vx, vy));
+      const dot = (vx * fwd.dx + vy * fwd.dy) / len;
+      if (gap > 380) pen += 1200 + Math.min(1800, (gap - 380) * 1.2);
+      if (dot < 0.45) pen += 1800;
+    } else if (frontWallDistance(f, region) < 450) {
+      pen += 2200;
+    }
   } else if (role === "diningChair") {
     const rName = String(region?.roomName || "");
     if (/卧|床|卫|浴|厕|厨|阳|bedroom|bath|kitchen|balcony/i.test(rName)) {
@@ -605,6 +647,8 @@ function itemSemanticPenalty(
       } else {
         pen += 350 + Math.min(450, gap * 0.15);
       }
+    } else if (frontWallDistance(f, region) < 450) {
+      pen += 2200;
     }
   } else if (role === "wardrobe" || role === "wallCabinet") {
     const bd = backWallDistance(f, region);
@@ -1375,6 +1419,7 @@ function generatePoses(
       }
     }
   } else if (role === "armchair") {
+    for (const r of [0, 90, 180, 270]) push(f.x, f.y, r, "semantic");
     for (const ct of roomPeers.filter((p) => furnitureRole(p) === "coffeeTable")) {
       const ctb = rotatedAabb(ct);
       const pad = Math.max(f.w, f.d) / 2 + 450;
@@ -1383,7 +1428,22 @@ function generatePoses(
       push(ct.x, ctb.y0 - pad, 0, "semantic");
       push(ct.x, ctb.y1 + pad, 180, "semantic");
     }
+  } else if (role === "barStool") {
+    for (const r of [0, 90, 180, 270]) push(f.x, f.y, r, "semantic");
+    for (const bc of roomPeers.filter((p) => furnitureRole(p) === "barCounter")) {
+      const bcb = rotatedAabb(bc);
+      const pad = f.d / 2 + 120;
+      for (const ox of [-bc.w * 0.25, 0, bc.w * 0.25]) {
+        push(bc.x + ox, bcb.y0 - pad, 0, "semantic");
+        push(bc.x + ox, bcb.y1 + pad, 180, "semantic");
+      }
+      for (const oy of [-bc.d * 0.25, 0, bc.d * 0.25]) {
+        push(bcb.x0 - pad, bc.y + oy, 270, "semantic");
+        push(bcb.x1 + pad, bc.y + oy, 90, "semantic");
+      }
+    }
   } else if (role === "diningChair") {
+    for (const r of [0, 90, 180, 270]) push(f.x, f.y, r, "semantic");
     const tables = roomPeers.filter(
       (t) => furnitureRole(t) === "diningTable" || t.type === "teaTable",
     );
@@ -1421,6 +1481,7 @@ function generatePoses(
       }
     }
   } else if (role === "officeChair") {
+    for (const r of [0, 90, 180, 270]) push(f.x, f.y, r, "semantic");
     for (const d of roomPeers.filter((p) => furnitureRole(p) === "desk")) {
       const dFwd = facingVec(d.rot);
       const db = rotatedAabb(d);

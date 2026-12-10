@@ -517,6 +517,41 @@ export function reconstructStructuredRoomFromRemyPly(
     activeKeys.add(k);
   }
 
+  // Morphological 1-cell closing on sparse flat furniture tops (e.g. bed mattress, desk surface):
+  // bridges 1-cell density dips that still contain splats at compatible height without ever bridging
+  // empty floor gaps (pts.length === 0) or tall-cabinet vs low-furniture boundaries (|Δz| > 0.45m).
+  const bridgeMinPts = enableDenoise && noiseFloor >= 1 ? Math.max(2, noiseFloor + 1) : 1;
+  const bridgeAdditions: number[] = [];
+  for (const [k, st] of grid.entries()) {
+    if (activeKeys.has(k) || st.pts.length < bridgeMinPts) continue;
+    const cx = k % cols;
+    const cy = Math.floor(k / cols);
+    const hasCompat = (dx: number, dy: number): boolean => {
+      const nx = cx + dx;
+      const ny = cy + dy;
+      if (nx < 0 || nx >= cols || ny < 0 || ny >= rows) return false;
+      const nk = ny * cols + nx;
+      if (!activeKeys.has(nk)) return false;
+      const nCell = grid.get(nk);
+      return !!nCell && Math.abs(nCell.effZ - st.effZ) <= 0.45;
+    };
+    const oppositeH = hasCompat(-1, 0) && hasCompat(1, 0);
+    const oppositeV = hasCompat(0, -1) && hasCompat(0, 1);
+    let compat8 = 0;
+    for (let dy = -1; dy <= 1; dy++) {
+      for (let dx = -1; dx <= 1; dx++) {
+        if (dx === 0 && dy === 0) continue;
+        if (hasCompat(dx, dy)) compat8++;
+      }
+    }
+    if (oppositeH || oppositeV || compat8 >= 3) {
+      bridgeAdditions.push(k);
+    }
+  }
+  for (const k of bridgeAdditions) {
+    activeKeys.add(k);
+  }
+
   const visited = new Set<number>();
   const rawClusters: Array<{ pts: RemyGaussianSplat[]; minX: number; maxX: number; minY: number; maxY: number; maxZ: number }> = [];
 
@@ -616,20 +651,20 @@ export function reconstructStructuredRoomFromRemyPly(
         : isLivingRoom
           ? "高柜未锚固且横亘在顶装 60GHz 雷达视野前，易造成起居盲区"
           : "未做靠墙防倒固定｜开门易碰家具｜挡住顶装感应器";
-    } else if (isLivingRoom && Math.max(wMm, dMm) >= 1650 && hMm >= 620 && hMm <= 1150) {
-      key = "sofa";
-      label = "老旧布艺三人沙发";
-      rot = cyMm > D * 0.55 ? 180 : 0;
-      targetW = Math.max(1850, Math.min(2300, Math.max(wMm, dMm)));
-      targetD = 880;
-      targetH = 820;
-    } else if (isLivingRoom && Math.max(wMm, dMm) >= 1350 && Math.min(wMm, dMm) <= 560 && hMm <= 680) {
+    } else if (isLivingRoom && Math.max(wMm, dMm) >= 1350 && Math.min(wMm, dMm) <= 580 && hMm <= 680) {
       key = "tvCabinet";
       label = "旧实木电视长柜";
       rot = cyMm < D * 0.45 ? 0 : 180;
       targetW = Math.max(1500, Math.min(1900, Math.max(wMm, dMm)));
       targetD = 420;
       targetH = 480;
+    } else if (isLivingRoom && Math.max(wMm, dMm) >= 1650 && Math.min(wMm, dMm) >= 620 && hMm >= 620 && hMm <= 1150) {
+      key = "sofa";
+      label = "老旧布艺三人沙发";
+      rot = cyMm > D * 0.55 ? 180 : 0;
+      targetW = Math.max(1850, Math.min(2300, Math.max(wMm, dMm)));
+      targetD = 880;
+      targetH = 820;
     } else if (footprint >= 1850000 && hMm <= 1250 && !isStudyRoom && !isLivingRoom) {
       key = "bed15";
       label = "实木双人床";
@@ -674,8 +709,54 @@ export function reconstructStructuredRoomFromRemyPly(
 
     const effHalfX = ((rot === 90 || rot === 270 ? targetD : targetW) / 2) + 145;
     const effHalfY = ((rot === 90 || rot === 270 ? targetW : targetD) / 2) + 145;
-    const safeCx = Math.round(Math.max(effHalfX, Math.min(W - effHalfX, cxMm)));
-    const safeCy = Math.round(Math.max(effHalfY, Math.min(D - effHalfY, cyMm)));
+    let safeCx = Math.round(Math.max(effHalfX, Math.min(W - effHalfX, cxMm)));
+    let safeCy = Math.round(Math.max(effHalfY, Math.min(D - effHalfY, cyMm)));
+
+    // Physical non-interpenetration guard: suppress over-segmented fragments embedded inside
+    // an already-reconstructed larger object, and resolve minor grazing overlaps from target sizing.
+    const boxHalfX = (rot === 90 || rot === 270 ? targetD : targetW) / 2;
+    const boxHalfY = (rot === 90 || rot === 270 ? targetW : targetD) / 2;
+    const candArea = Math.max(1, (boxHalfX * 2) * (boxHalfY * 2));
+    let suppressFragment = false;
+    for (let j = 0; j < furnitureList.length; j++) {
+      const ex = furnitureList[j];
+      const exHalfX = (ex.rot === 90 || ex.rot === 270 ? ex.d : ex.w) / 2;
+      const exHalfY = (ex.rot === 90 || ex.rot === 270 ? ex.w : ex.d) / 2;
+      const ox = Math.min(safeCx + boxHalfX, ex.x + exHalfX) - Math.max(safeCx - boxHalfX, ex.x - exHalfX);
+      const oy = Math.min(safeCy + boxHalfY, ex.y + exHalfY) - Math.max(safeCy - boxHalfY, ex.y - exHalfY);
+      if (ox > 0 && oy > 0) {
+        const minArea = Math.min(candArea, Math.max(1, (exHalfX * 2) * (exHalfY * 2)));
+        if (ox * oy >= minArea * 0.18) {
+          detectedObbs[j].pointCount += cl.pts.length;
+          suppressFragment = true;
+          break;
+        }
+        // Resolve minor grazing overlap (<18%) along minimum-penetration axis
+        if (ox <= oy) {
+          const dir = safeCx >= ex.x ? 1 : -1;
+          safeCx = Math.round(Math.max(effHalfX, Math.min(W - effHalfX, safeCx + dir * (ox + 25))));
+        } else {
+          const dir = safeCy >= ex.y ? 1 : -1;
+          safeCy = Math.round(Math.max(effHalfY, Math.min(D - effHalfY, safeCy + dir * (oy + 25))));
+        }
+      }
+    }
+    if (!suppressFragment) {
+      for (let j = 0; j < furnitureList.length; j++) {
+        const ex = furnitureList[j];
+        const exHalfX = (ex.rot === 90 || ex.rot === 270 ? ex.d : ex.w) / 2;
+        const exHalfY = (ex.rot === 90 || ex.rot === 270 ? ex.w : ex.d) / 2;
+        const ox = Math.min(safeCx + boxHalfX, ex.x + exHalfX) - Math.max(safeCx - boxHalfX, ex.x - exHalfX);
+        const oy = Math.min(safeCy + boxHalfY, ex.y + exHalfY) - Math.max(safeCy - boxHalfY, ex.y - exHalfY);
+        if (ox > 20 && oy > 20) {
+          detectedObbs[j].pointCount += cl.pts.length;
+          suppressFragment = true;
+          break;
+        }
+      }
+    }
+    if (suppressFragment) continue;
+
     const item = createFurniture(key, safeCx, safeCy, {
       name: label,
       rot,
@@ -693,7 +774,7 @@ export function reconstructStructuredRoomFromRemyPly(
       id: item.id,
       categoryKey: key,
       label,
-      centerMm: [cxMm, cyMm, Math.round(targetH / 2)],
+      centerMm: [safeCx, safeCy, Math.round(targetH / 2)],
       sizeMm: [targetW, targetD, targetH],
       rotDeg: rot,
       confidence: Math.round((0.91 + Math.min(0.07, cl.pts.length / 8000)) * 100) / 100,

@@ -135,3 +135,35 @@ test("Remy reconstruct REST endpoint and auto-repair beforeRepairSummary persist
     fs.rmSync(tmpDir, { recursive: true, force: true });
   }
 });
+
+test("All three built-in Remy 3DGS rooms reconstruct with zero furniture-on-furniture overlap", () => {
+  const cases = [
+    { file: "elderly-bedroom-remy.ply", roomName: "父母旧卧室", expectKeys: ["bed15", "wardrobe", "coffeeTable", "armchair", "nightstand"] },
+    { file: "old-study-remy.ply", roomName: "旧书房改造间", expectKeys: ["bookshelf", "desk", "coffeeTable", "armchair", "nightstand"] },
+    { file: "old-living-remy.ply", roomName: "老旧客厅改造间", expectKeys: ["wardrobe", "sofa", "coffeeTable", "armchair", "tvCabinet"] },
+  ];
+  for (const c of cases) {
+    const plyPath = path.join(REPO_ROOT, "apps/editor/public/remy-samples", c.file);
+    const splats = parseRemy3dgsPly(new Uint8Array(fs.readFileSync(plyPath)), 22000);
+    const recon = reconstructStructuredRoomFromRemyPly(splats, { roomName: c.roomName, projectName: c.roomName });
+    const items = recon.plan.furniture;
+    const keys = items.map((f) => f.key);
+    for (const k of c.expectKeys) {
+      assert.ok(keys.includes(k), `${c.file} should reconstruct ${k}, got ${keys.join(",")}`);
+    }
+    for (let i = 0; i < items.length; i++) {
+      for (let j = i + 1; j < items.length; j++) {
+        const a = items[i], b = items[j];
+        const aw = (a.rot === 90 || a.rot === 270) ? a.d : a.w;
+        const ad = (a.rot === 90 || a.rot === 270) ? a.w : a.d;
+        const bw = (b.rot === 90 || b.rot === 270) ? b.d : b.w;
+        const bd = (b.rot === 90 || b.rot === 270) ? b.w : b.d;
+        const ox = Math.min(a.x + aw / 2, b.x + bw / 2) - Math.max(a.x - aw / 2, b.x - bw / 2);
+        const oy = Math.min(a.y + ad / 2, b.y + bd / 2) - Math.max(a.y - ad / 2, b.y - bd / 2);
+        assert.ok(!(ox > 0 && oy > 0), `${c.file}: ${a.name} overlaps ${b.name} by ${ox}x${oy}mm`);
+      }
+    }
+    const overlapIssues = checkScene(recon.plan).issues.filter((i) => i.code === "POSSIBLE_OVERLAP");
+    assert.equal(overlapIssues.length, 0, `${c.file} should have zero POSSIBLE_OVERLAP warnings`);
+  }
+});

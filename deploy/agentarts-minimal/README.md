@@ -1,82 +1,110 @@
-# 成员三：AgentArts 运行时联通与完整 Workflow
+# 华为云 AgentArts 运行时与 MCP 网关部署指南
 
-这是 AgentArts 平台验收入口。当前入口同时支持：
+本目录封装了 **演境 ActiScape** 在华为云 AgentArts（`cn-southwest-2` 西南-贵阳一）上的 ARM64 智能体运行时入口与 MCP 网关调用客户端。
 
-- `action="probe"`：原平台冒烟/工具联通逻辑；
-- `action="run_task"`：在容器内运行完整 `apps/agent` 多智能体 `Workflow`；
-- `agent:app` 与 `app:app` 双入口，兼容手动 Docker 与官方 `agentarts configure`；
-- `AGENT_RUN_PORT` / `RUNTIME_PORT` 双端口环境变量。
+---
 
-完整、自包含、带 33 个 Skills 的部署包由根目录生成：
+## 1. 组件概览
+
+| 文件 | 职责 |
+| --- | --- |
+| `app.py` / `agent.py` | 基于 `agentarts.sdk.AgentArtsRuntimeApp` 的双入口，暴露 `/ping` 与 `/invocations`，兼容官方 `agentarts configure` 与手动容器启动 |
+| `task_runtime.py` | 负责容器内执行 `action="run_task"`（完整 `apps/agent` 多智能体 `Workflow`）与只读 `mode="check"` 路由 |
+| `mcp_gateway.py` | 华为云 AgentArts MCP 网关客户端，内置 IAM **`V11-HMAC-SHA256`** 派生签名、`/mcp/` 规范路径、SSE（`text/event-stream`）JSON-RPC 解析与重试错误处理 |
+| `Dockerfile` | 面向 ARM64 Linux 的精简运行时构建模板（不打包 `.env` 或本地数据目录） |
+
+### 支持的调用动作
+
+- **`action="probe"`**：平台连通性与场景工具冒烟测试。
+- **`action="run_task"`（编辑/生成）**：运行完整多智能体 `Workflow`，通过受控场景 API 读取项目、生成候选、校验并原子提交。
+- **`action="run_task"`（`mode="check"` 只读检查）**：调用华为云 AgentArts MCP 网关 `actiscape-tools` 的 `actiscape-scene_get_scene_checks` 工具，执行无副作用的几何与门窗净空检查，返回真实 `mcpRequestId`、场景 `revision` 与冲突列表。
+
+---
+
+## 2. 当前生产部署基线（已端到端验证）
+
+- **部署区域**：华为云西南-贵阳一（`cn-southwest-2`）
+- **智能体运行时**：`actiscape-apikey`（入站认证：API Key）
+- **线上镜像**：`swr.cn-southwest-2.myhuaweicloud.com/bnuagent/actiscape-agentarts:v0.10.1-ict`（原生 `linux/arm64`）
+- **线上版本**：`v9`，访问方式 `Latest` 指向 `v9`，运行状态正常
+- **MCP 网关**：`actiscape-tools`（入站认证：IAM 认证，工具：`actiscape-scene_get_scene_checks`）
+
+### MCP 网关协议关键要求（已在 `mcp_gateway.py` 实现）
+
+1. **签名算法**：使用华为云 IAM **`V11-HMAC-SHA256`**（HKDF-SHA256 派生密钥，范围 `<YYYYMMDD>/<region>/agentarts`），而非旧版 APIG `SDK-HMAC-SHA256`。
+2. **规范路径**：`CanonicalURI` 必须保留尾斜杠 `/mcp/`。
+3. **必需请求头**：携带 `Accept: application/json, text/event-stream` 与 `X-Sdk-Content-Sha256: UNSIGNED-PAYLOAD`（且规范请求体哈希使用 `UNSIGNED-PAYLOAD`）。
+4. **流式响应解析**：网关成功响应为 SSE 格式（`event: message` + `data: {"jsonrpc":"2.0",...}`），客户端需从 SSE 帧中提取 JSON-RPC 负载并在 `HTTPError` 时透传服务端诊断详情。
+
+---
+
+## 3. 环境变量清单
+
+> 所有密钥类环境变量仅在华为云 AgentArts 控制台或宿主机的受控 `.env` 中配置，严禁硬编码或提交至 Git。
+
+### 3.1 AgentArts 运行时容器内环境变量
+
+| 变量名 | 必填 | 说明 |
+| --- | :---: | --- |
+| `ACTISCAPE_SCENE_URL` | 是 | 运行时可达的场景服务 HTTPS 入口地址 |
+| `ACTISCAPE_TOOL_TOKEN` | 是 | 场景服务 Bearer 鉴权令牌 |
+| `DEEPSEEK_API_KEY` / `DEEPSEEK_MODEL` | 是 | 推理模型凭据与模型名（或对应的 MaaS `MODEL_*` 配置） |
+| `AGENTARTS_MCP_URL` | 否 | AgentArts MCP 网关 `/mcp` 地址（默认指向 `actiscape-tools`） |
+| `AGENTARTS_MCP_AK` / `AGENTARTS_MCP_SK` | 是（启用 MCP 时） | 调用 IAM 认证 MCP 网关的华为云访问密钥（兼容 `HUAWEICLOUD_SDK_AK` / `SK`） |
+| `AGENTARTS_MCP_SECURITY_TOKEN` | 否 | 临时安全令牌（使用 STS 临时凭据时提供） |
+| `AGENTARTS_MCP_REGION` | 否 | IAM 签名区域（默认自动从网关域名提取，如 `cn-southwest-2`） |
+| `AGENTARTS_MCP_SERVICE` | 否 | IAM 签名服务名（默认 `agentarts`） |
+| `AGENTARTS_TASK_TIMEOUT` | 否 | 单次任务超时秒数（默认 `240`） |
+| `RUNTIME_PORT` / `AGENT_RUN_PORT` | 否 | 容器监听端口（AgentArts 默认 `8080`） |
+
+### 3.2 演境场景服务端（`apps/service`）云端代理环境变量
+
+| 变量名 | 说明 |
+| --- | --- |
+| `AGENTARTS_INVOCATIONS_URL` | 华为云 AgentArts Runtime `Latest` 的 `/invocations` 调用地址 |
+| `AGENTARTS_BEARER_TOKEN` | 调用 `actiscape-apikey` 所使用的 API Key / Bearer 令牌 |
+| `AGENTARTS_TIMEOUT_MS` | 服务端转发至云端运行时的超时毫秒数 |
+
+---
+
+## 4. 构建与发布流程
+
+### 方式 A：生成自包含 ARM64 部署包（推荐）
+
+在仓库根目录执行：
 
 ```bash
 npm run build:agentarts-bundle
-# 产物：dist/agentarts-bundle/
+# 产物目录：dist/agentarts-bundle/
 ```
 
-Bundle 内含 `DEPLOY_RUNBOOK.md`、`app.py`、`agent.py`、`task_runtime.py`、`actiscape_agent/`、`requirements.txt`、`Dockerfile` 与 `.agentarts_config.yaml.example`，可直接拷到 **ARM64 Ubuntu 22.04** 机器执行官方 CLI 或手动 Docker。
+产物包含 `app.py`、`agent.py`、`task_runtime.py`、`mcp_gateway.py`、`actiscape_agent/`（含完整 42 个 Skills）、`requirements.txt`、`Dockerfile` 与 `DEPLOY_RUNBOOK.md`。
 
-## 本机复核
+### 方式 B：通过 GitHub Actions 构建 ARM64 镜像
+
+仓库内置 `.github/workflows/build-agentarts-arm64.yml`，可在 CI 中构建 `linux/arm64` 镜像并推送至华为云 SWR。
+
+> 注意：华为云 AgentArts 仅支持 **ARM64 (`linux/arm64`)** 镜像；上传 x86_64 镜像会导致启动或调用失败。镜像推送完成后，在 AgentArts 控制台编辑 `actiscape-apikey`，切换至新镜像标签并保存为新版本，确保 `访问方式 -> Latest` 指向最新版本号且状态显示为 `正常`。
+
+---
+
+## 5. 本地联调与真云验收
+
+### 本机启动运行时冒烟
 
 ```bash
 RUNTIME_PORT=3080 .venv/bin/python deploy/agentarts-minimal/app.py
+curl -s http://127.0.0.1:3080/ping
 node scripts/platform-probe.mjs
 ```
 
-默认访问 `http://127.0.0.1:3080/invocations`。probe 使用真实模型和场景工具；`run_task` 动作任务不依赖模型 Key。
+### 线上端到端校验
 
-## 云端步骤
-
-1. 在 **ARM64** Ubuntu 22.04（华为云 `cn-southwest-2` 鲲鹏 ECS 或 Mac M）构建；X86 镜像会在 AgentArts 调用失败。
-2. 使用 `dist/agentarts-bundle/DEPLOY_RUNBOOK.md` 的官方 CLI 或手动 Docker 路径。
-3. 配置 `MODEL_API_KEY` / `MODEL_URL` / `MODEL_NAME`（MaaS）或 `DEEPSEEK_*`。
-4. 配置 `ACTISCAPE_SCENE_URL` 与 `ACTISCAPE_TOOL_TOKEN`；网关启用 Bearer 鉴权。
-5. 云端验证 `/ping`、`probe`、`run_task`，并记录镜像 digest、Runtime ID、项目 revision。
-
-## 当前状态
-
-- 本地无 Node 宿主运行时：`/ping` 健康、`run_task` 动作任务 completed；
-- 工作台 → 本地运行时 → 场景服务 cloud proxy：completed；
-- **真实 ARM64 镜像与华为云部署仍未完成**；
-- 当前环境没有 Docker/CAP_SYS_ADMIN，不能在本服务器构建 ARM64 镜像。
-
-## 与 S5 的关系
-
-完整对话任务已接入主编排入口；正式云端验收仍需 ARM64 镜像、可达 HTTPS 场景网关、模型 Key 与平台账号。当前云端状态维持“待实际部署验收”。
-
-<!-- 以下为历史最小 probe 说明，保留供对照 -->
-
-## 已提供内容
-
-- `agent.py`：通过 `agentarts.sdk.AgentArtsRuntimeApp` 暴露 `/invocations` 和 `/ping`。
-- 根仓库的 Python 依赖锁文件：包含已验证的 SDK、LangGraph、LangChain 和 DeepSeek 适配器。
-- Dockerfile：仅复制 Agent 包和平台入口，凭证与数据目录不会进入镜像。
-- `scripts/platform-probe.mjs`：创建独立测试项目、调用本机 SDK、核对移动/撤销与重复请求。
-
-## 本机复核
-
-先按主运行说明启动项目服务，并配置服务端 DeepSeek 密钥：
-
-```bash
-RUNTIME_PORT=3080 .venv/bin/python deploy/agentarts-minimal/agent.py
-node scripts/platform-probe.mjs
-```
-
-默认访问 `http://127.0.0.1:3080/invocations`。脚本使用真实模型和真实场景工具，结束后测试场景恢复原状，再次调用相同请求不重复修改。本机结果记录 executionLocation=local-sdk、cloudDeploymentVerified=false。
-
-## 云端步骤
-
-1. 固定业务提交和依赖锁文件，按 AgentArts SDK 的 LangGraph 模板配置运行时；使用本入口替换模板业务函数。
-2. 按平台要求构建 ARM64 镜像。Dockerfile 是构建模板，本轮没有把本机 X86 验证当作 ARM64 构建通过。实际构建后记录镜像 digest、Python 和 SDK 版本。
-3. 配置 DEEPSEEK_API_KEY、DEEPSEEK_MODEL=deepseek-flash、ACTISCAPE_SCENE_URL，以及网关使用的 ACTISCAPE_TOOL_TOKEN。ACTISCAPE_CODE_VERSION 填实际业务提交。
-4. ACTISCAPE_SCENE_URL 必须是运行时可达的受控 HTTPS 工具入口。令牌验证由网关/反向代理执行；当前本机 Node 默认监听 127.0.0.1，未建设公网用户鉴权。
-5. 在业务服务所在环境执行 `node scripts/platform-probe.mjs --prepare-only`，取得测试输入 `test-results/platform-probe/input.json`。再通过 SDK 的平台鉴权调用方式传入该 JSON。
-6. 验证日志中存在实际模型工具调用与场景 GET/commands/GET/undo，确认目标恢复、版本前进且重复请求不产生新修改。
-
-接口输入为 requestId、projectId、objectId、baseRevision、originalX、targetX。入口只允许名称以“AgentArts 联通验证”开头的独立测试项目，移动幅度最多 1000 mm。原子操作记录保存在外部项目服务；沙箱内不保存正式场景或任务检查点。
-
-正式云端验收需提交：运行时入口、业务提交、镜像 digest、依赖版本、可达工具地址、实际调用日志、结果回读与撤销证明，以及回退方法。凭证不随记录提交。
-
-## 与 S5 的关系
-
-本包完成平台最小通道的验证准备。完整对话任务部署还需接入主编排入口、外部持久检查点、任务恢复和工作台联通，归入后续平台集成。当前云端状态维持“待成员三实际部署验收”。
+1. **检查代理状态**：请求 `GET /api/agentarts/status`（携带场景服务 Bearer 令牌），确认 `configured: true` 且 `endpoint` 指向 `Latest`。
+2. **真云只读 MCP 巡检**：通过工作台或 `POST /api/agent/conversations/:cid/tasks` 发送只读检查指令（例如「只检查鞋柜有没有挡门」），正常情况下应返回：
+   - `status: "completed"`
+   - `cloud: true`
+   - `result.fallback: null`
+   - `result.tool: "actiscape-scene_get_scene_checks"`
+   - 真实的云端 `result.mcpRequestId` 与检出的空间冲突码（如 `DOORWAY_BLOCKED`、`DOOR_CABINET_CONFLICT`）。
+3. **容错降级说明**：若云端 MCP 网关临时出现凭据缺失或网络波动，`apps/service/src/agent-proxy.ts` 会仅对该次只读检查自动降级到本地 `checkScene` 引擎，返回 `cloud: false` 与 `fallback: "local_checks"`，且不会误触发全局熔断；待云端恢复后下一次请求即自动回归真云链路。

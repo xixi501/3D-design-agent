@@ -6,6 +6,7 @@ import {
   forwardAgentArts,
 } from "./agentarts-proxy.js";
 import { CloudTaskStore } from "./cloud-task-store.js";
+import { checkScene } from "../../../packages/scene-core/src/index.js";
 import type { ProjectStore } from "./store.js";
 
 /**
@@ -63,6 +64,66 @@ export function agentProxy(app: FastifyInstance, store?: ProjectStore) {
             "run_task",
           );
           const record = cloudTask(upstream, body, conversationId);
+          const isMcpCheckFailure =
+            record.status === "failed" &&
+            (record.mode === "check" || record.result?.kind === "scene_check") &&
+            /missing_credentials|MCP\s*网关检查失败|transport_error|http_40[13]|http_50[234]/i.test(
+              `${record.error?.code || ""} ${record.error?.message || ""} ${typeof record.error === "string" ? record.error : ""}`,
+            );
+          if (isMcpCheckFailure && store) {
+            const startedAt = Date.now();
+            try {
+              const project = store.get(String(body.projectId));
+              const checked = checkScene(project.plan);
+              const issues = Array.isArray(checked?.issues) ? checked.issues : [];
+              const codes = issues
+                .map((it: any) => String(it?.code || "").trim())
+                .filter(Boolean);
+              const detail = codes.length ? codes.join("、") : "未发现冲突";
+              const issueNotes = issues
+                .slice(0, 5)
+                .map((it: any) => String(it?.message || "").trim())
+                .filter(Boolean);
+              const baseSummary = `只读检查完成（云端 MCP 凭据待配置，已由本地检查引擎兜底）：场景版本 revision=${project.revision}，检出 ${issues.length} 项冲突（${detail}）`;
+              const summary = issueNotes.length
+                ? `${baseSummary}。明细：${issueNotes.join("；")}`
+                : baseSummary;
+              const now = new Date().toISOString();
+              const fallbackRecord = {
+                ...record,
+                status: "completed",
+                mode: "check",
+                cloud: false,
+                error: null,
+                updatedAt: now,
+                result: {
+                  ...(record.result && typeof record.result === "object" ? record.result : {}),
+                  kind: "scene_check",
+                  projectId: String(body.projectId),
+                  requestId: record.requestId,
+                  revision: project.revision,
+                  issues,
+                  codes,
+                  fallback: "local_checks",
+                  cloudError:
+                    typeof record.error === "string"
+                      ? record.error
+                      : record.error?.message || "missing_credentials",
+                  message: summary,
+                  latencyMs: Date.now() - startedAt,
+                },
+              };
+              console.warn(
+                `[agent-proxy] Cloud MCP check failed (${fallbackRecord.result.cloudError}); served local checkScene fallback without tripping global circuit breaker`,
+              );
+              cloudTasks?.save(fallbackRecord);
+              return reply.code(201).send(fallbackRecord);
+            } catch (fallbackErr: any) {
+              console.warn(
+                `[agent-proxy] Local checkScene fallback failed: ${fallbackErr?.message || fallbackErr}`,
+              );
+            }
+          }
           if (!isRetryableCloudFailure(record)) {
             cloudTasks?.save(record);
             return reply.code(201).send(record);

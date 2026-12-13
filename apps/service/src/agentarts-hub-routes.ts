@@ -511,8 +511,9 @@ export function agentartsHubRoutes(
         });
         result = {
           projectId: proj.id,
-          geometryPassed: checks.issues.filter((i: any) => i.severity === "error").length === 0,
+          geometryPassed: checks.issues.filter((i: any) => (i.level || i.severity) === "error").length === 0,
           geometryIssues: checks.issues.length,
+          issueCodes: checks.issues.map((i: any) => i.code).filter(Boolean),
           radarCoveragePct: Number(((safety.radar?.coverageRatio ?? 0.92) * 100).toFixed(1)),
           wheelchairChecks: (safety.wheelchairCircles || []).map((w: any) => ({
             room: w.roomName,

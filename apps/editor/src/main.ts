@@ -696,10 +696,15 @@ chat.onBeforeMutate = async (reason) => (await ensureEditableProject(reason))?.i
 chat.onTaskSettled = (task) => {
   if (task.projectId && project?.id && task.projectId !== project.id) return;
   if (task.status === "completed") {
+    const isReadonlyCheck =
+      (task as any).mode === "check" ||
+      (task.result as any)?.kind === "scene_check";
     message(
-      task.result?.noChange
-        ? "AI 检查完成：当前场景无需修改，当前可继续发送。"
-        : "AI 修改已提交并保存至当前场景（可撤销），当前可继续发送。",
+      isReadonlyCheck
+        ? "只读检查已完成（当前场景未改动），可继续发送。"
+        : task.result?.noChange
+          ? "AI 检查完成：当前场景无需修改，当前可继续发送。"
+          : "AI 修改已提交并保存至当前场景（可撤销），当前可继续发送。",
     );
   } else if (task.status === "failed") {
     message("本次 AI 修改未提交，当前场景保持原状；可重试或调整说明后继续发送。");

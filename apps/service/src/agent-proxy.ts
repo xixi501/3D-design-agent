@@ -116,7 +116,7 @@ export function agentProxy(app: FastifyInstance, store?: ProjectStore) {
               console.warn(
                 `[agent-proxy] Cloud MCP check failed (${fallbackRecord.result.cloudError}); served local checkScene fallback without tripping global circuit breaker`,
               );
-              cloudTasks?.save(fallbackRecord);
+              cloudTasks?.save(fallbackRecord as any);
               return reply.code(201).send(fallbackRecord);
             } catch (fallbackErr: any) {
               console.warn(

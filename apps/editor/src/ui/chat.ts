@@ -1637,13 +1637,22 @@ export class ChatPanel {
         .trim();
       entry.append(node("div", cleanUserText || task.input, "chat-user"));
       const reply = node("div", undefined, "chat-assistant"),
+        isReadonlyCheck =
+          (task as any).mode === "check" ||
+          (task.result as any)?.kind === "scene_check",
         badge = node(
           "strong",
-          (task.result?.noChange
-            ? "无需修改"
-            : task.result?.reason === "check_failed"
-              ? "检查未通过，等待调整"
-              : statusLabels[task.status]) || task.status,
+          (isReadonlyCheck
+            ? task.status === "completed"
+              ? "只读检查已完成（未改动场景）"
+              : task.status === "failed"
+                ? "只读检查未完成"
+                : statusLabels[task.status]
+            : task.result?.noChange
+              ? "无需修改"
+              : task.result?.reason === "check_failed"
+                ? "检查未通过，等待调整"
+                : statusLabels[task.status]) || task.status,
           "chat-status",
         );
       badge.dataset.status = task.status;

@@ -133,7 +133,7 @@
 
 ## 华为云 AgentArts 与鸿蒙智家全栈协同
 
-本项目在**华为云智莱 AgentArts 智能体平台（西南-贵阳一 `cn-southwest-2`）**完成了全组件生产级上线，并与华为终端硬件形成端云闭环：
+本项目在**华为云 AgentArts 智能体平台（西南-贵阳一 `cn-southwest-2`）**完成了全组件生产级上线，并与华为终端硬件形成端云闭环：
 
 <div align="center">
   <img src="docs/assets/readme/agentarts_cloud_proof.jpg" alt="华为云 AgentArts 四大在线组件实机运行实证（已脱敏）" width="100%" />
@@ -287,4 +287,4 @@ npm run test:agent
 
 ## 开源许可与致谢
 
-本项目原创架构、多智能体编排、连续时空几何内核与工程交付代码采用 [MIT License](LICENSE) 开源；早期 WebGL 画布参考层与部分第三方三维模型/材质资产遵循其原始开源协议，完整声明详见 [docs/THIRD_PARTY.md](docs/THIRD_PARTY.md)。感谢**华为云智莱 AgentArts 平台**、**盘古大模型知识库**与**华为鸿蒙智家生态**提供的算力与技术底座支持。
+本项目原创架构、多智能体编排、连续时空几何内核与工程交付代码采用 [MIT License](LICENSE) 开源；早期 WebGL 画布参考层与部分第三方三维模型/材质资产遵循其原始开源协议，完整声明详见 [docs/THIRD_PARTY.md](docs/THIRD_PARTY.md)。感谢**华为云 AgentArts 智能体平台**、**盘古大模型知识库**与**华为鸿蒙智家生态**提供的算力与技术底座支持。

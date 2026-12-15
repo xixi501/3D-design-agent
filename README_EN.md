@@ -1,25 +1,37 @@
 <div align="center">
+  <img src="docs/assets/readme/hero_banner.png" alt="ActiScape — Open-Source Project by Team BnuAgent, School of Artificial Intelligence, Beijing Normal University" width="100%" />
 
-<img src="docs/assets/readme/hero_banner.png" alt="ActiScape — Open-Source Project by Team BnuAgent, School of Artificial Intelligence, Beijing Normal University" width="100%" />
+  <h1>ActiScape (演境)</h1>
+  <h3>Multi-Agent 3D Spatial Design Workbench &amp; Continuous Spatiotemporal Digital Twin</h3>
 
-# ActiScape (演境)
+  <p>
+    <b>School of Artificial Intelligence, Beijing Normal University | Team BnuAgent</b><br />
+    <i>Official Entry for the 11th Huawei ICT Competition China Innovation Track (Huawei Cloud AgentArts)</i>
+  </p>
 
-### Multi-Agent 3D Spatial Design Workbench & Continuous Spatiotemporal Digital Twin
+  <p>
+    <a href="README.md"><img src="https://img.shields.io/badge/文档-简体中文-0F766E?style=flat-square" alt="简体中文" /></a>
+    <a href="README_EN.md"><img src="https://img.shields.io/badge/Docs-English-1E3A8A?style=flat-square" alt="English" /></a>
+    <a href="https://ai.bnu.edu.cn/"><img src="https://img.shields.io/badge/Institution-BNU_School_of_AI-122B4E?style=flat-square" alt="BNU School of AI" /></a>
+    <a href="#sec-team"><img src="https://img.shields.io/badge/Team-BnuAgent-B46218?style=flat-square" alt="Team BnuAgent" /></a>
+    <a href="https://github.com/xixi501/3D-design-agent/releases"><img src="https://img.shields.io/badge/Release-v1.0.0--ict-15803D?style=flat-square" alt="v1.0.0-ict" /></a>
+    <a href="#sec-agentarts"><img src="https://img.shields.io/badge/Huawei_Cloud-AgentArts_ARM64_v9-BE122C?style=flat-square" alt="Huawei Cloud AgentArts" /></a>
+    <a href="deploy/agentarts-minimal/README.md"><img src="https://img.shields.io/badge/Protocol-MCP_2025--03--26_%2B_Studio_A2A-0D9488?style=flat-square" alt="MCP & A2A" /></a>
+    <a href="deliverables/agentarts-kb-a2a/README.md"><img src="https://img.shields.io/badge/RAG-Pangu_Vector_KB_(41_Slices)-C2410C?style=flat-square" alt="Pangu Vector KB" /></a>
+    <a href="LICENSE"><img src="https://img.shields.io/badge/License-MIT-2563EB?style=flat-square" alt="MIT License" /></a>
+  </p>
 
-**School of Artificial Intelligence, Beijing Normal University | Team BnuAgent**  
-*Official Entry for the 11th Huawei ICT Competition China Innovation Track (Huawei Cloud AgentArts)*
-
-[![简体中文](https://img.shields.io/badge/文档-简体中文-0F766E?style=flat-square)](README.md)
-[![English](https://img.shields.io/badge/Docs-English-1E3A8A?style=flat-square)](README_EN.md)
-[![Institution](https://img.shields.io/badge/Institution-BNU_School_of_AI-122B4E?style=flat-square)](https://ai.bnu.edu.cn/)
-[![Team](https://img.shields.io/badge/Team-BnuAgent-B46218?style=flat-square)](#team--attribution)
-[![Huawei Cloud AgentArts](https://img.shields.io/badge/Huawei_Cloud-AgentArts_ARM64_v9-BE122C?style=flat-square)](#huawei-cloud-agentarts--harmonyos-ecosystem)
-[![MCP & A2A](https://img.shields.io/badge/Protocol-MCP_2025--03--26_%2B_Studio_A2A-0D9488?style=flat-square)](deploy/agentarts-minimal/README.md)
-[![Pangu RAG](https://img.shields.io/badge/RAG-Pangu_Vector_KB_(41_Slices)-C2410C?style=flat-square)](deliverables/member3/README.md)
-[![License: MIT](https://img.shields.io/badge/License-MIT-2563EB?style=flat-square)](LICENSE)
-
-[Live Demos](#live-demos) | [Key Innovations](#key-innovations) | [System Architecture](#system-architecture) | [3D-to-Photorealistic Showcase](#3d-to-photorealistic-showcase) | [Huawei Cloud AgentArts](#huawei-cloud-agentarts--harmonyos-ecosystem) | [Benchmarks](#benchmarks--ablation) | [Quick Start](#quick-start) | [Team & Citation](#team--attribution)
-
+  <p>
+    <a href="#sec-demos"><b>Live Demos</b></a> |
+    <a href="#sec-highlights"><b>Key Innovations</b></a> |
+    <a href="#sec-arch"><b>System Architecture</b></a> |
+    <a href="#sec-showcase"><b>3D Showcase</b></a> |
+    <a href="#sec-delivery"><b>Proposal &amp; MatePad Delivery</b></a> |
+    <a href="#sec-agentarts"><b>Huawei Cloud AgentArts</b></a> |
+    <a href="#sec-benchmarks"><b>Benchmarks</b></a> |
+    <a href="#sec-quickstart"><b>Quick Start</b></a> |
+    <a href="#sec-team"><b>Team &amp; Citation</b></a>
+  </p>
 </div>
 
 ---
@@ -32,6 +44,8 @@ Unlike 2D text-to-image generators or single-pass LLM layout scripts that inspec
 
 ---
 
+<a id="sec-demos"></a>
+
 ## Live Demos
 
 <table>
@@ -41,19 +55,21 @@ Unlike 2D text-to-image generators or single-pass LLM layout scripts that inspec
       <br />
       <b>Multimodal 3D Build + 2D/3D Sync + EditScope Local Edit</b>
       <br />
-      <sub>One-prompt multi-room 3D generation & frustum-aligned photorealistic rendering; real-time 2D/3D drag sync; natural-language single-item editing with zero drift across 65 surrounding objects.</sub>
+      <sub>One-prompt multi-room 3D generation &amp; frustum-aligned photorealistic rendering; real-time 2D/3D drag sync; natural-language single-item editing with zero drift across 65 surrounding objects.</sub>
     </td>
     <td width="50%" align="center">
       <img src="docs/assets/readme/demo_spatiotemporal_twin.gif" alt="XAU Daily Living Walkthrough, Seismic Simulation, and HarmonyOS Radar Digital Twin" width="100%" />
       <br />
       <b>XAU Spatiotemporal Walkthrough + Seismic + 60GHz Radar Twin</b>
       <br />
-      <sub>Virtual avatar executes a daily living script via distance-field A*; unanchored toppling vs wall-anchored stability; HarmonyOS S2 60GHz radar & 2700K nightlight digital twin.</sub>
+      <sub>Virtual avatar executes a daily living script via distance-field A*; unanchored toppling vs wall-anchored stability; HarmonyOS S2 60GHz radar &amp; 2700K nightlight digital twin.</sub>
     </td>
   </tr>
 </table>
 
 ---
+
+<a id="sec-highlights"></a>
 
 ## Key Innovations
 
@@ -64,9 +80,11 @@ Unlike 2D text-to-image generators or single-pass LLM layout scripts that inspec
 | **Spatial Verification** | Visual inspection of static 2D gaps | Static single-frame bounding-box overlap check only | **`AU → XAU` 4D Spatiotemporal Verification**: door/drawer sweep + avatar `A*` living script + 7-degree seismic + 60GHz radar occlusion |
 | **Cross-Home Evolution** | Purely manual designer memory | Stateless or prompt-stuffed interference | **Dual-Layer Harness**: distills `Persona × Room Archetype` priors, gated by historical geometric regression into Skill patches |
 | **Huawei Ecosystem** | Disconnected from cloud agents & sensors | Blind to real sensor FOV and building codes | **Huawei Cloud AgentArts (ARM64 v9) + Pangu Vector RAG + Remy 3DGS + S2 Radar Twin + MatePad** |
-| **Engineering Delivery** | Renderings detached from CAD & BOM | Cannot export precision drawings or physics XML | Lossless export to **6-chapter PDF Proposal, AutoCAD `.dxf`, glTF 2.0 `.glb`, and `MuJoCo (.xml)`** |
+| **Engineering Delivery** | Renderings detached from CAD & BOM | Cannot export precision drawings or physics XML | Lossless export to **6-chapter PDF Proposal, AutoCAD `.dxf`, full-scene `1:1` `.glb`, and `MuJoCo (.xml)`** |
 
 ---
+
+<a id="sec-arch"></a>
 
 ## System Architecture
 
@@ -76,10 +94,8 @@ Unlike 2D text-to-image generators or single-pass LLM layout scripts that inspec
   <img src="docs/assets/readme/architecture_fullstack.png" alt="ActiScape Full-Stack Architecture and Dual-Layer Harness" width="100%" />
 </div>
 
-- **Inner Harness (Single-Session Deterministic Geometric & Spatiotemporal Gate)**: Powered by the authoritative Node/Fastify scene service (`apps/service`) and shared pure-TypeScript kernel (`packages/scene-core`). Every AI mutation is sandboxed by a frozen `EditScope` (target ID whitelist, allowed property mask, room polygon boundary, and optimistic revision + SHA-256 digest), verified against `SAT-OBB` collision, tabletop support DAGs, door/cabinet kinematic envelopes, and `XAU` trajectory checks, with bounded priority-ordered repair (`unblock doors → resolve collisions → clear windows/corridors`, up to 3 rounds).
+- **Inner Harness (Single-Session Deterministic Geometric & Spatiotemporal Gate)**: Powered by the authoritative Node/Fastify scene service ([`apps/service`](apps/service/README.md)) and shared pure-TypeScript kernel ([`packages/scene-core`](packages/scene-core/README.md)). Every AI mutation is sandboxed by a frozen `EditScope` (target ID whitelist, allowed property mask, room polygon boundary, and optimistic revision + SHA-256 digest), verified against `SAT-OBB` collision, tabletop support DAGs, door/cabinet kinematic envelopes, and `XAU` trajectory checks, with bounded priority-ordered repair (`unblock doors → resolve collisions → clear windows/corridors`, up to 3 rounds).
 - **Outer Harness (Cross-Floorplan Spatial Experience Evolution)**: Rather than unstable online weight fine-tuning, the Outer Harness distills recurring spatial preferences (corridor clearance, doorway buffer, tall-cabinet wall anchoring) from user manual 2D/3D adjustments and repair trajectories along **`Occupant Persona × Room Archetype`**. Candidate priors must pass historical floorplan geometric regression with zero new collisions before promotion as structured `Skill` patches — strictly enforcing the safety invariant that **the Outer Harness never relaxes Inner Harness geometric baselines**.
-
----
 
 ### 2. Six-Agent Least-Privilege Pipeline, 42 Domain Skills & `AU → XAU` Simulation
 
@@ -87,9 +103,11 @@ Unlike 2D text-to-image generators or single-pass LLM layout scripts that inspec
   <img src="docs/assets/readme/architecture_agents_xau.png" alt="Six-Agent Pipeline, 42 Domain Skills, and AU-to-XAU Spatiotemporal Verification" width="100%" />
 </div>
 
-Orchestrated with `LangGraph`, ActiScape decomposes spatial reasoning into a **`~0.35 s` deterministic fast-path** plus **six least-privilege specialized agents** following the verified pipeline: *Room Shell & Facility Checklist → Scale-Aware 3D Asset Retrieval → Frozen `EditScope` Compilation → Millimeter AU Layout & XAU Time-Script Solving → Read-Only Spatiotemporal Audit & Dual-Target Repair Routing*.
+Orchestrated with `LangGraph` ([`apps/agent`](apps/agent/README.md)), ActiScape decomposes spatial reasoning into a **`~0.35 s` deterministic fast-path** plus **six least-privilege specialized agents** following the verified pipeline: *Room Shell & Facility Checklist → Scale-Aware 3D Asset Retrieval → Frozen `EditScope` Compilation → Millimeter AU Layout & XAU Time-Script Solving → Read-Only Spatiotemporal Audit & Dual-Target Repair Routing*.
 
 ---
+
+<a id="sec-showcase"></a>
 
 ## 3D-to-Photorealistic Showcase
 
@@ -101,6 +119,33 @@ Using camera-frustum visibility culling and structure-locked rendering, ActiScap
 
 ---
 
+<a id="sec-delivery"></a>
+
+## End-to-End Engineering Proposal & Huawei MatePad Delivery
+
+<table>
+  <tr>
+    <td width="50%" align="center">
+      <img src="docs/assets/readme/delivery_proposal_book.jpg" alt="Six-Chapter Engineering Proposal Book" width="100%" />
+      <br />
+      <b>6-Chapter PDF Spatial Proposal &amp; Smart-Home BOM</b>
+      <br />
+      <sub>Automatically compiles material swatches, millimeter floorplan dimensions, XAU clearance &amp; seismic checks, aligned renders, and itemized HarmonyOS Smart Home budgets.</sub>
+    </td>
+    <td width="50%" align="center">
+      <img src="docs/assets/readme/matepad_roaming.jpg" alt="Huawei MatePad Real-Device 3D Roaming and Client Consultation" width="100%" />
+      <br />
+      <b>Huawei MatePad Roaming &amp; Multi-Format Export</b>
+      <br />
+      <sub>Touch-native multi-floor inspection and live conversational edits on Huawei MatePad, plus one-click <code>1:1</code> full-scene <code>.glb</code>, AutoCAD <code>.dxf</code>, and <code>MuJoCo (.xml)</code> export.</sub>
+    </td>
+  </tr>
+</table>
+
+---
+
+<a id="sec-agentarts"></a>
+
 ## Huawei Cloud AgentArts & HarmonyOS Ecosystem
 
 ActiScape is deployed live on **Huawei Cloud AgentArts (`cn-southwest-2`)** across four production cloud components:
@@ -111,12 +156,16 @@ ActiScape is deployed live on **Huawei Cloud AgentArts (`cn-southwest-2`)** acro
 
 1. **AgentArts ARM64 Runtime (`actiscape-apikey`, `Latest → v9`)**: Dedicated SWR ARM64 container (`v0.10.1-ict`) hosting the 6-Agent LangGraph workflow and 42 domain Skills (**5.91M Tokens** processed over 30 days at **99.07%** success rate).
 2. **AgentArts MCP Gateway (`actiscape-tools`, `MCP 2025-03-26`)**: Authenticated via Huawei Cloud **IAM `V11-HMAC-SHA256`** signing and SSE JSON-RPC streaming, exposing 8 deterministic 3D inspection and asset-reconstruction tools.
-3. **Pangu National-Standard Vector Knowledge Base (`actiscape-safety-standards`)**: 41 structured regulatory slices (GB 50763 Accessibility, GB 50096 Residential Design, Non-Structural Seismic Anchoring, HarmonyOS Sensor Placement) indexed with `pangu_embedding` + `pangu_rerank` (`0.90–0.99` Top-1 relevance).
+3. **Pangu National-Standard Vector Knowledge Base (`actiscape-safety-standards`)**: 41 structured regulatory slices ([`deliverables/agentarts-kb-a2a`](deliverables/agentarts-kb-a2a/README.md)) indexed with `pangu_embedding` + `pangu_rerank` (`0.90–0.99` Top-1 relevance).
 4. **Studio Native A2A Sub-Agent (`actiscape-procurement-advisor`)**: Powered by `DeepSeek-V4.1-Flash`, communicating over a strict JSON **Agent-to-Agent (A2A)** contract to generate seismic hardware and HarmonyOS Smart Home BOM quotes.
 
 ---
 
+<a id="sec-benchmarks"></a>
+
 ## Benchmarks & Ablation
+
+Reproducible evaluation scripts are documented in [`scripts/README.md`](scripts/README.md):
 
 | Benchmark / Evaluation Suite | Baseline | Baseline Score | **ActiScape (Ours)** | Key Engineering Gain |
 | :--- | :--- | :---: | :---: | :--- |
@@ -127,6 +176,23 @@ ActiScape is deployed live on **Huawei Cloud AgentArts (`cn-southwest-2`)** acro
 | **60GHz Ceiling Radar Effective Coverage** | Initial layout with tall-wardrobe occlusion blind spots | Occluded blind zone | **>2x Effective Coverage** | 3D `Slab` ray-OBB intersection guides wardrobe & dual-radar placement |
 
 ---
+
+## Sub-Module Documentation Index
+
+| Module | Role | Documentation |
+| :--- | :--- | :--- |
+| `packages/scene-core/` | Pure TypeScript `0.01 mm` 3D geometry & `AU→XAU` spatiotemporal kernel | [packages/scene-core/README.md](packages/scene-core/README.md) |
+| `apps/agent/` | `LangGraph` 6-Agent pipeline, 42 Domain Skills & Outer Evolution Harness | [apps/agent/README.md](apps/agent/README.md) |
+| `apps/service/` | Authoritative Fastify/SQLite scene service, `EditScope` gate & AgentArts proxy | [apps/service/README.md](apps/service/README.md) |
+| `apps/editor/` | `Three.js` 2D/3D workbench, digital-twin simulation & multi-format exporters | [apps/editor/README.md](apps/editor/README.md) |
+| `apps/asset-service/` | GPU 3D asset forge (`rembg` + `Hunyuan3D-2 / 2mv` + `QEM` 96% decimation) | [apps/asset-service/README.md](apps/asset-service/README.md) |
+| `deploy/agentarts-minimal/` | Huawei Cloud AgentArts ARM64 runtime & IAM `V11-HMAC-SHA256` MCP gateway | [deploy/agentarts-minimal/README.md](deploy/agentarts-minimal/README.md) |
+| `deliverables/agentarts-kb-a2a/` | Pangu vector KB corpus (41 slices) & Studio A2A procurement contracts | [deliverables/agentarts-kb-a2a/README.md](deliverables/agentarts-kb-a2a/README.md) |
+| `scripts/` | Benchmark reproduction suite (`eval-v23/`) & automated CI gates | [scripts/README.md](scripts/README.md) |
+
+---
+
+<a id="sec-quickstart"></a>
 
 ## Quick Start
 
@@ -143,11 +209,13 @@ cp .env.example .env
 # 3. Launch full-stack development workbench (http://127.0.0.1:3131)
 npm run dev
 
-# 4. Run automated typecheck and regression test suites
-npm run typecheck && npm test && npm run test:agent
+# 4. Run automated typecheck and regression test suites (160 TS + 275 Python tests)
+npm run test:reference && npm run typecheck && npm test && npm run test:agent
 ```
 
 ---
+
+<a id="sec-team"></a>
 
 ## Team & Attribution
 
@@ -159,11 +227,14 @@ This open-source project is developed by **Team BnuAgent** from the **School of 
 - **Faculty Advisor**: Prof. Jianwei Guo (`郭建伟 教授`)
 - **Repositories**: [GitHub (`xixi501/3D-design-agent`)](https://github.com/xixi501/3D-design-agent) | [Gitee Mirror (`kxzhong/3D-design-agent`)](https://gitee.com/kxzhong/3D-design-agent)
 
+Citation metadata is provided in [`CITATION.cff`](CITATION.cff):
+
 ```bibtex
 @software{bnuagent2026actiscape,
   title        = {ActiScape: Multi-Agent 3D Spatial Design Workbench and Continuous Spatiotemporal Digital Twin Powered by Huawei Cloud AgentArts},
   author       = {Zhong, Kaixi and Wang, Ruohan and Zhou, Hongqing and Guo, Jianwei},
   organization = {Team BnuAgent, School of Artificial Intelligence, Beijing Normal University},
+  version      = {1.0.0-ict},
   year         = {2026},
   url          = {https://github.com/xixi501/3D-design-agent}
 }

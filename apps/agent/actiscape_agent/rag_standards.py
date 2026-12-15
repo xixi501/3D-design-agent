@@ -13,7 +13,7 @@ from urllib.request import Request, urlopen
 _HERE = Path(__file__).resolve()
 _ROOT = _HERE.parents[3] if len(_HERE.parents) > 3 else _HERE.parents[1]
 _CANDIDATE_CORPUS_DIRS = (
-    _ROOT / "deliverables" / "member3" / "task1-kb-corpus",
+    _ROOT / "deliverables" / "agentarts-kb-a2a" / "task1-kb-corpus",
     _HERE.parents[1] / "kb-corpus",
     Path("/app/kb-corpus"),
 )
@@ -94,7 +94,7 @@ _CORPUS_INDEX_CACHE: dict[str, dict[str, str]] | None = None
 
 
 def _load_synced_kb_corpus() -> dict[str, dict[str, str]]:
-    """Load structured chunks from deliverables/member3/task1-kb-corpus/*.md if present."""
+    """Load structured chunks from deliverables/agentarts-kb-a2a/task1-kb-corpus/*.md if present."""
     global _CORPUS_INDEX_CACHE
     if _CORPUS_INDEX_CACHE is not None:
         return _CORPUS_INDEX_CACHE

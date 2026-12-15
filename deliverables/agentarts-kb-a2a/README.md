@@ -22,7 +22,7 @@
 ## 二、 交付目录结构清单
 
 ```text
-deliverables/member3/
+deliverables/agentarts-kb-a2a/
 ├── README.md                          # 本交付说明与云端资源 ID 汇总表
 ├── task1-kb-corpus/                   # 任务一：居住安全国标与鸿蒙智家 RAG 知识库语料
 │   ├── 01_gb50763_accessibility.md    # 《无障碍设计规范》GB 50763-2012 与居家适老化切片（12 条，KB-ACC-001~012）

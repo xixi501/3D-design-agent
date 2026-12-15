@@ -1,0 +1,31 @@
+cff-version: 1.2.0
+message: "If you use ActiScape in your research or engineering projects, please cite it using the metadata below."
+type: software
+title: "ActiScape (演境): Multi-Agent 3D Spatial Design Workbench and Continuous Spatiotemporal Digital Twin Powered by Huawei Cloud AgentArts"
+version: "1.0.0-ict"
+date-released: "2026-12-15"
+license: MIT
+repository-code: "https://github.com/xixi501/3D-design-agent"
+url: "https://gitee.com/kxzhong/3D-design-agent"
+keywords:
+  - 3d-scene-generation
+  - multi-agent-systems
+  - spatiotemporal-verification
+  - huawei-cloud-agentarts
+  - harmonyos-smart-home
+  - digital-twin
+  - threejs
+  - langgraph
+authors:
+  - family-names: "Zhong"
+    given-names: "Kaixi"
+    affiliation: "Team BnuAgent, School of Artificial Intelligence, Beijing Normal University"
+  - family-names: "Wang"
+    given-names: "Ruohan"
+    affiliation: "Team BnuAgent, School of Artificial Intelligence, Beijing Normal University"
+  - family-names: "Zhou"
+    given-names: "Hongqing"
+    affiliation: "Team BnuAgent, School of Artificial Intelligence, Beijing Normal University"
+  - family-names: "Guo"
+    given-names: "Jianwei"
+    affiliation: "School of Artificial Intelligence, Beijing Normal University"

@@ -9,7 +9,7 @@ import type { ProjectStore } from "./store.js";
 import { buildHarnessSummary, readExperienceLedger } from "./harness-routes.js";
 
 const REPO_ROOT = path.resolve(import.meta.dirname, "../../..");
-const KB_CORPUS_DIR = path.join(REPO_ROOT, "deliverables/member3/task1-kb-corpus");
+const KB_CORPUS_DIR = path.join(REPO_ROOT, "deliverables/agentarts-kb-a2a/task1-kb-corpus");
 const EVAL_JSONL_PATH = path.join(REPO_ROOT, "deliverables/agentarts-eval/ict_track2_evalset_20.jsonl");
 const EVAL_REPORT_PATH = path.join(REPO_ROOT, "test-results/ict-v10-eval-report.json");
 const SKILLS_DIR = path.join(REPO_ROOT, "apps/agent/actiscape_agent/skills");

@@ -1,12 +1,10 @@
-# S2-A 会话、候选与工具契约
+# 多智能体会话、候选与工具契约
 
 浏览器通过同源 `/api/agent` 访问 Python 服务。项目规则与修改继续由 Node 服务执行。Node OpenAPI 位于 `/api/openapi.json`，Agent OpenAPI 位于 `/api/agent/openapi.json`。
 
 当前已有场景编辑协议以 [阶段 1 编辑协议](PHASE1_EDIT_PROTOCOL.md) 为准，包含候选前独立授权、版本失效、精确编辑检查模式与任务统计。以下同时保留历史接口说明。
 
-S2-C 已增加户型图识别草稿与确认流程，见 [S2C_RUNBOOK.md](S2C_RUNBOOK.md)。真实图片验收状态见 [S2C_STATUS.md](S2C_STATUS.md)。
-
-S2-B 已增加矩形文字生成，操作与恢复见 [S2B_RUNBOOK.md](S2B_RUNBOOK.md)。原编辑请求保持兼容。
+任务接口统一支持局部场景编辑（`edit`）、自然语言建筑生成（`generate_rectangular` / 多房生成）以及户型图与点云重建（`reconstruct_floorplan`）。
 
 Skill Pool v1 接口和组合规则见 [SKILL_POOL_V1.md](SKILL_POOL_V1.md)。
 

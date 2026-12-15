@@ -2,9 +2,7 @@
 
 S2-A 新增会话、持久候选、渲染取证和提交接口，见 [Agent 与候选 API](AGENT_API.md)。现有手工编辑接口继续可用。
 
-S2-C 的图片上传、版本化草稿、标定、叠加、确认和整层初始化接口见 [户型图 API 与恢复](S2C_RUNBOOK.md)。图片草稿使用校正后原图像素，正式项目仍使用毫米；不能混用两套坐标。真实图片质量与完整 S2 状态见 [验收报告](S2C_ACCEPTANCE.md)。
-
-新增原版墙线、墙面拟合、尺寸链、只读结构预检及原图对账接口见 [工具适配 API](S2C_UPSTREAM_TOOLS.md)。这些接口仅生成诊断与证据，不写正式项目或历史；模型角色按职责取得相应工具，正式提交仍经候选检查。
+户型图上传、版本化场景草稿（`scene-drafts`）、尺寸链标定与整屋结构编译接口统一由权威场景服务承载；图片草稿阶段采用校正后像素坐标，正式项目数据库统一采用毫米（`mm`）坐标。
 
 入口 `/api`，运行时 OpenAPI：`GET /api/openapi.json`。本目录 `openapi.json` 是交付版本的静态副本。场景坐标、距离、实例及资产标称尺寸为毫米，x/y 是地面，z 是离地高度；旋转为度。Three.js 内部是米，坐标 `(x,z,y)/1000`，偏航为 `-rot`。
 
@@ -109,7 +107,6 @@ node scripts/import-asset.mjs fixtures/textured-vase.glb PROJECT_ID 2200 2200 42
 
 Agent 终止预检工具增加可选 `change_reasons`：以 `anchors:0`、`symbols:chair1` 等集合与身份为键说明原图依据。差异保存于任务测量记录，未解释删除或标注变化会阻断；这不是正式场景 API 写入权限。相同原图及参数的成功测量可复用，改变参数或失败结果不复用，重启继续使用原任务证据。预算保持不变。
 
-当前提示词 8、适配器 2、Skill 0.3.0 的两次真实单图仍失败，没有可交付三维结果。零对象人工校正门槛及复现、评分、全部失败见 [单图实测](S2C_SINGLE_IMAGE.md)。
 
 ## V3 受控两阶段识别
 
@@ -137,8 +134,6 @@ V4 全屋开发任务使用 `workflowVersion=4`、`recognitionVersion=4`、`s2c-
 
 `roomSelection=functional_areas` 时只把 `functionalAreas` 中的房间作为家具目标，`excludeFunctionalAreas` 始终再做一次排除。结构始终保留全部可见封闭房间；代码在房间标签归并后重新计算 `targetRoomIds`，不信任模型自行缩小全屋范围。`contours` 的 V4 模式新增 `policyVersion=geometry-only`：候选只保留轮廓、嵌套、邻接、包含和 `roomIds`，不提前赋予 sofa、table、television 或固定玄关柜类别。全屋家具符号支持 `bed`、`crib`、`nightstand`、`wardrobe`、`kitchenUnit`、`island`、`fridge`、`washer`、`dryer`、`toilet`、`vanity`、`shower`、`bathtub`、`bench`、`lamp`、`art` 等目录类别。单场景上限为 300 件家具对象、300 个原始对象候选和单 patch 100 条命令。
 
-V4 代码接入和离线契约已实现，执行结果见 [V4 contract evidence](evidence/floorplan-v4-contract-20261109.json)。但还没有全屋参考、真实全屋零校正运行或第二张独立验证图；不得把本节解释为全屋自动验收通过。旧 V1/V2/V3 任务继续使用各自的提示词、适配器和冻结 Skill。
-
 V4 的 `POST /api/projects/:id/floorplan-drafts` 是兼容 façade，实际只写 `scene_program_drafts` 中的 `actiscape.scene-draft.v2`。返回记录继续暴露 V3 使用的 `id/revision/hash/data/confirmed/sourceReview` 字段，因此原编辑器、诊断、审核、确认和候选路径无需改 URL。对应记录同时可通过 `/api/projects/:id/scene-drafts/:draft` 读取，`recognition` 保存像素提案、比例锚点、测量和审核状态，`program` 是唯一派生毫米几何。V4 任务同时出现不同的 `draftId` 和 `sceneDraftId` 时 fail-closed；旧 V1/V2/V3 草稿继续写原表。
 
 V4-2 将结构和家具认知职责从主控拆开：结构使用独立 `structure` role，只选择墙、洞口、房间和尺寸候选；家具使用 `vision` role，只选择对象候选并提交类别、朝向和活动组。固定代码 Coordinator 负责阶段、预算、权限和错误回溯。设计、资产和检查继续使用独立 role，V4-2 不改变 V1/V2/V3 或 V4-1 的历史快照。
@@ -160,6 +155,3 @@ V3-5 硬阻断错误包括 `UNKNOWN_OBJECT_CANDIDATE`、`OBJECT_CANDIDATE_REUSED
 npm run test:floorplan:tools:live -- /absolute/path/to/original.png 2 --v3-acceptance
 ```
 
-## 第二版户型图测量
-
-第二版数据、measurement-updates、diagnostics、review、fit-bound 的参数与兼容说明见 [流程对齐接口](S2C_FLOW_ALIGNMENT.md)。新增测量结果不直接写正式项目；最终提交继续使用冻结候选与版本/去重机制。

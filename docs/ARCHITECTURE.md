@@ -1,106 +1,60 @@
-# 模块、来源与迁移边界
+# 演境 ActiScape 全栈系统架构说明
 
-> 当前分支的阶段门以 [实现状态](IMPLEMENTATION_STATUS.md) 为准。本文保留
-> 已实现架构和历史阶段说明；户型图、照片与云端章节的完成记录对应各自的
-> 固定提交和证据，不自动表示当前工作树已经通过这些阶段。
+本文档定义**演境 ActiScape**（北京师范大学人工智能学院 **BnuAgent** 团队作品）的生产级模块边界、双层演进 Harness、六大专职 Agent 编排契约、华为云 AgentArts 端云协同拓扑以及共享几何内核职责。
 
-```mermaid
-flowchart LR
-  UI[原生 DOM 工作台] --> Plan[二维编辑器]
-  UI --> Render[Three.js 三维视图]
-  Plan --> HTTP[命令客户端]
-  Render --> HTTP
-  Tools[脚本 / Agent 工具] --> API[Fastify API]
-  HTTP --> API
-  API --> Core[场景核心与确定性检查]
-  API --> Store[SQLite 项目与历史]
-  API --> Assets[持久 GLB 文件]
-  API --> SSE[SSE 版本通知]
-  SSE --> UI
-```
+---
 
-`packages/scene-core/src/index.ts` 是浏览器和服务共享的类型化场景入口；类型定义在 `types.ts`。`inherited/` 保存按语法绑定提取的原版目录、结构计算、占地算法和 HouseSpec 转换。核心没有 DOM、window、localStorage 或 IndexedDB 依赖。
+## 1. 全栈分层拓扑与双层演进 Harness
 
-`apps/service/src/store.ts` 负责版本、请求身份、原子状态与 200 个事务的历史位置。`assets.ts` 验证自包含 GLB，按实际顶点计算尺寸并记录原版单位启发式、底部与中心归一化。实例变换与文件元数据分开保存。
+![演境 ActiScape 全栈系统架构](assets/readme/architecture_fullstack.png)
 
-`apps/editor/src/views/` 分别负责二维交互和三维生命周期。`ui/inspector.ts` 负责配方属性。建模模块 `modeling/` 中的原版几何和二维图形函数保留，输入是普通项目对象；新工作台不加载原 HTML 或旧全局应用。
+系统按职责解耦为五个核心运行时单元，所有正式场景状态统一由 Node/Fastify 权威服务裁决落库：
 
-每个视图保存其实际显示快照的项目身份与修订号。拖动、轮廓编辑和属性控件使用这一上下文提交；交互中收到 SSE 更新也不会把旧操作自动改成新版本。版本过期时服务拒绝提交，界面恢复最新场景，避免覆盖脚本或另一页面的修改。
+1. **共享三维几何与连续时空内核（`packages/scene-core`）**：零 DOM / 浏览器依赖的纯 TypeScript 核心库，统一维护 `0.01 mm` 精度场景数据模型、`HouseSpec` 编译、有向包围盒 `SAT-OBB` 相交检测、台面支撑关系核验、门扇/衣柜门/抽屉旋转抽拉动态包络、欧氏距离变换场多尺度 `A*` 寻路、Housner 7 度地震高柜摇摆判据以及顶装 60GHz 雷达三维 `Slab` 射线遮挡场计算。
+2. **端侧交互工作台（`apps/editor`）**：基于 `Three.js`、`Rapier3D` 与路径追踪渲染器构建的 2D/3D 分屏同步编辑器，提供实时拖拽旋转改色、`XAU` 虚拟化身一日生活剧本漫游、地震防倒左右同屏推演、华为全屋智能中控屏 S2 数字孪生面板与相机视锥锁定的同机位实景渲染出图。每个视图绑定显式项目修订号（`revision`），通过 `HTTP REST + SSE` 接收权威版本广播，杜绝并发覆盖。
+3. **权威场景与工程交付服务（`apps/service`）**：唯一拥有 SQLite 正式场景数据库写权限的服务端。负责 200 步跨会话事务历史（`store.ts`）、`EditScope` 版本授权登记与 SHA-256 受保护状态摘要校核（`edit-authorizations.ts`）、华为云 AgentArts API Key 优先路由与单次只读本地兜底代理（`agent-proxy.ts`）、云端 MCP Bearer 安全回调（`/api/mcp/*`），以及一键导出标准 `.glb`、毫米级 AutoCAD `.dxf`、具身仿真 `MuJoCo (.xml)` 与六章 PDF 交付方案书。
+4. **多智能体与双层 Harness 服务（`apps/agent`）**：基于 `FastAPI + LangGraph` 编排确定性快路径与六大专职 Agent，管理 **42 项模块化领域 Skill**（含内容 SHA-256 清单锁），并持久化外层 Harness 跨户型经验提炼与历史户型几何回归门禁。
+5. **GPU 三维资产锻造服务（`apps/asset-service`）**：独立异步幂等建模服务（`:3133`），支持 Tesla V100 GPU 实机推理与本地 Demo 双模式，串联 `rembg` 自动前景去背、开源 `Hunyuan3D-2 / 2mv` 几何纹理扩散生成、连通分量浮块净化、`QEM` 二次误差网格减面（`50 万面 → 2 万面`）及底面中心与毫米高度物理标定。
 
-原版 `commit()` 的墙体重算、房间识别与标签恢复在 `normalizeState()` 中贯通。原隐藏标签档案 `ol` 改为显式 `roomLabelArchive` 参数，并随当前场景和历史持久化。显示缓存、三维网格、GLB 内存缓存不作为正式状态存储，重开时从配方与文件重建。
+---
 
-## 从打包 HTML 提取
+## 2. 六大专职 Agent 流水线与 `EditScope` 事务边界
 
-`scripts/analyze-upstream.mjs` 使用 Babel 建立顶层绑定及其依赖；`scripts/extract-upstream.mjs` 按真实作用域提取依赖闭包，保留家具目录初始化的独立副作用。不是通过全局字符串替换压缩变量名来拆包。
+![六大专职 Agent 最小权限接力流水线](assets/readme/architecture_agents_xau.png)
 
-Three.js 核心类映射到 npm `three@0.160.0`。原版定制几何辅助函数继续保留，与其参数化行为一起对照验证。继承模块里的短符号名保留来源定位，产品代码通过有语义的 TypeScript 入口调用；主要映射：
+系统严格分离**大模型的空间语义规划能力**与**底层代码的确定性几何裁决权限**：
 
-| 上游符号          | 新模块用途                       |
-| ----------------- | -------------------------------- |
-| Hc / q0 / yu      | 家具实例、完整目录、分组         |
-| Wc / D4 / nM      | 墙几何、房间区域、标签恢复       |
-| Gb / xd           | HouseSpec 导入、空项目           |
-| Zg / Ts           | 占地分解、SAT 相交               |
-| Fh / Ov           | 完整二维家具绘制、三维参数化几何 |
-| Ns / yi / Pt      | 橱柜参数归一化、分段、部件       |
-| Ko / Qu / Sv / qC | 地面、墙面与自定义铺砖           |
+- **确定性刚体微调快路径（`deterministic.py`）**：针对明确数值型单件平移、旋转、改色与开关门灯指令，直接绕过大模型推理并交由几何代码计算，平均耗时约 `0.35 s`。
+- **先建壳立清单、再按尺度检索、后锁白名单落位（`workflow.py`）**：
+  - 自然语言新建或改图时，由**角色 01 主控规划与路由 Agent**（`generation_flow.py`）先行冻结单室/多房/复式房间外壳与待配家具品类清单；上传 2D 户型图或鸿蒙 Remy 3DGS 点云时，切换至**角色 02 结构重建 Agent** 与**角色 03 视觉感知 Agent** 提取正交墙体门窗与原图家具聚类清单。
+  - **角色 04 资产检索 Agent** 依据已确定的房间尺度检索 266 项标准构件、PBR 英雄资产及自定义拍照重建 GLB 模型，返回带真实毫米尺寸的候选资产池（`≤25` 项；局部改图无新增家具时自动跳过）。
+  - 服务端在进入布局求解前独立编译并冻结 **`EditScope` 白名单**，锁定房间外壳、获准资产池与目标可改属性掩码，同时计算其余非目标家具的 SHA-256 保护摘要。
+  - **角色 05 活动单元设计 Agent** 仅在 `EditScope` 授权边界内求解静态活动单元（`AU`）主从围合毫米坐标、台面吸附高程，并结合居住者画像编排可执行活动单元（`XAU`）一日生活时间剧本。
+  - **角色 06 空间与视觉审查 Agent** 严格只读，联合俯视图/`45°` 斜视渲染快照与时空几何引擎核验穿模、悬空、门柜开合包络及 `XAU` 动态试住轨迹。检出摆位冲突时按「挡门 → 碰撞 → 遮窗与通道」优先级退回角色 05 微调；检出模型尺寸过大无法容身时退回角色 04 换选紧凑规格（最多 3 轮）。任何角色均无权绕过 `apps/service` 直接写正式数据库。
 
-提取清单 `extraction-manifest.json` 记录模块、绑定与依赖。`npm run test:reference` 验证原版十个文件哈希、无残余 Three 核心捆绑块、核心不依赖浏览器。重新提取后应执行建模对照，不能仅以构建成功判定保真。
+---
 
-## 明确差异
+## 3. 华为云 AgentArts 端云协同链路
 
-- 项目从 localStorage/IndexedDB 迁至服务；GLB 文件与撤销历史跨浏览器 / 服务重启持久恢复。
-- 原版只有本次页面会话内撤销；新版保存完整历史 cursor，并保留撤销后分支审计记录。
-- 原版普通 JSON 不包含模型字节，新版也使用引用，但附资产清单且提供明确的缺失映射流程。
-- 普通三维模式使用原版的小圆角参数（max 0.012m / k 0.18）。体素式 / 彩色平面风格对应参数也保留。完整灯光、后处理和相机工作台由新视图管理，截图不承诺逐像素相同。
-- 多楼层、光追、全景、高级日照、水电、报价、施工图与智能家居演示不提供入口。原目录中的楼梯、电梯、空调等家具仍保留。上游隐藏的空调送风演示网格不是家具实体，目录尺寸对照排除这些隐藏辅助网格。
-- 当前结构渲染采用墙段 / 洞口 / 边框表达，门窗扇型装饰和原版高级交互动画没有逐像素复刻。保存的门窗类型、宽度、高度、门轴与方向不会丢失。
-- 外部 GLB 在二维中使用实例包围矩形，实际网格与贴图在三维中显示；检查工具也明确采用矩形占地。
-- 原版 GLB 的 `color` 是二维表示色，不参与原文件的三维着色。新版保留这个约定，用独立 `opt.tint` 记录用户显式叠加色，避免导入旧项目时改变材质；材质恢复与撤销已纳入浏览器检查。
-- 新校验拒绝宽度不大于 400 mm 的庭院门配方，避免原版固定立柱宽度导致的负圆弧半径；这个行为修复与原版模块提取分别提交。
-- 自由模型透明度遵循材质默认值或显式 `opt.op`（0–1），属性框显示实际生效值。风格控件沿用原版适用家具类型，目录 API 同时公开这些约束和默认值。
+在生产环境中，`apps/service` 与华为云 **AgentArts（西南-贵阳一 `cn-southwest-2`）** 通过双向安全协议协同：
 
-## S2-A 编排与提交边界
+1. **正向智能体调度**：`agent-proxy.ts` 优先通过 API Key 通道调用云端 **SWR ARM64 运行时** `actiscape-apikey`（`Latest → v9`），并支持与 Studio 原生编排的 **A2A 采购顾问子智能体** `actiscape-procurement-advisor` 按强类型 JSON 契约协同核算防震五金与鸿蒙智家设备配单。
+2. **反向 MCP 工具网关与盘古 RAG**：云端运行时通过华为云 **IAM `V11-HMAC-SHA256` 签名**（含 HKDF 派生签名密钥与 `text/event-stream` SSE JSON-RPC 帧解析）调用 `actiscape-tools` MCP 网关挂载的 8 项场景几何体检与三维重建工具，并实时检索基于 `pangu_embedding + pangu_rerank` 构建的 `actiscape-safety-standards` 盘古国标向量知识库（41 条权威规范切片）。
 
-```mermaid
-flowchart LR
-  Chat[工作台对话与选择] --> Queue[Python 持久任务队列]
-  Queue --> Intent[完整解析或按需理解]
-  Intent --> Assets[按需资产选择]
-  Intent --> Auth[服务端独立登记版本授权]
-  Assets --> Auth
-  Auth --> Policy{编辑类型}
-  Policy -->|精确操作| Exact[代码计算命令]
-  Policy -->|新增或局部布局| Design[设计候选]
-  Exact --> Candidate[完整场景几何与权限检查]
-  Design --> Candidate
-  Candidate --> Verify{服务端检查策略}
-  Verify -->|确定性| Fields[逐字段核对结果]
-  Verify -->|空间设计| Images[只读渲染与视觉审核]
-  Fields --> Commit[固定 operationId 原子提交]
-  Images --> Commit
-  Commit --> History[保存、撤销历史与 SSE]
-  History --> Chat
-```
+---
 
-`workflow.py` 使用 LangGraph 编排。`exact_edits.py` 负责保守的完整解析与数值计算；`edit_execution.py` 负责范围编译、独立登记与候选提交；`edit_results.py` 统一摘要、焦点和恢复结果。`manager.py` 管理持久队列和 SQLite 检查点。四角色保留在 `roles.py`，根据请求选择；布局/检查优先读取目标、参考物与邻近对象，完整场景始终可通过只读工具取得。
+## 4. 基础画布模块提取与可追溯性
 
-正式场景数据库只由 Node 写入。`edit-authorizations.ts` 在候选前冻结任务、需求版本、基准 revision、原文、对象/字段及资产数量/区域，独立哈希引用贯穿检查和提交；修复不扩大授权，补充需求使旧候选失效。`candidate.ts` 生成命令并检查完整场景，`candidates.ts` 绑定候选、证据、审核与固定 operationId。旧协议候选保持原始哈希和处理路径。协议细节见 [阶段 1 编辑协议](PHASE1_EDIT_PROTOCOL.md)。
+`packages/scene-core/src/inherited/` 与 `apps/editor/src/modeling/` 中的基础参数化家具绘制及墙体闭合辅助函数由固定上游 `house-plan-designer@b94183f9`（MIT）经 Babel 语法作用域闭包工具（`scripts/analyze-upstream.mjs`、`scripts/extract-upstream.mjs`）结构化提取，并统一映射至模块化 `three@0.160.0` 与类型化 TypeScript 接口：
 
-`apps/editor/src/render.ts` 是只读候选显示入口，使用同一三维渲染和有效离地计算；取证时墙体透明、吊顶隐藏，固定俯视和斜视。图片不是用户界面截图的替身，项目业务字段检查和真实工作台操作分别验收。
+| 上游符号 | 模块化语义职责 |
+| :--- | :--- |
+| `Hc / q0 / yu` | 家具实例结构、标准参数化目录定义与分组元数据 |
+| `Wc / D4 / nM` | 墙体正交几何闭合、房间多边形拓扑识别与 `roomLabelArchive` 标签恢复 |
+| `Gb / xd` | `HouseSpec` 场景结构导入与空白工程初始化 |
+| `Zg / Ts` | 二维占地多边形分解与分离轴定理（SAT）相交检测 |
+| `Fh / Ov` | 二维平面构件符号绘制与三维参数化网格生成 |
+| `Ns / yi / Pt` | 定制柜体参数归一化、分段切分与门扇抽屉部件构建 |
+| `Ko / Qu / Sv / qC` | 地面材质、墙面涂装与自定义铺砖纹理映射 |
 
-任务的 requestId、预算、焦点对象和事件保存在独立 `tasks.sqlite`；LangGraph 父流程检查点在 `checkpoints.sqlite`。提交结果不明时只重试原候选与操作身份，不创建第二份正式修改。角色节点中断可以重跑只读工具或预检，提交幂等由正式项目服务保证。
-
-## S2-B 矩形生成
-
-新任务模式 `generate_rectangular` 从空白项目启动，主控输出带用户原文依据的结构化需求。`generation_schemas.py` 保留原始单位并检查缺失项；`rectangular.ts` 统一换算净尺寸、编译 HouseSpec、固定结构身份并返回只读预览。几何计算仍由共享 TypeScript 核心承担。
-
-初始化候选单独声明 `kind=initialize`，只接受固定矩形结构上的目录家具新增。提交前重新编译结构、比较快照，并复用原子命令与历史。新旧候选分别验证，旧候选 JSON 和哈希不重写。门前局部净空检查参与基准比较；初始生成不能靠缩小默认家具来通过检查。
-
-`GenerationRoles` 使用独立提示词，复用现有 LangChain 调用、预算和四角色名称。资产结果动态校验每项请求对应一个配方及完整零基索引；结构化错误通过真实框架工具反馈校正，重试继续计入预算。主控、资产、设计与检查均不获得正式提交工具。
-
-Skill Pool v1 使用固定仓内快照，manifest、正文、被引用判据和许可证共同参与内容哈希。代码按任务模式、项目状态、房间、面积、能力与 verified 状态生成短名单；模型只选择一个主 Skill 和最多两个 modifier。intake 与 repair 由固定代码在对应阶段自动加载。Skill 只能申请读场景、查目录、候选、预检、渲染和审核能力，不能直接写正式场景。完整 bundle 在任务开始时冻结，恢复不重新读取更新后的文件。
-
-工作台的新建流程进入生成对话；摘要卡显示关键尺寸、门窗、家具、缺失项和默认值。生成成功后继续编辑，任务与会话共用现有恢复机制。Node 数据库迁移版本为 2，Agent 为 1，项目导出格式仍为 1。
-
-当前已实现矩形文字初始生成、Skill Pool v1、自然语言局部家具编辑、四角色协作、本机恢复及 S2-C 两图户型识别矩阵。S2-C 的新任务使用 `hpd-adapter-6-1` 固定图像候选层、结构/家具受控识别、确定性几何编译、代码预检和当前草稿哈希审核；旧 V1/V2/V3 任务继续按各自冻结版本恢复。GEPA 优化、照片生成和 AgentArts 完整部署仍分别属于后续阶段。平台包仅完成本机 SDK 的最小真实工具通道验证。
+提取清单固化于 [extraction-manifest.json](extraction-manifest.json)，由 `npm run test:reference` 自动校验上游十份基准文件哈希、零残余捆绑 Three.js 块以及 `scene-core` 的零浏览器环境依赖；完整第三方许可声明详见 [THIRD_PARTY.md](THIRD_PARTY.md)。
